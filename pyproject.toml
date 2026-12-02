@@ -83,6 +83,7 @@ where = ["src"]
 "ordec.courses.getting_started" = ["*.json", "*.ord"]
 "ordec.courses.cmos_circuits" = ["*.json", "*.ord"]
 "ordec.courses.layout_tutorial" = ["*.json", "*.ord"]
+"ordec.courses.analog_circuits" = ["*.json", "*.ord"]
 "ordec.courses.amp_competition" = ["*.json", "*.ord"]
 "ordec.courses.competition_stub" = ["*.json", "*.ord"]
 

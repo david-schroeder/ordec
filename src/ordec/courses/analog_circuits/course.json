@@ -1,0 +1,23 @@
+{
+  "title": "Analog Circuit Explorer",
+  "lessons": [
+    {
+      "file": "mirror_build.ord",
+      "title": "Copying a current",
+      "description": "Module 1: build a circuit that copies a reference current once and four times.",
+      "lesson_gen": "gen_mirror_build"
+    },
+    {
+      "file": "mirror_library.ord",
+      "title": "The mirror as a library cell",
+      "description": "Module 1: turn the mirror into a cell with a ratio parameter and plot its output current.",
+      "lesson_gen": "gen_mirror_library"
+    },
+    {
+      "file": "mirror_wire.ord",
+      "title": "Deep dive: a long ground wire",
+      "description": "Module 1 (optional): find out why the 4x output delivers too little current, and fix it.",
+      "lesson_gen": "gen_mirror_wire"
+    }
+  ]
+}

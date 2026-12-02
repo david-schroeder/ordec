@@ -1,0 +1,386 @@
+# SPDX-FileCopyrightText: 2026 ORDeC contributors
+# SPDX-License-Identifier: Apache-2.0
+
+"""
+Lesson checks for the 'analog_circuits' course (Analog Circuit Explorer).
+
+The course is the hands-on half of a web-based course: the web pages pose
+a question, the student builds a circuit answering it here, and only then
+does the web page reveal the standard solution. The student therefore
+chooses the topology, so the checks measure behavior only: currents and
+voltages in the given testbenches, never which devices sit where. (The
+one exception are constraints the lesson fixes, such as the wire resistor
+of the ground wire lesson.)
+
+Each lesson emits a fixed number of PassFail elements in every state, and
+a simulation failing on an unfinished circuit explains itself instead of
+showing a traceback, as in the other courses (see common.py).
+
+Every cell of the course library (library.ord) is a conservative default:
+within spec, but beatable. Lessons that produce a library cell compare the
+student's version against the default in a table, without making it a
+pass/fail criterion.
+
+All lessons use the IHP SG13G2 130nm technology (sg13_lv devices) with a
+nominal supply of 1.2 V.
+"""
+
+import numpy as np
+
+from ordec.core import *
+from ordec.sim import Simulator
+from ordec.lib import Res
+from ordec.lib import ihp130
+
+from ..common import exception_text, blocked_passfails
+
+IREF = 10e-6
+
+
+def pin_nets(inst):
+    """Maps pin names of a SchemInstance to the nets they connect to."""
+    return {c.there.full_path_str(): c.here for c in inst.conns()}
+
+
+def out_current(h, src):
+    """Current the circuit draws out of the voltage source src (positive)."""
+    return [-float(i) for i in getattr(h, src).p.current]
+
+
+def unfinished_text(what):
+    return ("The simulation failed. Usually this means that " + what +
+        " is not finished yet: every port needs a path for its current.\n\n"
+        + exception_text())
+
+
+# Module 1, lesson 1: Copying a current
+# -------------------------------------
+
+def gen_mirror_build(g):
+    @viewgen_noctx
+    def lesson() -> Report:
+        report = Report()
+        report.markdown("""
+            **Question:** a reference source delivers one accurate
+            10 µA into `iin`. Two blocks need copies of it: one needs
+            the same 10 µA, the other needs 40 µA.
+
+            **Build the cell `Mirror` at the EDIT HERE marker** so that
+            `iout1` sinks 10 µA and `iout4` sinks 40 µA, both towards
+            `vss`. `MirrorTb` feeds the reference current and holds both
+            outputs at 0.6 V, as the blocks would.
+
+            You have the `Nmos` transistor at hand, with the parameters
+            `$w` (width), `$l` (length) and `$m` (number of identical
+            devices in parallel), for example:
+
+            ```
+            Nmos n0: .$w=1u; .$l=1u; .d -- iin; .g -- iin; .s -- vss; .b -- vss; .pos=(6,3)
+            ```
+
+            The connections in this example are only there to show the
+            syntax. Think about what the circuit needs before you copy
+            them. The course page has guiding questions and hints. Once
+            all checks pass, go back to the course page for the reveal.
+        """)
+
+        labels = [
+            "Reference input biased",
+            "1x output: 10 µA (±5 %) at 0.6 V",
+            "4x output: 40 µA (±5 %) at 0.6 V",
+            "Copies hold down to 0.3 V (≥ 90 %)",
+        ]
+        hints = [
+            "The reference current flows into `iin` and has to find a "
+            "path to `vss`. The voltage at which `iin` settles is the "
+            "information the outputs can share.",
+            "A transistor that shares the gate voltage of the transistor "
+            "carrying the reference current carries the same current, "
+            "if it is the same device in the same conditions.",
+            "Four times the current means four copies of the same device. "
+            "A single four times wider transistor is not quite the same "
+            "thing; try both and compare.",
+            "An output transistor needs a minimum drain voltage to stay "
+            "saturated. If the current collapses at 0.3 V, lower the "
+            "overdrive of all devices together.",
+        ]
+
+        try:
+            h = g['MirrorTb']().sim_op
+            v_iin = float(h.iin.voltage[0])
+            i1 = out_current(h, 'vout1_src')[0]
+            i4 = out_current(h, 'vout4_src')[0]
+            h_low = g['MirrorTb'](vout=R('0.3')).sim_op
+            i1_low = out_current(h_low, 'vout1_src')[0]
+            i4_low = out_current(h_low, 'vout4_src')[0]
+        except Exception:
+            blocked_passfails(report, labels, hints,
+                unfinished_text("the mirror"))
+            return report
+
+        report.passfail(labels[0], 0.2 < v_iin < 1.0, hint=hints[0],
+            instructions=f"V(iin) = {v_iin:.3f} V (expected 0.2 V ... "
+            "1.0 V). At 0 V the current finds no transistor to flow "
+            "through; at 1.2 V it finds no path at all.")
+        report.passfail(labels[1], abs(i1 / IREF - 1) <= 0.05,
+            hint=hints[1],
+            instructions=f"I(iout1) = {i1*1e6:.2f} µA.")
+        report.passfail(labels[2], abs(i4 / (4*IREF) - 1) <= 0.05,
+            hint=hints[2],
+            instructions=f"I(iout4) = {i4*1e6:.2f} µA.")
+        report.passfail(labels[3],
+            i1_low >= 0.9 * IREF and i4_low >= 0.9 * 4*IREF,
+            hint=hints[3],
+            instructions=f"At 0.3 V: I(iout1) = {i1_low*1e6:.2f} µA, "
+            f"I(iout4) = {i4_low*1e6:.2f} µA.")
+        return report
+    return lesson
+
+
+# Module 1, lesson 2: The mirror as a library cell
+# ------------------------------------------------
+
+def mirror_metrics(tb_cell):
+    """
+    Datasheet numbers of a Mirror(ratio=4) in its testbench tb_cell:
+    device area, copy error at 0.6 V, and the current at 0.3 V and at
+    1.2 V relative to the current at 0.6 V (headroom and flatness).
+    """
+    tb = tb_cell(ratio=4)
+    area = 0.0
+    dut = tb.schematic.dut.symbol.cell
+    for inst in dut.schematic.all(SchemInstance):
+        c = inst.symbol.cell
+        if isinstance(c, (ihp130.Nmos, ihp130.Pmos)):
+            area += float(c.w) * float(c.l) * c.m
+    h = SimHierarchy.from_schematic(tb.schematic)
+    Simulator(h).dc_sweep(tb.schematic.vout_src, 0, 1.2, 25)
+    v = [float(x) for x in h.iout.voltage]
+    i = out_current(h, 'vout_src')
+    i06 = float(np.interp(0.6, v, i))
+    return {
+        'area': area,
+        'error': i06 / (4*IREF) - 1,
+        'headroom': float(np.interp(0.3, v, i)) / i06,
+        'flatness': float(np.interp(1.2, v, i)) / i06,
+    }
+
+
+def comparison_table(own, default):
+    """Markdown table comparing the student's mirror with the default."""
+    rows = [
+        ("Device area", 'area', lambda x: f"{x*1e12:.1f} µm²",
+            lambda m: m['area']),
+        ("Copy error at 0.6 V", 'error', lambda x: f"{x*100:+.1f} %",
+            lambda m: abs(m['error'])),
+        ("I(0.3 V) / I(0.6 V)", 'headroom', lambda x: f"{x:.3f}",
+            lambda m: 1 - m['headroom']),
+        ("I(1.2 V) / I(0.6 V)", 'flatness', lambda x: f"{x:.3f}",
+            lambda m: m['flatness'] - 1),
+    ]
+    lines = ["| Mirror(ratio=4) | Yours | Library default |",
+        "|---|---|---|"]
+    for label, key, fmt, cost in rows:
+        # Mark the better value; a difference below 1 % counts as a tie.
+        a, b = cost(own), cost(default)
+        mark_own = " ✓" if a < b - 0.01 * abs(b) else ""
+        mark_def = " ✓" if b < a - 0.01 * abs(a) else ""
+        lines.append(f"| {label} | {fmt(own[key])}{mark_own} "
+            f"| {fmt(default[key])}{mark_def} |")
+    return "\n".join(lines)
+
+
+def gen_mirror_library(g):
+    @viewgen_noctx
+    def lesson() -> Report:
+        report = Report()
+        report.markdown("""
+            A library cell should not hard-wire its ratio. **Turn `Mirror`
+            into a cell with an integer parameter `ratio` and a single
+            output `iout`** that copies `ratio` times the current into
+            `iin`. `MirrorTb` already instantiates it as
+            `Mirror(ratio=...)`, so its schematic shows an error until
+            `Mirror` has both.
+
+            Parameters are declared at the top of a cell, like the
+            `ratio` of `MirrorTb`, and read as `self.ratio` inside its
+            view generators.
+
+            **Then add a DC sweep `sim_iv` of `vout_src` from 0 V to
+            1.2 V to `MirrorTb`, and a report `report_iv` plotting the
+            output current against the output voltage.** Pick the shape
+            you expect on the course page before you look at the result.
+            The sweep variable of a DC sweep is `sim.sweep`; the current
+            through `vout_src` is `sim.vout_src.p.current` (negative,
+            since the mirror draws it out of the source).
+        """)
+
+        labels = [
+            "Mirror(ratio=n) copies n x 10 µA (±5 %) for n = 1, 2, 4",
+            "report_iv sweeps the output from 0 V to 1.2 V",
+            "report_iv plots the output current",
+        ]
+        hints = [
+            "Declare `ratio = Parameter(int, default=1)` in `Mirror` and "
+            "use `self.ratio` where the output transistor needs it. The "
+            "symbol needs the port `iout` instead of `iout1` and `iout4`.",
+            "Add `viewgen sim_iv(self) -> Simulation:` with "
+            "`.simulate().dc_sweep(self.schematic.vout_src, 0, 1.2, 61)` "
+            "and plot against `sim.sweep` in `report_iv`.",
+            "A series can be a pair of a name and values, e.g. "
+            "`(\"iout\", [-i for i in sim.vout_src.p.current])`.",
+        ]
+
+        copy_ok = False
+        try:
+            measured = []
+            for n in (1, 2, 4):
+                h = g['MirrorTb'](ratio=n).sim_op
+                measured.append((n, out_current(h, 'vout_src')[0]))
+            copy_ok = all(abs(i / (n*IREF) - 1) <= 0.05
+                for n, i in measured)
+            report.passfail(labels[0], copy_ok, hint=hints[0],
+                instructions="Measured: " + ", ".join(
+                    f"ratio={n}: {i*1e6:.2f} µA" for n, i in measured)
+                    + ".")
+        except Exception:
+            report.passfail(labels[0], False, hint=hints[0],
+                instructions="`MirrorTb` cannot simulate `Mirror(ratio=n)` "
+                "yet: the mirror needs the parameter `ratio` and the single "
+                "output port `iout`.\n\n" + exception_text())
+
+        try:
+            plots = [e for e in g['MirrorTb']().report_iv.elements()
+                if isinstance(e, Plot2D)]
+            if not plots:
+                raise ValueError("report_iv contains no plot yet.")
+        except Exception:
+            blocked_passfails(report, labels[1:], hints[1:],
+                "`MirrorTb().report_iv` does not produce a plot yet.\n\n"
+                + exception_text())
+        else:
+            xs = [p.x.to_numpy() for p in plots]
+            report.passfail(labels[1],
+                any(x.min() <= 0.05 and x.max() >= 1.15 for x in xs),
+                hint=hints[1], instructions="The x axis of the plot "
+                "should span the sweep of the output voltage.")
+            # A current series of the mirror peaks between 5 µA (ratio 1,
+            # low output voltage) and 100 µA; voltages are far larger.
+            peaks = [np.abs(s.values.to_numpy()).max()
+                for p in plots for s in p.series()]
+            report.passfail(labels[2],
+                any(5e-6 <= m <= 100e-6 for m in peaks), hint=hints[2],
+                instructions="No series in the plot looks like the output "
+                "current (a few to a few tens of µA).")
+
+        if copy_ok:
+            from . import library
+            try:
+                table = comparison_table(mirror_metrics(g['MirrorTb']),
+                    mirror_metrics(library.MirrorTb))
+            except Exception:
+                table = exception_text()
+            report.markdown("""
+                **Your mirror against the library default.** Both meet
+                the specs. ✓ marks the better value. The default is
+                built from square 2 µm × 2 µm units; there is a design
+                that is smaller and more accurate at the same time.
+            """)
+            report.markdown(table)
+        return report
+    return lesson
+
+
+# Module 1, lesson 3: Deep dive: a long ground wire
+# -------------------------------------------------
+
+WIRE_IREFS = ('5u', '10u', '20u')
+
+
+def gen_mirror_wire(g):
+    @viewgen_noctx
+    def lesson() -> Report:
+        report = Report()
+        report.markdown("""
+            The mirror below is the one you built, but on the chip, the
+            4x block sits far away. Its ground wire has a resistance of
+            500 Ω, modeled by `rwire`. The block designer complains:
+            *"The 4x output is too low, and it gets worse at higher
+            currents."*
+
+            **Find out why, and change the mirror so that the 4x output
+            is again four times the 1x output, for reference currents
+            from 5 µA to 20 µA.** The wire is part of the layout: you
+            cannot remove it or change its value.
+        """)
+
+        labels = [
+            "Wire resistance in place",
+            "1x output tracks the reference (±10 %)",
+            "4x output = 4 x 1x output (±3 %)",
+        ]
+        hints = [
+            "Keep `rwire` at 500 Ω between the source of the 4x "
+            "transistor and `vss`.",
+            "The 1x output should still copy the reference current at "
+            "every reference current.",
+            "A mirror copies the gate-source voltage, not the current. "
+            "Which voltage does the 4x transistor see across its gate and "
+            "source, compared with the reference? A fix that holds at all "
+            "currents treats every transistor the same way.",
+        ]
+
+        def wire_ok():
+            sch = g['Mirror']().schematic
+            try:
+                rwire = sch.rwire
+            except Exception:
+                return False, "There is no resistor named `rwire` anymore."
+            cell = rwire.symbol.cell
+            nets = pin_nets(rwire)
+            if not isinstance(cell, Res) or float(cell.r) != 500:
+                return False, "`rwire` must be a 500 Ω resistor."
+            if sch.vss not in nets.values():
+                return False, "`rwire` must connect to `vss`."
+            far = [n for n in nets.values() if n != sch.vss]
+            # The 4x transistor is the one whose drain is iout4:
+            srcs = [pin_nets(i).get('s') for i in sch.all(SchemInstance)
+                if pin_nets(i).get('d') == sch.iout4]
+            if not far or far[0] not in srcs:
+                return False, ("`rwire` must sit between the source of the "
+                    "4x transistor and `vss`.")
+            return True, "The wire is in place."
+
+        try:
+            passed, text = wire_ok()
+        except Exception:
+            passed, text = False, exception_text()
+        report.passfail(labels[0], passed, instructions=text,
+            hint=hints[0])
+
+        try:
+            rows = []
+            for iref in WIRE_IREFS:
+                h = g['MirrorTb'](iref=R(iref)).sim_op
+                rows.append((float(R(iref)),
+                    out_current(h, 'vout1_src')[0],
+                    out_current(h, 'vout4_src')[0]))
+        except Exception:
+            blocked_passfails(report, labels[1:], hints[1:],
+                unfinished_text("the mirror"))
+            return report
+
+        table = ["| Reference | 1x output | 4x output | 4x / 1x |",
+            "|---|---|---|---|"]
+        for iref, i1, i4 in rows:
+            table.append(f"| {iref*1e6:g} µA | {i1*1e6:.2f} µA "
+                f"| {i4*1e6:.2f} µA | {i4/i1:.3f} |")
+        report.passfail(labels[1],
+            all(abs(i1 / iref - 1) <= 0.1 for iref, i1, _ in rows),
+            hint=hints[1], instructions="See the table below.")
+        report.passfail(labels[2],
+            all(abs(i4 / i1 / 4 - 1) <= 0.03 for _, i1, i4 in rows),
+            hint=hints[2], instructions="See the table below.")
+        report.markdown("\n".join(table))
+        return report
+    return lesson

@@ -705,6 +705,78 @@ courses_testdata = {
             """),
         ]),
     ]),
+    'analog_circuits': CourseTestdata('Analog Circuit Explorer', ihp130=True, lessons=[
+        # Copying a current: the topology is the user's choice, the checks
+        # measure currents only. Unit devices; a single w=4u device would
+        # overshoot the 4x output by 16 %.
+        LessonTestdata(passfails=4, solution=[
+            InsertSolution("""
+            # EDIT HERE
+            """, """
+            Nmos n0: .pos=(6,3); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- iin; .g -- iin; .s -- vss; .b -- vss
+            Nmos n1: .pos=(8,3); .$w=1u; .$l=1u; .d -- iout1; .g -- iin; .s -- vss; .b -- vss
+            Nmos n4: .pos=(14,3); .$w=1u; .$l=1u; .$m=4; .d -- iout4; .g -- iin; .s -- vss; .b -- vss
+            """),
+        ]),
+        # The mirror as a library cell: ratio parameter, then the I-V
+        # sweep and report.
+        LessonTestdata(passfails=3, solution=[
+            InsertSolution("""
+            # EDIT HERE (parameter)
+            """, """
+            ratio = Parameter(int, default=1)
+            """),
+            InsertSolution("""
+            output iout1
+            output iout4
+            """, """
+            output iout
+            """),
+            InsertSolution("""
+            port iout1: .pos=(20,10)
+            port iout4: .pos=(20,8)
+            """, """
+            port iout: .pos=(14,8)
+            """),
+            InsertSolution("""
+            Nmos n1: .pos=(8,3); .$w=2u; .$l=2u; .d -- iout1; .g -- iin; .s -- vss; .b -- vss
+            Nmos n4: .pos=(14,3); .$w=2u; .$l=2u; .$m=4; .d -- iout4; .g -- iin; .s -- vss; .b -- vss
+            """, """
+            Nmos n1: .pos=(8,3); .$w=1u; .$l=2u; .$m=self.ratio; .d -- iout; .g -- iin; .s -- vss; .b -- vss
+            """),
+            InsertSolution("""
+            Nmos n0: .pos=(6,3); .orient=FlippedNorth; .$w=2u; .$l=2u; .d -- iin; .g -- iin; .s -- vss; .b -- vss
+            """, """
+            Nmos n0: .pos=(6,3); .orient=FlippedNorth; .$w=1u; .$l=2u; .d -- iin; .g -- iin; .s -- vss; .b -- vss
+            """),
+            InsertSolution("""
+            # EDIT HERE (sweep and report)
+            """, """
+            viewgen sim_iv(self) -> Simulation:
+                .simulate().dc_sweep(self.schematic.vout_src, 0, 1.2, 61)
+
+            viewgen report_iv(self) -> Report:
+                sim = self.sim_iv
+                .plot2d(sim.sweep, ("iout", [-i for i in sim.vout_src.p.current]))
+            """),
+        ]),
+        # Deep dive: a long ground wire. The skeleton has no EDIT HERE
+        # marker (finding the fault is the task); the fix degenerates every
+        # transistor in proportion to its size, 4 x 500 ohms per unit.
+        LessonTestdata(passfails=3, skeleton_passed=[True, True, False],
+            solution=[
+            InsertSolution("""
+            Nmos n0: .pos=(6,3); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- iin; .g -- iin; .s -- vss; .b -- vss
+            Nmos n1: .pos=(8,3); .$w=1u; .$l=1u; .d -- iout1; .g -- iin; .s -- vss; .b -- vss
+            """, """
+            net s0, s1
+            Nmos n0: .pos=(6,3); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- iin; .g -- iin; .s -- s0; .b -- vss
+            Nmos n1: .pos=(8,3); .$w=1u; .$l=1u; .d -- iout1; .g -- iin; .s -- s1; .b -- vss
+            Res r0: .$r=2k; .p -- s0; .n -- vss; .pos=(2,-2)
+            Res r1: .$r=2k; .p -- s1; .n -- vss; .pos=(8,-2)
+            """),
+        ]),
+    ]),
     # Simulation-free stand-in for amp_competition, used by the competition
     # web tests (see its checks.py). The empty skeleton passes the "only
     # resistors" check.
