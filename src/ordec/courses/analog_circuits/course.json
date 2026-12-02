@@ -18,6 +18,24 @@
       "title": "Deep dive: a long ground wire",
       "description": "Module 1 (optional): find out why the 4x output delivers too little current, and fix it.",
       "lesson_gen": "gen_mirror_wire"
+    },
+    {
+      "file": "cascode_build.ord",
+      "title": "A flatter copy",
+      "description": "Module 2: make the mirror's output current independent of the output voltage.",
+      "lesson_gen": "gen_cascode_build"
+    },
+    {
+      "file": "cascode_headroom.ord",
+      "title": "A cascode for low voltages",
+      "description": "Module 2: make the library cascode hold its current down to 0.45 V within a small area.",
+      "lesson_gen": "gen_cascode_headroom"
+    },
+    {
+      "file": "cascode_debug.ord",
+      "title": "Debugging: a few percent missing",
+      "description": "Module 2 (optional): find out why a colleague's cascode mirror copies too little at ratio 4, and fix it.",
+      "lesson_gen": "gen_cascode_debug"
     }
   ]
 }

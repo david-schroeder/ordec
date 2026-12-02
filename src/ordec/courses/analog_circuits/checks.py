@@ -384,3 +384,237 @@ def gen_mirror_wire(g):
         report.markdown("\n".join(table))
         return report
     return lesson
+
+
+# Module 2: cascodes
+# ------------------
+# All three lessons measure a ratio-4 mirror in a testbench with an output
+# source vout_src, swept over the full supply.
+
+def sweep_iout(tb):
+    """
+    Sweeps the output of the testbench tb from 0 V to 1.2 V in 25 mV
+    steps. Returns the output current as a function of the output voltage,
+    and V(iin) at 0.8 V.
+    """
+    h = SimHierarchy.from_schematic(tb.schematic)
+    Simulator(h).dc_sweep(tb.schematic.vout_src, 0, 1.2, 49)
+    v = [float(x) for x in h.iout.voltage]
+    i = out_current(h, 'vout_src')
+    v_iin = float(np.interp(0.8, v, [float(x) for x in h.iin.voltage]))
+    return (lambda x: float(np.interp(x, v, i))), v_iin
+
+
+def device_area(cell):
+    """Sum of w * l * m over the transistors of cell's schematic."""
+    area = 0.0
+    for inst in cell.schematic.all(SchemInstance):
+        c = inst.symbol.cell
+        if isinstance(c, (ihp130.Nmos, ihp130.Pmos)):
+            area += float(c.w) * float(c.l) * c.m
+    return area
+
+
+def cascode_metrics(tb_cell, mirror_cell):
+    """Datasheet numbers of mirror_cell(ratio=4) in tb_cell."""
+    iout, v_iin = sweep_iout(tb_cell(ratio=4))
+    return {
+        'area': device_area(mirror_cell(ratio=4)),
+        'error': iout(0.8) / (4*IREF) - 1,
+        'headroom': iout(0.45) / iout(1.2),
+        'flatness': iout(1.2) / iout(0.6),
+        'v_iin': v_iin,
+    }
+
+
+def gen_cascode_build(g):
+    @viewgen_noctx
+    def lesson() -> Report:
+        report = Report()
+        report.markdown("""
+            **Question:** the 40 µA copy feeds a block whose voltage
+            swings between 0.6 V and 1.2 V. Over that swing, the simple
+            mirror's current changes by about 10 %, and the block needs
+            it constant within 2 %.
+
+            **Change `Mirror` at the EDIT HERE marker** so that its
+            output current stays flat, without giving up the accuracy.
+            `MirrorTb` uses `Mirror(ratio=4)` with the output at 0.8 V;
+            the lesson sweeps the output from 0 V to 1.2 V.
+
+            Try longer devices first and watch the table below: they help,
+            but not enough. The course page asks what else could hold the
+            output transistor's drain still.
+        """)
+
+        labels = [
+            "Reference input biased (V(iin) ≤ 1.1 V)",
+            "Output: 40 µA (±3 %) at 0.8 V",
+            "Flat: I(1.2 V) / I(0.6 V) ≤ 1.02",
+        ]
+        hints = [
+            "The reference current source needs some voltage across it: "
+            "`iin` cannot climb all the way up to the 1.2 V supply.",
+            "Every transistor of the output branch carries the full output "
+            "current. Scale each of them with the ratio.",
+            "The output current depends on the drain voltage of the output "
+            "transistor. A second transistor stacked on top of it, with a "
+            "fixed gate voltage, can absorb the output swing so that the "
+            "drain below barely moves.",
+        ]
+
+        try:
+            iout, v_iin = sweep_iout(g['MirrorTb']())
+        except Exception:
+            blocked_passfails(report, labels, hints,
+                unfinished_text("the mirror"))
+            return report
+
+        flatness = iout(1.2) / iout(0.6)
+        report.passfail(labels[0], 0.2 < v_iin <= 1.1, hint=hints[0],
+            instructions=f"V(iin) = {v_iin:.3f} V.")
+        report.passfail(labels[1], abs(iout(0.8) / (4*IREF) - 1) <= 0.03,
+            hint=hints[1], instructions=f"I(0.8 V) = {iout(0.8)*1e6:.2f} µA.")
+        report.passfail(labels[2], flatness <= 1.02, hint=hints[2],
+            instructions=f"I(1.2 V) / I(0.6 V) = {flatness:.3f}.")
+        report.markdown("| Output voltage | 0.3 V | 0.6 V | 0.8 V | 1.2 V |\n"
+            "|---|---|---|---|---|\n| Output current | "
+            + " | ".join(f"{iout(x)*1e6:.2f} µA" for x in (0.3, 0.6, 0.8, 1.2))
+            + " |")
+        return report
+    return lesson
+
+
+def gen_cascode_headroom(g):
+    @viewgen_noctx
+    def lesson() -> Report:
+        report = Report()
+        report.markdown("""
+            Below is the cascoded mirror of the course library: flat, but
+            its output collapses below about 0.5 V, half the supply. The
+            block designer now needs the 40 µA to hold down to 0.45 V.
+
+            **Change `CascodeMirror` so that it keeps its flatness and
+            holds down to 0.45 V, using at most 25 µm² of transistor
+            area.** Widening all devices lowers the collapse voltage too,
+            but costs more area than allowed. `Res` (parameter `$r`, pins
+            `p` and `n`) is imported for you.
+        """)
+
+        labels = [
+            "Output: 40 µA (±3 %) at 0.8 V",
+            "Flat: I(1.2 V) / I(0.6 V) ≤ 1.01",
+            "Holds down to 0.45 V (≥ 98 % of I(1.2 V))",
+            "Transistor area ≤ 25 µm²",
+        ]
+        hints = [
+            "Every transistor of the output branch carries the full output "
+            "current. Scale each of them with the ratio.",
+            "Keep the cascode transistor on top of the output transistor.",
+            "The output needs V_GS of the cascode plus the drain voltage of "
+            "the transistor below it. The stacked diodes put the cascode "
+            "gate at two V_GS, which leaves the lower transistor far more "
+            "drain voltage than it needs to stay saturated. Can you bias "
+            "the cascode gate lower without a second diode?",
+            "Area is the sum of w x l x m over all transistors. Resistors "
+            "do not count.",
+        ]
+
+        try:
+            own = cascode_metrics(g['CascodeMirrorTb'], g['CascodeMirror'])
+        except Exception:
+            blocked_passfails(report, labels, hints,
+                unfinished_text("the mirror"))
+            return report
+
+        report.passfail(labels[0], abs(own['error']) <= 0.03,
+            hint=hints[0], instructions=f"Error: {own['error']*100:+.1f} %.")
+        report.passfail(labels[1], own['flatness'] <= 1.01, hint=hints[1],
+            instructions=f"I(1.2 V) / I(0.6 V) = {own['flatness']:.4f}.")
+        report.passfail(labels[2], own['headroom'] >= 0.98, hint=hints[2],
+            instructions=f"I(0.45 V) / I(1.2 V) = {own['headroom']:.3f}.")
+        report.passfail(labels[3], own['area'] <= 25.001e-12, hint=hints[3],
+            instructions=f"Area: {own['area']*1e12:.1f} µm².")
+
+        from . import library
+        try:
+            default = cascode_metrics(library.CascodeMirrorTb,
+                library.CascodeMirror)
+        except Exception:
+            report.markdown(exception_text())
+            return report
+        rows = [
+            ("Device area", 'area', lambda x: f"{x*1e12:.1f} µm²",
+                lambda x: x),
+            ("Copy error at 0.8 V", 'error', lambda x: f"{x*100:+.1f} %",
+                abs),
+            ("I(0.45 V) / I(1.2 V)", 'headroom', lambda x: f"{x:.3f}",
+                lambda x: 1 - x),
+            ("I(1.2 V) / I(0.6 V)", 'flatness', lambda x: f"{x:.4f}",
+                lambda x: x - 1),
+            ("V(iin)", 'v_iin', lambda x: f"{x:.3f} V", lambda x: x),
+        ]
+        lines = ["| CascodeMirror(ratio=4) | Yours | Library default |",
+            "|---|---|---|"]
+        for label, key, fmt, cost in rows:
+            # Mark the better value; a difference below 1 % is a tie.
+            a, b = cost(own[key]), cost(default[key])
+            mark_own = " ✓" if a < b - 0.01 * abs(b) else ""
+            mark_def = " ✓" if b < a - 0.01 * abs(a) else ""
+            lines.append(f"| {label} | {fmt(own[key])}{mark_own} "
+                f"| {fmt(default[key])}{mark_def} |")
+        report.markdown("**Your mirror against the library default.** "
+            "✓ marks the better value. A lower V(iin) leaves more voltage "
+            "for the reference current source.")
+        report.markdown("\n".join(lines))
+        return report
+    return lesson
+
+
+def gen_cascode_debug(g):
+    @viewgen_noctx
+    def lesson() -> Report:
+        report = Report()
+        report.markdown("""
+            A colleague built `CascodeMirror` below and reports: *"With
+            `ratio=1` it is spot on. With `ratio=4` the output is a few
+            percent low, but at least it is perfectly flat."*
+
+            **Find the mistake and fix it.** The operating point
+            `CascodeMirrorTb(ratio=4).sim_op` shows all node voltages,
+            and the course page has guiding questions. Compare the two
+            branches: which voltages should be equal?
+        """)
+
+        labels = [
+            "ratio=n copies n x 10 µA (±2 %) at 0.8 V, for n = 1, 2, 4",
+            "Flat: I(1.2 V) / I(0.6 V) ≤ 1.02 (ratio 4)",
+        ]
+        hints = [
+            "In a mirror, the output copies the reference only if its "
+            "transistors see the same voltages as those of the reference "
+            "branch. Compare the voltage between the two stacked "
+            "transistors in both branches.",
+            "Keep the cascode transistor on top of the output transistor.",
+        ]
+
+        try:
+            rows = [(n, out_current(g['CascodeMirrorTb'](ratio=n).sim_op,
+                'vout_src')[0]) for n in (1, 2, 4)]
+            iout, _ = sweep_iout(g['CascodeMirrorTb'](ratio=4))
+        except Exception:
+            blocked_passfails(report, labels, hints,
+                unfinished_text("the mirror"))
+            return report
+
+        flatness = iout(1.2) / iout(0.6)
+        report.passfail(labels[0],
+            all(abs(i / (n*IREF) - 1) <= 0.02 for n, i in rows),
+            hint=hints[0], instructions="See the table below.")
+        report.passfail(labels[1], flatness <= 1.02, hint=hints[1],
+            instructions=f"I(1.2 V) / I(0.6 V) = {flatness:.4f}.")
+        report.markdown("| ratio | Output at 0.8 V | Error |\n|---|---|---|\n"
+            + "\n".join(f"| {n} | {i*1e6:.2f} µA | {(i/(n*IREF)-1)*100:+.1f} % |"
+                for n, i in rows))
+        return report
+    return lesson

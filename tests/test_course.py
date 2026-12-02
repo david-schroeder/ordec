@@ -776,6 +776,53 @@ courses_testdata = {
             Res r1: .$r=2k; .p -- s1; .n -- vss; .pos=(8,-2)
             """),
         ]),
+        # A flatter copy: the simple skeleton is biased but neither accurate
+        # nor flat; the solution is the standard cascode with unit devices.
+        LessonTestdata(passfails=3, skeleton_passed=[True, False, False],
+            solution=[
+            InsertSolution("""
+            # EDIT HERE
+            Nmos n0: .pos=(6,3); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- iin; .g -- iin; .s -- vss; .b -- vss
+            Nmos n1: .pos=(10,3); .$w=1u; .$l=1u; .$m=self.ratio; .d -- iout; .g -- iin; .s -- vss; .b -- vss
+            """, """
+            net a, b
+            Nmos n0c: .pos=(6,8); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- iin; .g -- iin; .s -- a; .b -- vss
+            Nmos n0: .pos=(6,1); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- a; .g -- a; .s -- vss; .b -- vss
+            Nmos n1c: .pos=(10,8); .$w=1u; .$l=1u; .$m=self.ratio; .d -- iout; .g -- iin; .s -- b; .b -- vss
+            Nmos n1: .pos=(10,1); .$w=1u; .$l=1u; .$m=self.ratio; .d -- b; .g -- a; .s -- vss; .b -- vss
+            """),
+        ]),
+        # A cascode for low voltages: the library cascode fails headroom
+        # only; the solution biases the cascode gate one resistor drop
+        # (30k x 10 uA) above the bottom gate.
+        LessonTestdata(passfails=4, skeleton_passed=[True, True, False, True],
+            solution=[
+            InsertSolution("""
+            # EDIT HERE
+            net a, b
+            Nmos n0c: .pos=(6,8); .orient=FlippedNorth; .$w=2u; .$l=1u; .d -- iin; .g -- iin; .s -- a; .b -- vss
+            Nmos n0: .pos=(6,1); .orient=FlippedNorth; .$w=2u; .$l=1u; .d -- a; .g -- a; .s -- vss; .b -- vss
+            Nmos n1c: .pos=(10,8); .$w=2u; .$l=1u; .$m=self.ratio; .d -- iout; .g -- iin; .s -- b; .b -- vss
+            Nmos n1: .pos=(10,1); .$w=2u; .$l=1u; .$m=self.ratio; .d -- b; .g -- a; .s -- vss; .b -- vss
+            """, """
+            net a, b, x
+            Res rb: .$r=30k; .p -- iin; .n -- x; .pos=(2,8)
+            Nmos n0c: .pos=(6,8); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- x; .g -- iin; .s -- a; .b -- vss
+            Nmos n0: .pos=(6,1); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- a; .g -- x; .s -- vss; .b -- vss
+            Nmos n1c: .pos=(10,8); .$w=1u; .$l=1u; .$m=self.ratio; .d -- iout; .g -- iin; .s -- b; .b -- vss
+            Nmos n1: .pos=(10,1); .$w=1u; .$l=1u; .$m=self.ratio; .d -- b; .g -- x; .s -- vss; .b -- vss
+            """),
+        ]),
+        # Debugging: the output cascode lacks the ratio multiplier, so it
+        # is exact at ratio 1 and flat, but 7 % low at ratio 4.
+        LessonTestdata(passfails=2, skeleton_passed=[False, True],
+            solution=[
+            InsertSolution("""
+            Nmos n1c: .pos=(10,8); .$w=2u; .$l=1u; .d -- iout; .g -- iin; .s -- b; .b -- vss
+            """, """
+            Nmos n1c: .pos=(10,8); .$w=2u; .$l=1u; .$m=self.ratio; .d -- iout; .g -- iin; .s -- b; .b -- vss
+            """),
+        ]),
     ]),
     # Simulation-free stand-in for amp_competition, used by the competition
     # web tests (see its checks.py). The empty skeleton passes the "only
