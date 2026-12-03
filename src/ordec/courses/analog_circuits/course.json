@@ -36,6 +36,24 @@
       "title": "Debugging: a few percent missing",
       "description": "Module 2 (optional): find out why a colleague's cascode mirror copies too little at ratio 4, and fix it.",
       "lesson_gen": "gen_cascode_debug"
+    },
+    {
+      "file": "amp_build.ord",
+      "title": "Turning a voltage into gain",
+      "description": "Module 3: raise the gain of a common-source amplifier to 20.",
+      "lesson_gen": "gen_amp_build"
+    },
+    {
+      "file": "amp_transfer.ord",
+      "title": "The transfer curve",
+      "description": "Module 3: sweep the amplifier's input, plot its transfer curve and compare it with the library default.",
+      "lesson_gen": "gen_amp_transfer"
+    },
+    {
+      "file": "amp_cascode.ord",
+      "title": "Deep dive: a gain of 120",
+      "description": "Module 3 (optional): raise the amplifier's gain to 120 with cascodes.",
+      "lesson_gen": "gen_amp_cascode"
     }
   ]
 }

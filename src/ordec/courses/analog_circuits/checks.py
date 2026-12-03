@@ -618,3 +618,254 @@ def gen_cascode_debug(g):
                 for n, i in rows))
         return report
     return lesson
+
+
+# Module 3: the common-source amplifier
+# -------------------------------------
+# An amplifier's gain only exists at a bias point: the lessons look for the
+# input voltage that puts the output at mid-supply (0.6 V) and measure there,
+# instead of trusting a fixed input voltage.
+
+def sweep_vin(tb, start, stop, n):
+    h = SimHierarchy.from_schematic(tb.schematic)
+    Simulator(h).dc_sweep(tb.schematic.vin_src, start, stop, n)
+    return (np.array([float(x) for x in h.vin.voltage]),
+        np.array([float(x) for x in h.vout.voltage]),
+        np.array([-float(x) for x in h.vdd_src.p.current]))
+
+
+def amp_metrics(tb):
+    """
+    Datasheet numbers of the amplifier in testbench tb at the input voltage
+    that puts its output at 0.6 V, or None if the output never crosses
+    0.6 V. A coarse 1 mV input sweep finds the crossing; a fine sweep of
+    +-20 mV around it resolves gains up to a few hundred.
+    """
+    v, out, _ = sweep_vin(tb, 0, 1.2, 1201)
+    cross = np.nonzero((out[:-1] - 0.6) * (out[1:] - 0.6) <= 0)[0]
+    if len(cross) == 0:
+        return None
+    v0 = v[cross[0]]
+    v, out, idd = sweep_vin(tb, v0 - 0.02, v0 + 0.02, 2001)
+    gain = -np.gradient(out, v)
+    k = int(np.argmin(np.abs(out - 0.6)))
+    # Output range: the contiguous stretch around the bias point that keeps
+    # at least half the gain.
+    lo, hi = k, k
+    while lo > 0 and gain[lo-1] >= 0.5 * gain[k]:
+        lo -= 1
+    while hi < len(v) - 1 and gain[hi+1] >= 0.5 * gain[k]:
+        hi += 1
+    return {
+        'vin': float(v[k]),
+        'gain': float(gain[k]),
+        'range': (float(min(out[lo], out[hi])), float(max(out[lo], out[hi]))),
+        'idd': float(idd[k]),
+    }
+
+
+def amp_passfails(report, m, labels, hints, min_gain):
+    """The three amplifier checks shared by lessons 7 and 9."""
+    if m is None:
+        report.passfail(labels[0], False, hint=hints[0],
+            instructions="The output never crosses 0.6 V while the input "
+            "sweeps from 0 V to 1.2 V.")
+        blocked_passfails(report, labels[1:], hints[1:],
+            "Without a bias point at 0.6 V there is no gain to measure.")
+        return
+    report.passfail(labels[0], True, hint=hints[0],
+        instructions=f"V(vout) = 0.6 V at V(vin) = {m['vin']*1000:.1f} mV.")
+    report.passfail(labels[1], m['gain'] >= min_gain, hint=hints[1],
+        instructions=f"Gain: {m['gain']:.1f} V/V.")
+    report.passfail(labels[2], m['idd'] <= 25e-6, hint=hints[2],
+        instructions=f"Supply current: {m['idd']*1e6:.1f} µA.")
+
+
+def gen_amp_build(g):
+    @viewgen_noctx
+    def lesson() -> Report:
+        report = Report()
+        report.markdown("""
+            **Question:** a sensor delivers a small voltage at `vin`, and
+            the next block needs it at least 20 times larger at `vout`.
+            The amplifier below does turn a change at `vin` into a larger,
+            inverted change at `vout`, but by far not 20 times.
+
+            **Change `Amp` at the EDIT HERE marker** so that its gain
+            reaches 20 V/V at an output of 0.6 V. The lesson finds the
+            input voltage that puts the output at 0.6 V by itself and
+            measures the gain there. The 10 µA reference flows out of
+            `ibias` through the PMOS diode `mp0`, so `ibias` sits one
+            V_GS below `vdd`.
+
+            `Pmos` works like `Nmos` with all voltages reversed: its source
+            sits at the high end, at `vdd`.
+        """)
+
+        labels = [
+            "Output crosses 0.6 V",
+            "Gain ≥ 20 V/V at V(vout) = 0.6 V",
+            "Supply current ≤ 25 µA (reference included)",
+        ]
+        hints = [
+            "The input transistor must be able to pull `vout` towards `vss`, "
+            "and the load must pull it towards `vdd`.",
+            "The gain is the input transistor's transconductance times the "
+            "resistance at `vout`. A larger resistor gives more gain, but "
+            "the bias current must still flow through it: try 200 kΩ. What "
+            "carries a fixed current, but looks like a very large resistance "
+            "to changes?",
+            "The amplifier itself should run on a copy of the 10 µA "
+            "reference.",
+        ]
+
+        try:
+            m = amp_metrics(g['AmpTb']())
+        except Exception:
+            blocked_passfails(report, labels, hints,
+                unfinished_text("the amplifier"))
+            return report
+        amp_passfails(report, m, labels, hints, 20)
+        return report
+    return lesson
+
+
+def amp_table(own, default):
+    """Markdown table comparing the student's amplifier with the default."""
+    rows = [
+        ("Gain at 0.6 V", lambda m: f"{m['gain']:.1f} V/V",
+            lambda m: -m['gain']),
+        ("Output range (≥ half gain)", lambda m: f"{m['range'][0]:.2f} V "
+            f"... {m['range'][1]:.2f} V",
+            lambda m: m['range'][0] - m['range'][1]),
+        ("Supply current", lambda m: f"{m['idd']*1e6:.1f} µA",
+            lambda m: m['idd']),
+        ("Device area", lambda m: f"{m['area']*1e12:.1f} µm²",
+            lambda m: m['area']),
+    ]
+    lines = ["| Amp | Yours | Library default |", "|---|---|---|"]
+    for label, fmt, cost in rows:
+        # Mark the better value; a difference below 1 % is a tie.
+        a, b = cost(own), cost(default)
+        mark_own = " ✓" if a < b - 0.01 * abs(b) else ""
+        mark_def = " ✓" if b < a - 0.01 * abs(a) else ""
+        lines.append(f"| {label} | {fmt(own)}{mark_own} "
+            f"| {fmt(default)}{mark_def} |")
+    return "\n".join(lines)
+
+
+def gen_amp_transfer(g):
+    @viewgen_noctx
+    def lesson() -> Report:
+        report = Report()
+        report.markdown("""
+            The amplifier below is the one of the course library. Its gain
+            depends on where it is biased, so measure all of it: **add a
+            DC sweep `sim_tf` of `vin_src` from 0 V to 1.2 V to `AmpTb`,
+            and a report `report_tf` plotting the output voltage against
+            the input voltage.** Pick the shape you expect on the course
+            page before you look at the result.
+
+            The output voltage of a sweep is `sim.vout.voltage`. Use at
+            least 601 points: the interesting part is narrow.
+
+            Then try to beat the library default: the table below compares
+            your `Amp` with it.
+        """)
+
+        labels = [
+            "report_tf sweeps the input from 0 V to 1.2 V",
+            "report_tf plots the output voltage",
+        ]
+        hints = [
+            "Add `viewgen sim_tf(self) -> Simulation:` with "
+            "`.simulate().dc_sweep(self.schematic.vin_src, 0, 1.2, 601)` "
+            "and plot against `sim.sweep` in `report_tf`.",
+            "A series can be a pair of a name and values, e.g. "
+            "`(\"vout\", sim.vout.voltage)`.",
+        ]
+
+        try:
+            plots = [e for e in g['AmpTb']().report_tf.elements()
+                if isinstance(e, Plot2D)]
+            if not plots:
+                raise ValueError("report_tf contains no plot yet.")
+        except Exception:
+            blocked_passfails(report, labels, hints,
+                "`AmpTb().report_tf` does not produce a plot yet.\n\n"
+                + exception_text())
+        else:
+            xs = [p.x.to_numpy() for p in plots]
+            report.passfail(labels[0],
+                any(x.min() <= 0.05 and x.max() >= 1.15 for x in xs),
+                hint=hints[0], instructions="The x axis of the plot should "
+                "span the sweep of the input voltage.")
+            # The output swings from near vdd to near vss.
+            ys = [s.values.to_numpy() for p in plots for s in p.series()]
+            report.passfail(labels[1],
+                any(y.max() >= 1.0 and y.min() <= 0.2 for y in ys),
+                hint=hints[1], instructions="No series in the plot looks "
+                "like the output voltage (from near 1.2 V to near 0 V).")
+
+        from . import library
+        try:
+            own = amp_metrics(g['AmpTb']())
+            default = amp_metrics(library.AmpTb())
+            if own is None:
+                raise ValueError("The output of your Amp never crosses 0.6 V.")
+            own['area'] = device_area(g['Amp']())
+            default['area'] = device_area(library.Amp())
+            table = amp_table(own, default)
+        except Exception:
+            table = exception_text()
+        report.markdown("""
+            **Your amplifier against the library default.** ✓ marks the
+            better value. Gain and output range are measured at the input
+            voltage that puts the output at 0.6 V.
+        """)
+        report.markdown(table)
+        return report
+    return lesson
+
+
+def gen_amp_cascode(g):
+    @viewgen_noctx
+    def lesson() -> Report:
+        report = Report()
+        report.markdown("""
+            The next block needs a gain of 120 V/V, and no sizing of the
+            amplifier below gets anywhere near it. **Raise the gain of
+            `Amp` to 120 V/V at an output of 0.6 V.** `AmpTb` supplies two
+            fixed gate voltages for cascode transistors: `vcn` at 0.8 V and
+            `vcp` at 0.4 V.
+
+            The table below shows the gain each time you change something.
+            Which change helps most, and why?
+        """)
+
+        labels = [
+            "Output crosses 0.6 V",
+            "Gain ≥ 120 V/V at V(vout) = 0.6 V",
+            "Supply current ≤ 25 µA (reference included)",
+        ]
+        hints = [
+            "Each cascode transistor sits between its partner and `vout`.",
+            "The gain is g_m times the resistance at `vout`, and that "
+            "resistance is the NMOS side and the PMOS side in parallel. "
+            "Cascoding one side helps only until the other side dominates.",
+            "A cascode carries the same current as the transistor below it.",
+        ]
+
+        try:
+            m = amp_metrics(g['AmpTb']())
+        except Exception:
+            blocked_passfails(report, labels, hints,
+                unfinished_text("the amplifier"))
+            return report
+        amp_passfails(report, m, labels, hints, 120)
+        if m is not None:
+            report.markdown(f"| Gain | Output range (≥ half gain) |\n"
+                f"|---|---|\n| {m['gain']:.1f} V/V | {m['range'][0]:.2f} V "
+                f"... {m['range'][1]:.2f} V |")
+        return report
+    return lesson

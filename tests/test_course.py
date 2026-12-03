@@ -823,6 +823,46 @@ courses_testdata = {
             Nmos n1c: .pos=(10,8); .$w=2u; .$l=1u; .$m=self.ratio; .d -- iout; .g -- iin; .s -- b; .b -- vss
             """),
         ]),
+        # Turning a voltage into gain: the resistor load reaches about 4 V/V;
+        # a PMOS copy of the reference as load reaches 25 V/V.
+        LessonTestdata(passfails=3, skeleton_passed=[True, False, True],
+            solution=[
+            InsertSolution("""
+            # EDIT HERE
+            Res rl: .pos=(10,12); .$r=50k; .p -- vdd; .n -- vout
+            """, """
+            Pmos mp1: .pos=(10,11); .$w=2u; .$l=1u; .d -- vout; .g -- ibias; .s -- vdd; .b -- vdd
+            """),
+        ]),
+        # The transfer curve: sweep and report.
+        LessonTestdata(passfails=2, solution=[
+            InsertSolution("""
+            # EDIT HERE
+            """, """
+            viewgen sim_tf(self) -> Simulation:
+                .simulate().dc_sweep(self.schematic.vin_src, 0, 1.2, 601)
+
+            viewgen report_tf(self) -> Report:
+                sim = self.sim_tf
+                .plot2d(sim.sweep, ("vout", sim.vout.voltage))
+            """),
+        ]),
+        # A gain of 120: cascoding one side alone stays below 90 V/V; both
+        # sides (telescopic) reach about 150 V/V.
+        LessonTestdata(passfails=3, skeleton_passed=[True, False, True],
+            solution=[
+            InsertSolution("""
+            # EDIT HERE
+            Pmos mp1: .pos=(10,11); .$w=2u; .$l=1u; .d -- vout; .g -- ibias; .s -- vdd; .b -- vdd
+            Nmos mn: .pos=(10,3); .$w=1u; .$l=1u; .d -- vout; .g -- vin; .s -- vss; .b -- vss
+            """, """
+            net pc, nm
+            Pmos mp1: .pos=(10,17); .$w=2u; .$l=1u; .d -- pc; .g -- ibias; .s -- vdd; .b -- vdd
+            Pmos mp1c: .pos=(10,11); .$w=2u; .$l=1u; .d -- vout; .g -- vcp; .s -- pc; .b -- vdd
+            Nmos mnc: .pos=(10,5); .$w=1u; .$l=1u; .d -- vout; .g -- vcn; .s -- nm; .b -- vss
+            Nmos mn: .pos=(10,-1); .$w=1u; .$l=1u; .d -- nm; .g -- vin; .s -- vss; .b -- vss
+            """),
+        ]),
     ]),
     # Simulation-free stand-in for amp_competition, used by the competition
     # web tests (see its checks.py). The empty skeleton passes the "only

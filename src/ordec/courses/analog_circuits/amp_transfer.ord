@@ -1,0 +1,38 @@
+from ordec.core import *
+from ordec.lib import Vdc, Idc, Gnd
+from ordec.lib.ihp130 import Nmos, Pmos
+
+# The common-source amplifier of the course library.
+cell Amp:
+    viewgen symbol(self) -> Symbol:
+        input vin
+        input ibias
+        output vout
+        inout vdd
+        inout vss
+
+    viewgen schematic(self) -> Schematic:
+        port vdd: .orient=East; .pos=(0,16)
+        port ibias: .pos=(0,10)
+        port vin: .pos=(0,3)
+        port vout: .pos=(18,8)
+        port vss: .orient=East; .pos=(0,-2)
+
+        Pmos mp0: .pos=(6,11); .orient=FlippedNorth; .$w=2u; .$l=1u; .d -- ibias; .g -- ibias; .s -- vdd; .b -- vdd
+        Pmos mp1: .pos=(10,11); .$w=2u; .$l=1u; .d -- vout; .g -- ibias; .s -- vdd; .b -- vdd
+        Nmos mn: .pos=(10,3); .$w=1u; .$l=1u; .d -- vout; .g -- vin; .s -- vss; .b -- vss
+
+cell AmpTb:
+    vin = Parameter(R, default=500m)
+
+    viewgen schematic(self) -> Schematic:
+        net vss, vdd, vin, vout, ibias
+
+        Gnd gnd: .p -- vss; .pos=(0,0)
+        Vdc vdd_src: .$dc=1.2; .n -- vss; .p -- vdd; .pos=(0,6)
+        Idc iref: .$dc=10u; .p -- ibias; .n -- vss; .pos=(6,0)
+        Vdc vin_src: .$dc=self.vin; .p -- vin; .n -- vss; .pos=(10,0)
+
+        Amp dut: .vin -- vin; .ibias -- ibias; .vout -- vout; .vdd -- vdd; .vss -- vss; .pos=(14,6)
+
+    # EDIT HERE
