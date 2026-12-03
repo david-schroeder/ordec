@@ -53,6 +53,123 @@ def unfinished_text(what):
         + exception_text())
 
 
+# Module 0, lesson 1: Meet the transistor
+# ----------------------------------------
+
+def gen_orient_transistor(g):
+    @viewgen_noctx
+    def lesson() -> Report:
+        report = Report()
+        report.markdown("""
+            **Make the transistor `m1` carry 10 µA.** `Tb` holds its drain
+            at 0.6 V with `vd_src`; you choose its gate voltage with the
+            parameter `$dc` of `vg_src`, at the EDIT HERE marker.
+
+            Change the value (`400m` means 400 mV), and watch the operating
+            point `Tb().sim_op` update: it shows the voltage of every net and
+            the current through every pin. The current flowing into the
+            drain of `m1` comes out of `vd_src`.
+        """)
+
+        labels = [
+            "m1 carries 10 µA (±3 %)",
+            "Drain at 0.6 V, m1 unchanged (1 µm × 1 µm)",
+        ]
+        hints = [
+            "More gate voltage, more current. Halve the distance to the "
+            "target with each try; the window is only a few millivolts "
+            "wide.",
+            "Only the gate voltage is yours to change in this lesson.",
+        ]
+
+        try:
+            sch = g['Tb']().schematic
+            m1 = sch.m1.symbol.cell
+            fixed = (float(sch.vd_src.symbol.cell.dc) == 0.6
+                and float(m1.w) == 1e-6 and float(m1.l) == 1e-6 and m1.m == 1)
+            h = g['Tb']().sim_op
+            v_g = float(h.vg.voltage[0])
+            i_d = out_current(h, 'vd_src')[0]
+        except Exception:
+            blocked_passfails(report, labels, hints,
+                "The testbench does not simulate.\n\n" + exception_text())
+            return report
+
+        report.passfail(labels[0], abs(i_d / IREF - 1) <= 0.03,
+            hint=hints[0], instructions=f"At V(vg) = {v_g*1000:.1f} mV, m1 "
+            f"carries {i_d*1e6:.3g} µA.")
+        report.passfail(labels[1], fixed, hint=hints[1],
+            instructions="Keep `vd_src` at 0.6 V and `m1` at 1 µm × 1 µm.")
+        return report
+    return lesson
+
+
+# Module 0, lesson 2: Your first sweep
+# ------------------------------------
+
+def gen_orient_sweep(g):
+    @viewgen_noctx
+    def lesson() -> Report:
+        report = Report()
+        report.markdown("""
+            One gate voltage gives one current. To see how the transistor
+            behaves, sweep the gate: **add a DC sweep `sim_id` of `vg_src`
+            from 0 V to 1.2 V to `Tb`, and a report `report_id` plotting
+            the drain current of `m1` against the gate voltage on a
+            logarithmic current axis.** Pick the shape you expect on the
+            course page first.
+
+            A DC sweep is a view generator returning a `Simulation`:
+            `.simulate().dc_sweep(self.schematic.vg_src, 0, 1.2, 121)`. A
+            report is one returning a `Report`, which plots with
+            `.plot2d(x, (name, values), yscale='log')`. In the report, the
+            sweep is `self.sim_id`; its swept voltage is `sim.sweep` and the
+            current out of `vd_src` is `sim.vd_src.p.current` (negative, as
+            in the operating point).
+        """)
+
+        labels = [
+            "report_id sweeps the gate from 0 V to 1.2 V",
+            "report_id plots the drain current",
+            "report_id uses a logarithmic current axis",
+        ]
+        hints = [
+            "Add `viewgen sim_id(self) -> Simulation:` with the DC sweep "
+            "above, and `viewgen report_id(self) -> Report:` starting with "
+            "`sim = self.sim_id`.",
+            "A logarithmic axis needs positive values: plot "
+            "`[-i for i in sim.vd_src.p.current]`.",
+            "Pass `yscale='log'` to `.plot2d(...)`.",
+        ]
+
+        try:
+            plots = [e for e in g['Tb']().report_id.elements()
+                if isinstance(e, Plot2D)]
+            if not plots:
+                raise ValueError("report_id contains no plot yet.")
+        except Exception:
+            blocked_passfails(report, labels, hints,
+                "`Tb().report_id` does not produce a plot yet.\n\n"
+                + exception_text())
+            return report
+
+        xs = [p.x.to_numpy() for p in plots]
+        report.passfail(labels[0],
+            any(x.min() <= 0.05 and x.max() >= 1.15 for x in xs),
+            hint=hints[0], instructions="The x axis of the plot should span "
+            "the sweep of the gate voltage.")
+        # The drain current peaks at about 120 µA at 1.2 V.
+        peaks = [s.values.to_numpy().max() for p in plots for s in p.series()]
+        report.passfail(labels[1], any(50e-6 <= m <= 500e-6 for m in peaks),
+            hint=hints[1], instructions="No series in the plot looks like "
+            "the drain current (positive, up to about 120 µA).")
+        report.passfail(labels[2],
+            any(p.yscale == ScaleType.Log for p in plots), hint=hints[2],
+            instructions="The current axis is still linear.")
+        return report
+    return lesson
+
+
 # Module 1, lesson 1: Copying a current
 # -------------------------------------
 
@@ -665,7 +782,7 @@ def amp_metrics(tb):
 
 
 def amp_passfails(report, m, labels, hints, min_gain):
-    """The three amplifier checks shared by lessons 7 and 9."""
+    """The three amplifier checks shared by the gain and cascode lessons."""
     if m is None:
         report.passfail(labels[0], False, hint=hints[0],
             instructions="The output never crosses 0.6 V while the input "

@@ -1,0 +1,18 @@
+from ordec.core import *
+from ordec.lib import Vdc, Gnd
+from ordec.lib.ihp130 import Nmos
+
+# One NMOS transistor, with a voltage source on its gate and one on its
+# drain. Its source and bulk sit at vss (0 V).
+cell Tb:
+    viewgen schematic(self) -> Schematic:
+        net vss, vg, vd
+
+        Gnd gnd: .p -- vss; .pos=(0,0)
+        # EDIT HERE: the gate voltage
+        Vdc vg_src: .$dc=400m; .p -- vg; .n -- vss; .pos=(4,2)
+        Vdc vd_src: .$dc=600m; .p -- vd; .n -- vss; .pos=(16,4)
+        Nmos m1: .$w=1u; .$l=1u; .d -- vd; .g -- vg; .s -- vss; .b -- vss; .pos=(10,6)
+
+    viewgen sim_op(self) -> Simulation:
+        .simulate().op()

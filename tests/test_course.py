@@ -706,6 +706,29 @@ courses_testdata = {
         ]),
     ]),
     'analog_circuits': CourseTestdata('Analog Circuit Explorer', ihp130=True, lessons=[
+        # Meet the transistor: 1u x 1u at 0.6 V drain carries 10 uA at
+        # about 497 mV gate voltage.
+        LessonTestdata(passfails=2, skeleton_passed=[False, True], solution=[
+            InsertSolution("""
+            # EDIT HERE: the gate voltage
+            Vdc vg_src: .$dc=400m; .p -- vg; .n -- vss; .pos=(4,2)
+            """, """
+            Vdc vg_src: .$dc=497m; .p -- vg; .n -- vss; .pos=(4,2)
+            """),
+        ]),
+        # Your first sweep: gate sweep and log-scale report.
+        LessonTestdata(passfails=3, solution=[
+            InsertSolution("""
+            # EDIT HERE
+            """, """
+            viewgen sim_id(self) -> Simulation:
+                .simulate().dc_sweep(self.schematic.vg_src, 0, 1.2, 121)
+
+            viewgen report_id(self) -> Report:
+                sim = self.sim_id
+                .plot2d(sim.sweep, ("id", [-i for i in sim.vd_src.p.current]), yscale='log')
+            """),
+        ]),
         # Copying a current: the topology is the user's choice, the checks
         # measure currents only. Unit devices; a single w=4u device would
         # overshoot the 4x output by 16 %.

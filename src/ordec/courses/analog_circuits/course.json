@@ -2,6 +2,18 @@
   "title": "Analog Circuit Explorer",
   "lessons": [
     {
+      "file": "orient_transistor.ord",
+      "title": "Meet the transistor",
+      "description": "Module 0: set a transistor's gate voltage so that it carries 10 µA.",
+      "lesson_gen": "gen_orient_transistor"
+    },
+    {
+      "file": "orient_sweep.ord",
+      "title": "Your first sweep",
+      "description": "Module 0: sweep the gate voltage and plot the drain current on a logarithmic axis.",
+      "lesson_gen": "gen_orient_sweep"
+    },
+    {
       "file": "mirror_build.ord",
       "title": "Copying a current",
       "description": "Module 1: build a circuit that copies a reference current once and four times.",
