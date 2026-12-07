@@ -20,7 +20,7 @@ try:
 except ImportError:
     By = None
 
-from .test_course import courses_testdata
+from .test_course import courses_testdata, course_data
 
 
 @dataclass
@@ -493,6 +493,49 @@ def test_course(web):
         };
     """)
     assert info == {'editorDom': False, 'callout': False}
+
+@pytest.mark.web
+@pytest.mark.ihp130
+def test_course_guide(web):
+    """Course guide: labs follow the lesson state, reveals open, labs start
+    lessons, and reference views render on the guide connection."""
+    def lab_status(file):
+        return web.driver.execute_script(
+            "return document.querySelector(`ordec-lab[lesson='${arguments[0]}'] "
+            "> header small`).innerText;", file)
+
+    web.resize_viewport(1400, 900)
+    web.driver.get(web.url)
+    web.driver.execute_script(
+        "window.localStorage.removeItem('ordecCourse:analog_circuits');")
+    web.navigate('app.html#course=analog_circuits')
+    web.wait_for_ready()
+    assert lab_status('orient_transistor.ord') == 'unsolved'
+    assert lab_status('orient_sweep.ord') == 'locked'
+
+    lesson = course_data('analog_circuits')['lessons'][0]
+    sol = courses_testdata['analog_circuits'].lessons[0].solution_src(lesson)
+    web.driver.execute_script(
+        "window.courseController.editor.editor.setValue(arguments[0]);", sol)
+    wait_for_course_marker(web, 'solved')
+    assert lab_status('orient_transistor.ord') == 'solved'
+    assert lab_status('orient_sweep.ord') == 'not started'
+
+    # Start lesson 2 from its lab, predict, open the reveal: its view of
+    # IdVgTb (reveals.ord) renders.
+    web.driver.execute_script("""
+        document.querySelector("ordec-lab[lesson='orient_sweep.ord'] .openrow button").click();
+        document.querySelector("ordec-predict[key=pred0] button[data-p=b]").click();
+        document.querySelector("ordec-reveal[key=reveal0b] .gate button").click();
+    """)
+    web.wait_for_ready()
+    assert web.driver.execute_script(
+        "return window.courseController.currentLesson;") == 1
+    web.wait_until("""
+        const v = document.querySelector('ordec-view');
+        return v.querySelector('.guide-view-status').hidden
+            && v.querySelector('.guide-view-content').childElementCount > 0;
+    """)
 
 
 @pytest.mark.web

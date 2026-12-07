@@ -1,0 +1,162 @@
+<span class="badge">Module 0 · prototype</span>
+<h1>Orientation: meet the transistor</h1>
+<p class="lede">Every circuit in this course is built from one device. This module shows you around the course and measures what that device does, in two short labs.</p>
+
+<!-- ============ HOW IT WORKS ============ -->
+<h2 data-step="How this course works"><span class="kind">Before you start</span>How this course works</h2>
+<p>This guide stays on the left; the workspace on the right holds the current lab. Each module asks a design question and lets you answer it before it shows the standard circuit. Its steps, listed at the top of the guide, follow the same pattern every time:</p>
+<ul>
+  <li><b>The question</b> and <b>Think it through</b> pose a problem and give you a small demo that runs in this page.</li>
+  <li><b>Build it</b> is a lab. <i>Start lab</i> loads it into the workspace. Its checks measure only what your circuit does, never how it is drawn, so any circuit that meets the spec passes.</li>
+  <li><b>The reveal</b> stays closed until you open it. Try the lab first.</li>
+  <li><b>Look closer</b> measures the circuit properly, and <b>Library card</b> describes the cell the module adds to your analog library. Later modules use your cells, or a default if you skip one.</li>
+  <li><b>Deep dives</b> are optional; <b>Check your intuition</b> ends each module.</li>
+</ul>
+<p>Labs run on IHP's open SG13G2 130 nm process with a 1.2 V supply, simulated with ngspice. The demos in this guide use a rough transistor model instead, good for intuition and not for design numbers. The curves the reveals show are simulated live, like your labs.</p>
+
+<!-- ============ THE QUESTION ============ -->
+<h2 data-step="The question"><span class="kind">The question</span>How much voltage buys 10 µA?</h2>
+<p>An NMOS transistor has four terminals: gate, drain, source and bulk. With source and bulk at ground and some voltage on the drain, the voltage on the gate, <i>V</i><sub>GS</sub>, sets how much current flows into the drain, <i>I</i><sub>D</sub>. The gate itself draws no current at all.</p>
+<p>Most circuits in this course run on 10 µA. So the first question is simple: how much gate voltage does a 1 µm × 1 µm transistor need to carry 10 µA, and what happens to the current if you get that voltage slightly wrong?</p>
+<figure>
+<svg class="sch" viewBox="0 0 470 260" role="img" aria-label="Testbench: NMOS transistor m1 with the gate source vg_src on its gate and the drain source vd_src at 0.6 V on its drain">
+<path class="w" d="M210,100V150"/><path class="w" d="M198,105V145"/><path class="w" d="M210,107H230M210,143H230"/><path class="f" d="M216,138L224,143L216,148Z"/>
+<path class="w hi" d="M198 125H120V161"/><circle class="w" cx="120" cy="175" r="14"/><text x="120" y="173" text-anchor="middle" font-size="12">+</text><text x="120" y="187" text-anchor="middle" font-size="12">−</text>
+<path class="w" d="M120 189V230M230 107V50H370V111M230 143V230M370 139V230"/><circle class="w" cx="370" cy="125" r="14"/><text x="370" y="123" text-anchor="middle" font-size="12">+</text><text x="370" y="137" text-anchor="middle" font-size="12">−</text>
+<path class="w" d="M90 230H400"/><text x="90" y="252">vss</text>
+<text x="98" y="171" class="b" text-anchor="end">vg_src</text><text x="98" y="189" class="q" text-anchor="end">you set it</text>
+<text x="392" y="121" class="b">vd_src</text><text x="392" y="139">0.6 V</text>
+<text x="150" y="118" class="q">vg</text><text x="300" y="43" class="q" text-anchor="middle">I<tspan dy="4" font-size="10">D</tspan><tspan dy="-4"> = ?</tspan></text>
+<text x="240" y="128" class="b">m1</text><text x="240" y="146" font-size="12">1 µm × 1 µm</text>
+</svg>
+<figcaption>The lesson's testbench: one transistor, a gate source you set, and a drain source fixed at 0.6 V.</figcaption>
+</figure>
+
+<!-- ============ THINK IT THROUGH ============ -->
+<h2 data-step="Think it through"><span class="kind">Think it through</span>Voltage in, current out</h2>
+<ordec-demo fn="transistor" class="lab">
+  <header><span>Demo: one transistor, gate voltage against drain current</span><small>approximate transistor model</small></header>
+  <div class="lab-body">
+    <p>The drain sits at 0.6 V. Move the gate voltage and watch the current, first on a linear axis, then on a logarithmic one.</p>
+    <div class="toggles" role="radiogroup" aria-label="Current axis">
+      <label><input type="radio" name="scale0" value="lin" checked> linear current axis</label>
+      <label><input type="radio" name="scale0" value="log"> logarithmic current axis</label>
+    </div>
+    <div class="ctls">
+      <label class="ctl"><span><i>V</i><sub>GS</sub></span><output></output><input class="vgs" type="range" min="0" max="1.2" step="0.001" value="0.3"><span class="nudge"><button class="btn small" type="button" data-nudge="-0.001">−1 mV</button><button class="btn small" type="button" data-nudge="0.001">+1 mV</button></span></label>
+    </div>
+    <canvas class="plot" aria-label="Drain current against gate voltage"></canvas>
+    <div class="readouts">
+      <div class="ro"><b class="r-id">-</b><span>Drain current</span></div>
+      <div class="ro"><b class="r-mv">-</b><span>Change for +1 mV of V<sub>GS</sub></span></div>
+      <div class="ro"><b class="r-dec">-</b><span>Extra V<sub>GS</sub> for ten times the current</span></div>
+    </div>
+    <p class="say"></p>
+  </div>
+</ordec-demo>
+<p>Questions to take into the lab:</p>
+<ol class="ask">
+  <li>On the linear axis, the current looks like zero up to some gate voltage and then takes off. Is it really zero there? What does the logarithmic axis say?</li>
+  <li>Near 10 µA, by how many percent does one millivolt change the current? How precisely would you have to set the gate to hit 10 µA within 3 %?</li>
+  <li>The demo's model is rough. Which number would you trust from it, and which would you rather simulate?</li>
+</ol>
+
+<!-- ============ BUILD IT ============ -->
+<h2 data-step="Build it" data-done="reveal0a"><span class="kind">Build it</span>Lab 0.1: meet the transistor</h2>
+<ordec-lab lesson="orient_transistor.ord">
+  <p>The lesson gives you the testbench <code>Tb</code> from the figure above, with the gate at 400 mV. Set the gate voltage so that the transistor carries 10 µA.</p>
+  <ul class="specs">
+    <li><code>m1</code> carries 10 µA (±3 %)</li>
+    <li>the drain stays at 0.6 V and <code>m1</code> stays 1 µm × 1 µm</li>
+  </ul>
+</ordec-lab>
+<div class="box ordnote"><b class="t">ORDeC note · the workspace</b><p>The <b>Course</b> panel shows the lesson's checks, which turn green when they pass; its header switches lessons and shows whether the lesson is solved. The <b>source editor</b> holds the lesson's ORD file: <code># EDIT HERE</code> marks where to start. The other panels are <b>views</b> of your cells, such as <code>Tb().schematic</code> and <code>Tb().sim_op</code>. Every change in the editor reruns the views and the checks, and your work is kept in the browser.</p></div>
+<div class="box ordnote"><b class="t">ORDeC note · ORD and values</b><p>ORD is Python with circuit syntax. <code>Vdc vg_src: .$dc=400m; .p -- vg</code> places a DC voltage source named <code>vg_src</code>, sets its parameter <code>$dc</code> to 400 m(V), and connects its pin <code>p</code> to the net <code>vg</code>. Values take SI suffixes: <code>m</code>, <code>u</code>, <code>n</code>, <code>k</code>. The operating point <ordec-open view="Tb().sim_op" lesson="orient_transistor.ord"><code>sim_op</code></ordec-open> shows the voltage of every net and the current through every pin.</p></div>
+<div class="folds">
+  <details class="fold"><summary><span class="k">Hint 1</span>Which current to read</summary><div class="b"><p>The drain current of <code>m1</code> comes out of <code>vd_src</code>. In <code>sim_op</code>, a current flowing <i>out</i> of a source's <code>p</code> pin shows as negative, so look for about −10 µA there.</p></div></details>
+  <details class="fold"><summary><span class="k">Hint 2</span>Homing in</summary><div class="b"><p>400 mV gives about 4 µA. Bisect: try a value, then go halfway towards the other side of the target. Five or six tries get you inside ±3 %.</p></div></details>
+</div>
+
+<!-- ============ REVEAL ============ -->
+<ordec-reveal key="reveal0a" lesson="orient_transistor.ord">
+<p slot="gate"><b>The reveal comes next.</b> Set the gate in the lab first.</p>
+<h2>497 mV, and a narrow window</h2>
+<p>In SG13G2, the 1 µm × 1 µm transistor carries 10 µA at <b><i>V</i><sub>GS</sub> = 497 mV</b>. Around that point the current changes by about <b>0.75 % per millivolt</b>, so the ±3 % window of the lab is only 8 mV wide.</p>
+<div class="tblwrap"><table class="tbl">
+  <tr><th>V<sub>GS</sub></th><th>I<sub>D</sub> (V<sub>DS</sub> = 0.6 V)</th><th>Region</th></tr>
+  <tr><td class="n">0.1 V</td><td class="n">4.7 nA</td><td>weak inversion: exponential</td></tr>
+  <tr><td class="n">0.2 V</td><td class="n">100 nA</td><td>weak inversion: exponential</td></tr>
+  <tr><td class="n">0.3 V</td><td class="n">1.0 µA</td><td>moderate inversion</td></tr>
+  <tr><td class="n">0.4 V</td><td class="n">4.1 µA</td><td>moderate inversion</td></tr>
+  <tr><td class="n">0.5 V</td><td class="n good">10.2 µA</td><td>moderate to strong</td></tr>
+  <tr><td class="n">0.8 V</td><td class="n">47 µA</td><td>strong inversion: about square law</td></tr>
+  <tr><td class="n">1.2 V</td><td class="n">123 µA</td><td>strong inversion</td></tr>
+</table></div>
+<p class="cap">SG13G2 simulation, W = L = 1 µm, source and bulk at 0 V.</p>
+<p>The transistor is a <b>voltage-controlled current source</b>, and a sensitive one. Below about 0.3 V, every ~80 to 100 mV of gate voltage multiplies the current by ten (<b>weak inversion</b>). Well above, the current grows roughly with the square of the voltage above a threshold (<b>strong inversion</b>). The 10 µA of this course sit in between.</p>
+<div class="box note"><b class="t">Why this matters</b><p>497 mV holds only for this transistor, at this temperature, on this wafer. A few degrees or a slightly different process shift it by more than your 8 mV window. Setting a gate voltage by hand is therefore no way to make a current. Module 1 solves that with the first circuit of your library.</p></div>
+</ordec-reveal>
+
+<!-- ============ LOOK CLOSER ============ -->
+<h2 data-step="Look closer" data-done="reveal0b"><span class="kind">Look closer</span>Lab 0.2: your first sweep</h2>
+<p>One gate voltage gives one current. <ordec-lesson file="orient_sweep.ord" cap></ordec-lesson> asks you to sweep the gate from 0 V to 1.2 V and plot the drain current, the transistor's <b>transfer characteristic</b>, on a logarithmic current axis. Writing a sweep and a report is the measurement routine of every later module.</p>
+<div class="box ordnote"><b class="t">ORDeC note · view generators</b><p>A cell's views are methods marked <code>viewgen</code>. One returning a <code>Simulation</code> runs an analysis: <code>.simulate().dc_sweep(self.schematic.vg_src, 0, 1.2, 121)</code> steps the source in 121 points. One returning a <code>Report</code> turns results into plots and text: <code>.plot2d(x, (name, values), yscale='log')</code>. Each view appears under its name, e.g. <code>Tb().report_id</code>, and the lesson's checks read your report like you do.</p></div>
+<h3>Predict first</h3>
+<p>What does the drain current look like on a <b>logarithmic</b> axis, for a gate voltage from 0 V to 1.2 V?</p>
+<ordec-predict key="pred0" answer="b" aria-label="Predicted transfer characteristics">
+  <button data-p="a" data-verdict="You picked A, a pure exponential. That holds only in weak inversion; above the threshold the current grows much more slowly."><svg viewBox="0 0 120 70"><path class="ax" d="M10 5V62H115"/><path class="cv" d="M10 60L112 8"/></svg>A · one straight line all the way</button>
+  <button data-p="b" data-verdict="You picked B. That is what the simulation shows."><svg viewBox="0 0 120 70"><path class="ax" d="M10 5V62H115"/><path class="cv" d="M10 60L46 24C58 14 80 10 112 8"/></svg>B · a steep straight line that bends over into a slow rise</button>
+  <button data-p="c" data-verdict="You picked C. That is the linear-axis picture; the log axis shows the current rising steadily long before it is visible on a linear one."><svg viewBox="0 0 120 70"><path class="ax" d="M10 5V62H115"/><path class="cv" d="M10 60H60C80 60 96 40 112 8"/></svg>C · flat at the bottom, then shooting up</button>
+  <button data-p="d" data-verdict="You picked D. The drain current keeps rising with the gate voltage; it never levels off within the supply."><svg viewBox="0 0 120 70"><path class="ax" d="M10 5V62H115"/><path class="cv" d="M10 60L50 14H112"/></svg>D · rises, then stays constant</button>
+</ordec-predict>
+<ordec-lab lesson="orient_sweep.ord">
+  <ul class="specs">
+    <li><code>report_id</code> sweeps the gate from 0 V to 1.2 V</li>
+    <li><code>report_id</code> plots the drain current</li>
+    <li><code>report_id</code> uses a logarithmic current axis</li>
+  </ul>
+</ordec-lab>
+<div class="folds">
+  <details class="fold"><summary><span class="k">Hint 1</span>Positive values</summary><div class="b"><p>A logarithmic axis needs positive values, and the current out of <code>vd_src</code> is negative. Plot <code>[-i for i in sim.vd_src.p.current]</code>.</p></div></details>
+  <details class="fold"><summary><span class="k">Hint 2</span>The code</summary><div class="b"><pre>viewgen sim_id(self) -&gt; Simulation:
+    .simulate().dc_sweep(self.schematic.vg_src, 0, 1.2, 121)
+
+viewgen report_id(self) -&gt; Report:
+    sim = self.sim_id
+    .plot2d(sim.sweep, ("id", [-i for i in sim.vd_src.p.current]), yscale='log')</pre></div></details>
+</div>
+<ordec-reveal key="reveal0b" pred="pred0" lesson="orient_sweep.ord" open-label="Show the real curve" pred-hint="Pick a shape above first.">
+<p slot="gate"><b>Compare with the real curve</b> once you have picked a shape and seen your own plot.</p>
+<h3>Shape B: exponential, then square law</h3>
+<p class="verdict"></p>
+<ordec-view view="IdVgTb().report_id" height="560"></ordec-view>
+<p class="cap">SG13G2 simulation, V<sub>DS</sub> = 0.6 V, W = L = 1 µm: the same transistor on a logarithmic and on a linear axis.</p>
+<ul>
+  <li><b>The straight part</b> is weak inversion: a constant number of millivolts per decade, about 75 to 100 mV here. The current never reaches zero, it just gets very small.</li>
+  <li><b>The bend</b> is where the channel forms properly, around the threshold voltage. Above it, the current only grows about with the square of the extra voltage, which on a log axis is a slow rise.</li>
+  <li><b>The linear axis</b> hides the whole bottom part. That is why the "threshold" looks like a switch-on point there, and why analog designers plot currents on log axes.</li>
+</ul>
+</ordec-reveal>
+
+<div class="box key"><b class="t">Key takeaways</b><ul>
+  <li>A transistor is a voltage-controlled current source: the gate voltage sets the drain current, and the gate draws none.</li>
+  <li>The control is steep: 0.75 % per millivolt at 10 µA, a decade per ~80 to 100 mV in weak inversion.</li>
+  <li>A hand-set gate voltage can't hold a current against temperature and process. Circuits must find it themselves.</li>
+  <li>In ORDeC, circuits and measurements are code: <code>viewgen</code> methods produce schematics, simulations and reports.</li>
+</ul></div>
+
+<!-- ============ QUIZ ============ -->
+<h2 data-step="Check your intuition" data-done="quiz0"><span class="kind">Check your intuition</span>Three quick questions</h2>
+<ordec-quiz key="quiz0">
+  <div class="q" data-answer="1"><p>At 10 µA, you raise the gate voltage by 10 mV. The drain current rises by about …</p>
+    <ol><li>1 %</li><li>8 %</li><li>100 %</li><li>a factor of ten</li></ol>
+    <p class="ex">About 0.75 % per millivolt near 10 µA, so roughly 8 % for 10 mV. That is why a hand-set gate voltage drifts out of spec so easily.</p></div>
+  <div class="q" data-answer="1"><p>In weak inversion, about how much extra gate voltage multiplies the current by ten?</p>
+    <ol><li>1 mV</li><li>80 to 100 mV</li><li>0.5 V</li><li>It never gets ten times larger</li></ol>
+    <p class="ex">The current is exponential in V<sub>GS</sub> there: a constant step of about 75 to 100 mV per decade in SG13G2 at room temperature.</p></div>
+  <div class="q" data-answer="0"><p>Why do analog designers plot drain currents on a logarithmic axis?</p>
+    <ol><li>It shows nanoamperes and microamperes in one plot</li><li>It makes the current positive</li><li>ngspice requires it</li><li>It makes the curve straight everywhere</li></ol>
+    <p class="ex">A linear axis hides everything below a few percent of the largest current. On a log axis, weak inversion becomes a straight line and the bend into strong inversion is visible.</p></div>
+</ordec-quiz>
+
+<div class="next"><b>Next: module 1, copying a current.</b> You found 497 mV by hand, and it only holds until the chip warms up. Module 1 builds a circuit that finds the right gate voltage by itself, and copies the current as often as you need. <a href="#" data-module="1">Go to module 1</a>.</div>

@@ -67,5 +67,53 @@
       "description": "Module 3 (optional): raise the amplifier's gain to 120 with cascodes.",
       "lesson_gen": "gen_amp_cascode"
     }
-  ]
+  ],
+  "guide": {
+    "module": "reveals",
+    "modules": [
+      {
+        "title": "Orientation",
+        "page": "m0.html"
+      },
+      {
+        "title": "Copying a current",
+        "page": "m1.html"
+      },
+      {
+        "title": "A better copy: cascodes",
+        "page": "m2.html"
+      },
+      {
+        "title": "Turning a voltage into gain",
+        "page": "m3.html"
+      },
+      {
+        "title": "How fast? Frequency response"
+      },
+      {
+        "title": "The differential pair"
+      },
+      {
+        "title": "The OTA"
+      },
+      {
+        "title": "Feedback"
+      },
+      {
+        "title": "Stability"
+      },
+      {
+        "title": "The two-stage op-amp"
+      },
+      {
+        "title": "Bias and references"
+      },
+      {
+        "title": "Matching on silicon"
+      },
+      {
+        "title": "A voltage regulator"
+      }
+    ]
+  }
 }

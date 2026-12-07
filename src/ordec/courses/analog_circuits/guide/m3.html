@@ -1,0 +1,232 @@
+<span class="badge">Module 3 · prototype</span>
+<h1>Turning a voltage into gain</h1>
+<p class="lede">A transistor turns a voltage into a current. This module turns the current back into a voltage, a larger one, and finds out where the mirrors of modules 1 and 2 come in.</p>
+
+<!-- ============ THE QUESTION ============ -->
+<h2 data-step="The question"><span class="kind">The question</span>Make a small voltage big</h2>
+<p>A sensor delivers its signal as a voltage that changes by a few millivolts. The block that reads it needs changes at least 20 times larger. You have the transistor, which turns a change of its <i>V</i><sub>GS</sub> into a change of its current, and you have the 10 µA reference from module 1. The supply is 1.2 V, as always.</p>
+<p>The lesson starts you with the textbook first try: an NMOS transistor whose drain current flows through a 50 kΩ resistor. A change at its gate changes the current, and the resistor turns that into a change of the output voltage. It works, with a gain of 3.7. You need 20.</p>
+
+<!-- ============ THINK IT THROUGH ============ -->
+<h2 data-step="Think it through"><span class="kind">Think it through</span>What sets the gain?</h2>
+<p>The transistor turns a gate voltage change Δ<i>V</i> into a current change <i>g</i><sub>m</sub>·Δ<i>V</i>. The load at the drain turns that current back into a voltage change: the larger its resistance, the larger the output change. So the gain is <i>g</i><sub>m</sub> times the resistance at the output. Try both kinds of load in the demo.</p>
+
+<ordec-demo fn="amplifier" class="lab">
+  <header><span>Demo: an amplifier with two kinds of load</span><small>approximate transistor model</small></header>
+  <div class="lab-body">
+    <p>An NMOS input transistor with its gate at <i>V</i><sub>in</sub> and one of two loads to the 1.2 V supply. The plot shows the output voltage against the input voltage; the marker is where you set the input.</p>
+    <div class="toggles" role="radiogroup" aria-label="Load">
+      <label><input type="radio" name="load3" value="res" checked> 60 kΩ resistor</label>
+      <label><input type="radio" name="load3" value="cs"> a copy of the 10 µA reference (current source)</label>
+    </div>
+    <div class="ctls">
+      <label class="ctl"><span><i>V</i><sub>in</sub></span><output></output><input class="vin" type="range" min="0.3" max="0.7" step="0.0005" value="0.48"><span class="nudge"><button class="btn small" type="button" data-nudge="-0.001">−1 mV</button><button class="btn small" type="button" data-nudge="0.001">+1 mV</button></span></label>
+    </div>
+    <canvas class="plot" aria-label="Output voltage against input voltage"></canvas>
+    <div class="readouts">
+      <div class="ro"><b class="r-out">-</b><span>Output voltage</span></div>
+      <div class="ro"><b class="r-gain">-</b><span>Gain here (ΔV<sub>out</sub> / ΔV<sub>in</sub>)</span></div>
+      <div class="ro"><b class="r-win">-</b><span>Input range for an output from 1.0 V to 0.2 V</span></div>
+    </div>
+    <p class="say"></p>
+  </div>
+</ordec-demo>
+
+<p>Questions to take into the lab:</p>
+<ol class="ask">
+  <li>With the resistor, why can't you simply make it ten times larger? Think about the bias current, which has to flow through it too.</li>
+  <li>The ideal load would carry the bias current but resist every <i>change</i> of current. Which circuit from modules 1 and 2 does exactly that?</li>
+  <li>The load has to sit between the output and the supply, so it must source current rather than sink it. What does the NMOS mirror look like upside down?</li>
+  <li>With the current-source load, how precisely must you set <i>V</i><sub>in</sub> to keep the output away from both rails? What does that mean for a real circuit?</li>
+</ol>
+
+<!-- ============ BUILD IT ============ -->
+<h2 data-step="Build it" data-done="reveal7"><span class="kind">Build it</span>Lab 3.1: a gain of 20</h2>
+<ordec-lab lesson="amp_build.ord">
+  <p>The lesson gives you <code>Amp</code> with the 50 kΩ resistor load. The 10 µA reference already flows from <code>vdd</code> through the diode-connected PMOS <code>mp0</code> into <code>ibias</code>. The lesson searches the input voltage that puts the output at 0.6 V and measures there.</p>
+  <ul class="specs">
+    <li>the output crosses 0.6 V somewhere in the input range</li>
+    <li>the gain is at least 20 V/V at an output of 0.6 V</li>
+    <li>the supply current, reference included, stays at or below 25 µA</li>
+  </ul>
+</ordec-lab>
+<div class="box ordnote"><b class="t">ORDeC note · PMOS</b><p><code>Pmos</code> takes the same parameters and pins as <code>Nmos</code>. Its source and bulk go to the high side, <code>vdd</code>, and it conducts when its gate is pulled <i>below</i> its source.</p></div>
+<div class="folds">
+  <details class="fold"><summary><span class="k">Hint 1</span>A resistance that ignores the bias</summary><div class="b"><p>A current source carries a fixed current no matter what voltage sits across it: to a change, it looks like a very large resistance. Replace the resistor with one.</p></div></details>
+  <details class="fold"><summary><span class="k">Hint 2</span>Where to get the current</summary><div class="b"><p><code>mp0</code> is a diode-connected PMOS carrying the 10 µA reference, just like <code>n0</code> in module 1, upside down. A second PMOS that shares its gate copies the current. This load is called an <b>active load</b> or <b>current-source load</b>.</p></div></details>
+  <details class="fold"><summary><span class="k">Hint 3</span>The wiring</summary><div class="b"><p>Replace <code>rl</code> with <code>Pmos mp1</code>: drain on <code>vout</code>, gate on <code>ibias</code>, source and bulk on <code>vdd</code>, the same size as <code>mp0</code>.</p></div></details>
+</div>
+
+<!-- ============ REVEAL 7 ============ -->
+<ordec-reveal key="reveal7" lesson="amp_build.ord">
+<p slot="gate"><b>The reveal comes next.</b> It shows the standard answer. Try the lab first.</p>
+<h2>The common-source amplifier with a current-source load</h2>
+<div class="figrow">
+<figure>
+<svg class="sch" viewBox="0 0 470 300" role="img" aria-label="Common-source amplifier: NMOS input transistor mn, PMOS load mp1 copying the reference current of the diode mp0">
+<path class="w" d="M60 20H360"/><text x="60" y="14">vdd</text>
+<path class="w" d="M110,50V100"/><path class="w" d="M122,55V95"/><path class="w" d="M110,57H90M110,93H90"/><path class="f" d="M96,52L104,57L96,62Z"/><circle class="w" cx="126" cy="75" r="3.5"/>
+<path class="w" d="M310,50V100"/><path class="w" d="M298,55V95"/><path class="w" d="M310,57H330M310,93H330"/><path class="f" d="M324,52L316,57L324,62Z"/><circle class="w" cx="294" cy="75" r="3.5"/>
+<path class="w" d="M310,175V225"/><path class="w" d="M298,180V220"/><path class="w" d="M310,182H330M310,218H330"/><path class="f" d="M316,213L324,218L316,223Z"/>
+<path class="w" d="M90 20V57M330 20V57M90 93V170M330 93V182M330 218V262"/>
+<path class="w" d="M90 170V202M90 230V262"/><circle class="w" cx="90" cy="216" r="14"/><path class="w" d="M90 208V222"/><path class="f" d="M85 218L90 226L95 218Z"/><text x="112" y="212" class="b">I<tspan dy="4" font-size="10">ref</tspan></text><text x="112" y="231">10 µA</text>
+<path class="w hi" d="M130 75H140V120H274V75H290M90 120H140"/>
+<circle class="f" cx="90" cy="120" r="3.5"/>
+<circle class="f" cx="140" cy="120" r="3.5"/>
+<text x="200" y="112" class="q" text-anchor="middle">ibias</text>
+<path class="w" d="M230 200H298"/><circle class="bx" cx="226" cy="200" r="3.5"/><text x="218" y="204" class="b" text-anchor="end">vin</text>
+<path class="w" d="M330 140H380"/><circle class="bx" cx="384" cy="140" r="3.5"/><text x="394" y="144" class="b">vout</text>
+<circle class="f" cx="330" cy="140" r="3.5"/>
+<text x="80" y="79" class="b" text-anchor="end">mp0</text><text x="340" y="79" class="b">mp1</text><text x="340" y="204" class="b">mn</text>
+<path class="w" d="M60 262H360"/><text x="60" y="284">vss</text></svg>
+<figcaption>mp0 turns the reference current into a gate voltage (orange); mp1 copies the current and serves as the load of the input transistor mn.</figcaption>
+</figure>
+<div>
+<h3 style="margin-top:0">The load is a mirror</h3>
+<p>The current-source load is the module 1 mirror, built from PMOS and turned upside down. It delivers 10 µA to the output, and its resistance to changes is the output resistance <i>r</i><sub>o</sub> of <code>mp1</code>, hundreds of kilohms, without dropping hundreds of kilohms' worth of voltage.</p>
+<h3>Two current sources fighting</h3>
+<p>Both transistors want to set the current: <code>mp1</code> delivers 10 µA, <code>mn</code> sinks whatever its <i>V</i><sub>GS</sub> says. The output voltage settles wherever their small slopes agree. That is why a millivolt at the input moves the output by tens of millivolts, and why the lesson had to search the right input voltage instead of setting one.</p>
+</div>
+</div>
+<div class="eq">A<sub>v</sub> = −g<sub>m</sub> · (r<sub>o,n</sub> ∥ r<sub>o,p</sub>)<small>the output resistance is both transistors' r<sub>o</sub> in parallel</small></div>
+<div class="tblwrap"><table class="tbl">
+  <tr><th>Load (NMOS 1 µm × 1 µm)</th><th>Gain at 0.6 V</th><th>Supply current</th></tr>
+  <tr><td>50 kΩ resistor</td><td class="n bad">3.7 V/V</td><td class="n">22.0 µA</td></tr>
+  <tr><td>100 kΩ resistor</td><td class="n bad">4.8 V/V</td><td class="n">16.0 µA</td></tr>
+  <tr><td>100 kΩ resistor, NMOS 4 µm wide</td><td class="n bad">7.4 V/V</td><td class="n">16.0 µA</td></tr>
+  <tr><td>PMOS current source, 2 µm × 1 µm</td><td class="n good">25.0 V/V</td><td class="n">19.9 µA</td></tr>
+</table></div>
+<p class="cap">SG13G2 simulation. The supply current includes the 10 µA reference branch.</p>
+<p>The resistor can't win: whatever it drops at the bias point is taken from the output's room to move, and with 1.2 V there isn't much. Even 200 kΩ with a four times wider input transistor reaches only 8.7. The current source has no such limit.</p>
+<div class="box note"><b class="t">The catch</b><p>An amplifier this sensitive cannot be biased by setting its input voltage: a few millivolts of offset, or a few degrees of temperature, push its output into a rail. Real circuits set the bias point with <b>feedback</b>, which is module 7.</p></div>
+</ordec-reveal>
+
+<!-- ============ LOOK CLOSER ============ -->
+<h2 data-step="Look closer" data-done="reveal8"><span class="kind">Look closer</span>Lab 3.2: the transfer curve</h2>
+<p>The gain only exists near the bias point. <ordec-lesson file="amp_transfer.ord" cap></ordec-lesson> asks you to measure all of it: sweep the input from 0 V to 1.2 V and plot the output, the amplifier's <b>transfer curve</b>. Then the report compares your <code>Amp</code> with the library default.</p>
+<h3>Predict first</h3>
+<p>What does the output voltage of the current-source amplifier do as the input sweeps from 0 V to 1.2 V?</p>
+<ordec-predict key="pred3" answer="b" aria-label="Predicted transfer curves">
+  <button data-p="a" data-verdict="You picked A. That would be an amplifier with constant gain everywhere; real transistors leave saturation near both rails, and the curve flattens there."><svg viewBox="0 0 120 70"><path class="ax" d="M10 5V62H115"/><path class="cv" d="M10 10L112 60"/></svg>A · a straight line falling from 1.2 V to 0 V</button>
+  <button data-p="b" data-verdict="You picked B. That is what the simulation shows."><svg viewBox="0 0 120 70"><path class="ax" d="M10 5V62H115"/><path class="cv" d="M10 9H48C54 9 56 12 58 20L62 50C64 57 68 59 76 59H112"/></svg>B · flat at the top, a steep drop, flat at the bottom</button>
+  <button data-p="c" data-verdict="You picked C. The common-source amplifier inverts: more input voltage means more current through mn, which pulls the output down."><svg viewBox="0 0 120 70"><path class="ax" d="M10 5V62H115"/><path class="cv" d="M10 59H48C54 59 56 56 58 48L62 18C64 11 68 9 76 9H112"/></svg>C · flat at the bottom, a steep rise, flat at the top</button>
+  <button data-p="d" data-verdict="You picked D. Close for the cascode, but the drop always has a finite slope: that slope is the gain."><svg viewBox="0 0 120 70"><path class="ax" d="M10 5V62H115"/><path class="cv" d="M10 9H60V59H112"/></svg>D · a step: 1.2 V, then exactly 0 V</button>
+</ordec-predict>
+<ordec-lab lesson="amp_transfer.ord">
+  <ul class="specs">
+    <li><code>report_tf</code> sweeps the input from 0 V to 1.2 V</li>
+    <li><code>report_tf</code> plots the output voltage</li>
+  </ul>
+  <p>The report also compares your <code>Amp</code> with the library default (see the library card below): gain, output range, supply current and area.</p>
+</ordec-lab>
+<ordec-reveal key="reveal8" pred="pred3" lesson="amp_transfer.ord" open-label="Show the real curves" pred-hint="Pick a shape above first.">
+<p slot="gate"><b>Compare with the real curves</b> once you have picked a shape and seen your own plot.</p>
+<h3>Shape B, and what each part of it means</h3>
+<p class="verdict"></p>
+<ordec-view view="AmpCurves().report" height="320"></ordec-view>
+<p class="cap">SG13G2 simulation: V<sub>out</sub> against V<sub>in</sub> for three loads, zoomed to inputs from 0.3 V to 0.7 V; outside, the curves approach the rails. The cascode curve belongs to the deep dive below.</p>
+<ul>
+  <li><b>Low input:</b> <code>mn</code> barely conducts, and the load pulls the output up to <code>vdd</code>. The PMOS has no voltage left across it and leaves saturation.</li>
+  <li><b>The steep part:</b> both transistors saturated. This is the amplifier. Its slope is the gain, and the output range is where the slope stays high.</li>
+  <li><b>High input:</b> <code>mn</code> pulls the output down until it leaves saturation itself, and the curve flattens near 0 V.</li>
+  <li><b>The resistor amplifier</b> falls gently over a wide input range: low gain, but easy to bias. The current-source amplifier's steep part is only about 30 mV wide.</li>
+</ul>
+</ordec-reveal>
+
+<!-- ============ LIBRARY CARD ============ -->
+<h2 data-step="Library card"><span class="kind">Library card</span><code style="font-size:inherit;border:0;background:none;padding:0">Amp</code></h2>
+<div class="card">
+  <header><span>Library default · <code>Amp</code></span><span style="font-weight:400;color:var(--ink3)">module 3</span></header>
+  <div class="cb">
+    <dl>
+      <dt>Ports</dt><dd><code>vin</code>, <code>ibias</code>, <code>vout</code>, <code>vdd</code>, <code>vss</code></dd>
+      <dt>Devices</dt><dd>NMOS input 1 µm × 1 µm, PMOS load 2 µm × 1 µm</dd>
+      <dt>Gain at 0.6 V</dt><dd>25.0 V/V</dd>
+      <dt>Output range (≥ half gain)</dt><dd>0.26 V ... 0.89 V</dd>
+      <dt>Supply current</dt><dd>19.9 µA (reference included)</dd>
+      <dt>Device area</dt><dd>5.0 µm²</dd>
+    </dl>
+    <p>Small and in spec, but the sizes are the first ones that came to mind. The report of <ordec-lesson file="amp_transfer.ord"></ordec-lesson> puts your <code>Amp</code> next to it with ✓ marks. Gain comes from <i>g</i><sub>m</sub> and from <i>r</i><sub>o</sub>: which device sizes raise which, and what does each cost?</p>
+  </div>
+</div>
+<div class="box key"><b class="t">Key takeaways</b><ul>
+  <li>Gain = <i>g</i><sub>m</sub> × the resistance at the output. A transistor makes the current change; the load turns it back into a voltage.</li>
+  <li>A resistor load must carry the bias current, which caps its resistance and the gain on a low supply.</li>
+  <li>A current-source load, a mirror, has a high resistance to changes without dropping a large voltage.</li>
+  <li>High gain means a narrow input range: the bias point needs care, and in real circuits, feedback.</li>
+</ul></div>
+
+<!-- ============ DEEP DIVE ============ -->
+<h2 data-step="Deep dive: a gain of 120" data-optional data-done="reveal9"><span class="kind">Deep dive · optional</span>A gain of 120</h2>
+<p>The next block needs a gain of 120 V/V. Longer or wider devices get the current-source amplifier into the 30s at best. Module 2 had a circuit that multiplies an output resistance. <ordec-lesson file="amp_cascode.ord" cap></ordec-lesson> gives you two fixed gate voltages for cascode transistors, <code>vcn</code> = 0.8 V and <code>vcp</code> = 0.4 V, from a bias circuit you'll build in module 10.</p>
+<ordec-lab lesson="amp_cascode.ord">
+  <ul class="specs">
+    <li>the output crosses 0.6 V somewhere in the input range</li>
+    <li>the gain is at least 120 V/V at an output of 0.6 V</li>
+    <li>the supply current, reference included, stays at or below 25 µA</li>
+  </ul>
+</ordec-lab>
+<div class="folds">
+  <details class="fold"><summary><span class="k">Hint 1</span>Which side to cascode?</summary><div class="b"><p>The output resistance is the NMOS side and the PMOS side in parallel. Cascode one side, read the gain, then try the other side alone. What does a parallel connection do when only one of its two resistances grows?</p></div></details>
+  <details class="fold"><summary><span class="k">Hint 2</span>The wiring</summary><div class="b"><p>NMOS cascode <code>mnc</code>: between the drain of <code>mn</code> (a new net) and <code>vout</code>, gate on <code>vcn</code>. PMOS cascode <code>mp1c</code>: between the drain of <code>mp1</code> (another new net) and <code>vout</code>, gate on <code>vcp</code>.</p></div></details>
+</div>
+<ordec-reveal key="reveal9" lesson="amp_cascode.ord" tag="Solution" open-label="Show the solution">
+<p slot="gate"><b>The solution comes next.</b></p>
+<div class="figrow">
+<figure>
+<svg class="sch" viewBox="0 0 470 380" role="img" aria-label="Telescopic cascode amplifier: cascode transistors mp1c and mnc between the load mp1, the input mn and the output">
+<path class="w" d="M60 20H360"/><text x="60" y="14">vdd</text>
+<path class="w" d="M110,50V100"/><path class="w" d="M122,55V95"/><path class="w" d="M110,57H90M110,93H90"/><path class="f" d="M96,52L104,57L96,62Z"/><circle class="w" cx="126" cy="75" r="3.5"/>
+<path class="w" d="M310,50V100"/><path class="w" d="M298,55V95"/><path class="w" d="M310,57H330M310,93H330"/><path class="f" d="M324,52L316,57L324,62Z"/><circle class="w" cx="294" cy="75" r="3.5"/>
+<path class="w" d="M310,130V180"/><path class="w" d="M298,135V175"/><path class="w" d="M310,137H330M310,173H330"/><path class="f" d="M324,132L316,137L324,142Z"/><circle class="w" cx="294" cy="155" r="3.5"/>
+<path class="w" d="M310,210V260"/><path class="w" d="M298,215V255"/><path class="w" d="M310,217H330M310,253H330"/><path class="f" d="M316,248L324,253L316,258Z"/>
+<path class="w" d="M310,290V340"/><path class="w" d="M298,295V335"/><path class="w" d="M310,297H330M310,333H330"/><path class="f" d="M316,328L324,333L316,338Z"/>
+<path class="w" d="M90 20V57M330 20V57M90 93V250M330 93V137M330 173V217M330 253V297M330 333V352"/>
+<path class="w" d="M90 250V287M90 315V352"/><circle class="w" cx="90" cy="301" r="14"/><path class="w" d="M90 293V307"/><path class="f" d="M85 303L90 311L95 303Z"/><text x="112" y="297" class="b">I<tspan dy="4" font-size="10">ref</tspan></text><text x="112" y="316">10 µA</text>
+<path class="w hi" d="M130 75H140V112H274V75H290M90 112H140"/>
+<circle class="f" cx="90" cy="112" r="3.5"/>
+<circle class="f" cx="140" cy="112" r="3.5"/>
+<text x="200" y="104" class="q" text-anchor="middle">ibias</text>
+<path class="w" d="M240 155H290"/><circle class="bx" cx="236" cy="155" r="3.5"/><text x="228" y="159" class="b" text-anchor="end">vcp</text>
+<path class="w" d="M240 235H298"/><circle class="bx" cx="236" cy="235" r="3.5"/><text x="228" y="239" class="b" text-anchor="end">vcn</text>
+<path class="w" d="M240 315H298"/><circle class="bx" cx="236" cy="315" r="3.5"/><text x="228" y="319" class="b" text-anchor="end">vin</text>
+<path class="w" d="M330 195H380"/><circle class="bx" cx="384" cy="195" r="3.5"/><text x="394" y="199" class="b">vout</text>
+<circle class="f" cx="330" cy="195" r="3.5"/>
+<text x="80" y="79" class="b" text-anchor="end">mp0</text>
+<text x="340" y="79" class="b">mp1</text>
+<text x="340" y="159" class="b">mp1c</text>
+<text x="340" y="239" class="b">mnc</text>
+<text x="340" y="319" class="b">mn</text>
+<path class="w" d="M60 352H360"/><text x="60" y="372">vss</text></svg>
+<figcaption>The telescopic cascode amplifier: a cascode on each side of the output.</figcaption>
+</figure>
+<div>
+<p>Cascoding one side multiplies its resistance by <i>g</i><sub>m</sub><i>r</i><sub>o</sub>, but the output sees both sides in parallel, and a parallel connection is dominated by the smaller resistance. Only cascoding both sides lifts the whole output resistance:</p>
+<div class="tblwrap"><table class="tbl">
+  <tr><th>Cascoded</th><th>Gain at 0.6 V</th><th>Output range</th></tr>
+  <tr><td>nothing</td><td class="n">25 V/V</td><td class="n">0.26 ... 0.89 V</td></tr>
+  <tr><td>PMOS side only</td><td class="n">29 V/V</td><td class="n">0.23 ... 0.84 V</td></tr>
+  <tr><td>NMOS side only</td><td class="n">81 V/V</td><td class="n">0.43 ... 0.80 V</td></tr>
+  <tr><td>both sides</td><td class="n good">154 V/V</td><td class="n">0.45 ... 0.74 V</td></tr>
+</table></div>
+<p class="cap">SG13G2 simulation with the lesson's bias voltages. Output range: where the gain stays at least half its value at 0.6 V.</p>
+</div>
+</div>
+<p>In SG13G2, the NMOS side has the lower resistance at this current, so cascoding it helps three times more than cascoding the PMOS side. The price is the one from module 2: four transistors stacked between the rails, and an output range that shrinks to about 0.3 V. Getting gain <i>and</i> range at once takes a second stage, which is module 9.</p>
+</ordec-reveal>
+
+<!-- ============ QUIZ ============ -->
+<h2 data-step="Check your intuition" data-done="quiz3"><span class="kind">Check your intuition</span>Three quick questions</h2>
+<ordec-quiz key="quiz3">
+  <div class="q" data-answer="2"><p>You double the resistance at the output of an amplifier and keep g<sub>m</sub>. The gain …</p>
+    <ol><li>halves</li><li>stays the same</li><li>doubles</li><li>quadruples</li></ol>
+    <p class="ex">Gain is g<sub>m</sub> times the output resistance. With a resistor load, the catch is that the bias current must still fit through the larger resistor.</p></div>
+  <div class="q" data-answer="1"><p>Why does a current-source load give more gain than a resistor on a 1.2 V supply?</p>
+    <ol><li>It carries more current</li><li>Its resistance to changes is large while the voltage it drops at the bias point stays small</li><li>It increases g<sub>m</sub> of the input transistor</li><li>It has no resistance at all</li></ol>
+    <p class="ex">A resistor's resistance and its voltage drop are tied together by the bias current. A current source separates them: r<sub>o</sub> for changes, a few hundred millivolts for the bias.</p></div>
+  <div class="q" data-answer="1"><p>You cascode only the PMOS side of the amplifier, and the gain barely changes. Why?</p>
+    <ol><li>The PMOS cascode is biased wrong</li><li>The output resistance is dominated by the NMOS side, which is in parallel</li><li>Cascodes do not work on PMOS</li><li>The input transistor left saturation</li></ol>
+    <p class="ex">Two resistances in parallel are at most the smaller one. Raising the larger one does little; raise the smaller one, or both.</p></div>
+</ordec-quiz>
+
+<div class="next"><b>Next: module 4, how fast?</b> Your amplifier has a gain of 25 at DC. At which frequency does it stop amplifying, and what sets that frequency? <i>(Planned.)</i></div>

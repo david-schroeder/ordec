@@ -991,6 +991,27 @@ def test_course_competition_flag():
             name in ('amp_competition', 'competition_stub'))
 
 
+@pytest.mark.ihp130
+def test_course_guide():
+    # Every guide reference (lessons, demos, views) must resolve; the views
+    # are evaluated the way the guide connection does, in the namespace of
+    # guide['src'].
+    data = course_data('analog_circuits')
+    guide = data['guide']
+    lesson_files = {l['file'] for l in data['lessons']}
+    demos = set(re.findall(r'^export function (\w+)', guide['js'], re.M))
+    pages = [m['html'] for m in guide['modules'] if m['html']]
+    assert pages
+    ns = {}
+    exec(compile(guide['src'], '<guide>', 'exec'), ns)
+    for html in pages:
+        assert set(re.findall(r'(?:lesson|file)="([^"]+)"', html)) <= lesson_files
+        assert set(re.findall(r'<ordec-demo fn="(\w+)"', html)) <= demos
+        for view in re.findall(r'<ordec-view view="([^"]+)"', html):
+            assert list(eval(view, ns).elements()), view
+    assert course_data()['guide'] is None
+
+
 def test_course_unknown():
     with pytest.raises(Exception, match='not found'):
         StaticHandler().process_request_course('nonexistent')
