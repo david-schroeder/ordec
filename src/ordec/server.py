@@ -41,6 +41,7 @@ setup in the documentation).
 import argparse
 import http
 import json
+import re
 import cbor2
 import traceback
 import linecache
@@ -983,6 +984,40 @@ def tar_path(p: Path) -> str:
     else:
         return f'./{p}'
 
+def course_guide(course_name, course_dir, entry):
+    """Guide pages of a course for the frontend (web/src/guide.js), or None.
+
+    ``entry`` is the ``guide`` object of course.json: ``modules`` lists the
+    course modules in order, each with a ``title`` and, unless it is only
+    planned, the file name of its ``page`` in the course's guide/ directory
+    (an HTML fragment). ``guide/guide.css`` and ``guide/demos.js`` (an ES
+    module with the in-page demos) are optional. ``module`` names the
+    course module whose names the guide's views are evaluated in: the guide
+    runs its own connection with ``src`` as source, independent of the
+    lesson's.
+    """
+    if entry is None:
+        return None
+    guide_dir = course_dir / 'guide'
+    def read(fname):
+        # Plain file names only: the manifest must not reach outside guide/.
+        if not re.fullmatch(r'[\w.-]+', fname) or fname.startswith('.'):
+            raise Exception(f"Invalid guide file name {fname!r}.")
+        path = guide_dir / fname
+        return path.read_text() if path.is_file() else None
+    module = entry['module']
+    if not module.isidentifier():
+        raise Exception(f"Invalid guide module name {module!r}.")
+    return {
+        'src': f"from ordec.courses.{course_name}.{module} import *\n",
+        'css': read('guide.css') or '',
+        'js': read('demos.js'),
+        'modules': [{
+            'title': m['title'],
+            'html': read(m['page']) if 'page' in m else None,
+        } for m in entry['modules']],
+    }
+
 def lesson_check_src(course_name, entry):
     """Epilogue source binding a course lesson's check as the lesson() view.
 
@@ -1255,6 +1290,7 @@ class StaticHandler:
             # the lesson navigator in the frontend:
             'competition': bool(manifest.get('competition', False)),
             'lessons': lessons,
+            'guide': course_guide(name, course_dir, manifest.get('guide')),
         })
         return build_response(data=data.encode('utf8'), mime_type='application/json')
 

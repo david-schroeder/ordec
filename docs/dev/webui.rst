@@ -30,6 +30,10 @@ Frontend module map
     Hierarchical path selector for browsing simulation results.
 ``app.js``
     ``OrdecApp``, which owns the frontend runtime state, including its ``eventBus`` (see below).
+``course.js``
+    ``CourseController``: course mode (``app.html#course=<name>``), with the lesson navigator, the Course panel and the progress in localStorage.
+``guide.js``
+    ``Guide``: the guide pane of a course, left of the workspace (see below).
 ``theme.js``, ``ace-ord-mode.js``
     Helpers: colors, ORD syntax highlighting.
 
@@ -115,6 +119,18 @@ The landing page (``web/index.html``) links into the documentation on Read the D
 The slug is computed server-side by ``doc_url()`` in ``src/ordec/version.py`` (``vX.Y.Z`` for releases, ``latest`` for development/unknown versions) and served as ``docs_url`` alongside ``version`` by ``/api/version``. In the markup, each documentation link carries a ``data-docs-page`` attribute naming the target page relative to the docs root (e.g. ``guides/webui_design_organization.html``; empty means the docs root) and has **no** static ``href``. The inline script rewrites every ``a[data-docs-page]`` on load, setting ``href = docs_url + dataset.docsPage``.
 
 Keeping the links href-less makes ``doc_url()`` the single source of truth for the documentation URL: there is no hard-coded URL in the markup to drift out of sync. The trade-off is that the links only become clickable once ``/api/version`` has been fetched (fine for a page served by that same backend).
+
+Course guide
+------------
+
+A course can come with a guide: module pages shown in a pane left of the Golden Layout workspace (``web/src/guide.js``), which explain the circuits and lead through the lessons. The ``guide`` entry of ``course.json`` names the reference module and lists the modules; a module without ``page`` is shown as planned::
+
+    "guide": {"module": "reveals", "modules": [
+        {"title": "Orientation", "page": "m0.html"}, {"title": "Feedback"}]}
+
+The pages live in the course's ``guide/`` directory, next to an optional ``guide.css`` and ``demos.js``. ``/api/course`` delivers them inline with the lessons (``course_guide`` in ``src/ordec/server.py``). A page is an HTML fragment; custom elements reach into the course: ``<ordec-lab>`` shows a lesson's state and starts it, ``<ordec-reveal>``, ``<ordec-predict>`` and ``<ordec-quiz>`` hold the page's own progress (kept in the course state, exported with it), ``<ordec-demo fn>`` runs an export of ``demos.js``, and ``<ordec-view>`` shows a view inline. The header comment of ``guide.js`` lists all elements and attributes.
+
+The pane lives outside Golden Layout because ``CourseController.activateLesson`` reloads the whole layout on every lesson switch. Inline views run on a connection of their own, whose source imports the reference module (e.g. ``reveals.ord``), and are requested only once they come into sight: they do not depend on the lesson source, and the server's module purge on every lesson rebuild does not discard them. Their result is shown by the same view classes as in result panels.
 
 The view event bus
 ------------------

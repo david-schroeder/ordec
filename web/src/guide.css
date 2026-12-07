@@ -1,0 +1,471 @@
+/* SPDX-FileCopyrightText: 2026 ORDeC contributors
+   SPDX-License-Identifier: Apache-2.0 */
+
+/* Course guide pane (guide.js): the reading column left of the workspace.
+   Its own tokens, light and dark, follow the ORDeC theme class on body. */
+
+#coursemain {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+}
+#coursemain > #workspace {
+    flex: 1;
+    min-width: 0;
+}
+#coursemain.guide-resizing {
+    cursor: col-resize;
+    user-select: none;
+}
+.guide-splitter {
+    flex: none;
+    width: 6px;
+    margin-top: 4px;
+    cursor: col-resize;
+    background: var(--color-bg-workspace);
+}
+.guide-splitter:hover {
+    background: var(--color-refreshable-fg, #888);
+}
+
+.guide {
+    --bg: #eceff3; --panel: #ffffff; --panel2: #f5f7f9;
+    --ink: #14202b; --ink2: #415366; --ink3: #76859a;
+    --line: #c9d2dc; --line2: #e0e6ec;
+    --n: #1f62c4; --n-soft: #dbe8fa; --p: #b02a78; --p-soft: #f7dfed;
+    --tri: #9a5b06; --tri-soft: #f8e8cc; --sat: #17704f; --sat-soft: #d6eee3;
+    --cut: #667282; --cut-soft: #e4e8ed;
+    --q: #d9480f; --accent: #17426b; --ord: #5b3fa0; --ord-soft: #ebe5f7;
+    --serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+    --sans: var(--font-sans);
+    --mono: var(--font-mono);
+    flex: none;
+    min-width: 0;
+    margin-top: 4px;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.6 var(--serif);
+}
+body.theme-dark .guide {
+    --bg: #111921; --panel: #192530; --panel2: #15202a;
+    --ink: #e7eef5; --ink2: #aab7c5; --ink3: #7c8b9b;
+    --line: #304050; --line2: #263340;
+    --n: #62a6f5; --n-soft: #1c3453; --p: #ea72b5; --p-soft: #47243a;
+    --tri: #e3ab52; --tri-soft: #3b3017; --sat: #52c9a0; --sat-soft: #163a2e;
+    --cut: #8f9baa; --cut-soft: #27323d;
+    --q: #ff7d49; --accent: #8cc0f0; --ord: #b9a2f0; --ord-soft: #2d2545;
+}
+
+/* Header: module selector and the steps of the shown module. */
+.guide-head {
+    flex: none;
+    padding: 8px 14px 6px;
+    background: var(--panel2);
+    border-bottom: 1px solid var(--line);
+    font: 13px/1.35 var(--sans);
+}
+.guide-modsel {
+    font: 600 14px var(--sans);
+    color: var(--ink);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 3px 6px;
+    max-width: 100%;
+}
+.guide-steps {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 4px;
+}
+.guide-steps a {
+    display: block;
+    padding: 2px 8px 2px 20px;
+    color: var(--ink2);
+    text-decoration: none;
+    position: relative;
+}
+.guide-steps a::before {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 7px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 2px solid var(--line);
+    box-sizing: border-box;
+}
+.guide-steps li.done a::before {
+    background: var(--sat);
+    border-color: var(--sat);
+}
+.guide-steps li.opt a {
+    font-style: italic;
+}
+.guide-steps a:hover {
+    color: var(--ink);
+    background: var(--line2);
+}
+
+.guide-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px clamp(16px, 4%, 40px) 80px;
+}
+.guide-body *,
+.guide-body *::before,
+.guide-body *::after {
+    box-sizing: border-box;
+}
+.guide a { color: var(--accent); }
+.guide code {
+    font: 0.86em var(--mono);
+    background: var(--panel2);
+    padding: 1px 4px;
+    border: 1px solid var(--line2);
+}
+.guide sub, .guide sup { line-height: 0; font-size: .72em; }
+.guide pre {
+    font: 13px/1.45 var(--mono);
+    overflow-x: auto;
+    margin: 0;
+    padding: 8px 10px;
+    background: var(--panel2);
+}
+.guide button { font: inherit; color: inherit; }
+
+.guide .badge {
+    display: inline-block;
+    font: 500 13px/1 var(--sans);
+    color: var(--ink2);
+    border: 1px solid var(--line);
+    padding: 5px 9px;
+    background: var(--panel);
+    margin-bottom: 12px;
+}
+.guide h1 { font: 600 32px/1.1 var(--serif); letter-spacing: -.02em; margin: 0 0 6px; }
+.guide .lede { font-size: 18px; color: var(--ink2); margin: 6px 0 22px; }
+.guide h2 { font: 600 24px/1.2 var(--serif); letter-spacing: -.01em; margin: 48px 0 10px; }
+.guide h2 .kind {
+    display: block;
+    font: 600 12px/1.4 var(--sans);
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--ink3);
+    margin-bottom: 4px;
+}
+.guide h3 { font: 600 18px/1.3 var(--serif); margin: 26px 0 6px; }
+.guide-module p, .guide-module ul, .guide-module ol { max-width: 70ch; margin: 0 0 14px; }
+.guide-module li { margin: 4px 0; }
+
+.guide .eq {
+    margin: 16px 0;
+    padding: 11px 18px;
+    background: var(--panel);
+    border: 1px solid var(--line2);
+    border-left: 3px solid var(--ink3);
+    font-size: 17px;
+    line-height: 1.9;
+    overflow-x: auto;
+}
+.guide .eq small { font: 13px var(--sans); color: var(--ink3); margin-left: 10px; }
+.guide .fr {
+    display: inline-flex;
+    flex-direction: column;
+    vertical-align: middle;
+    text-align: center;
+    margin: 0 .18em;
+    line-height: 1.3;
+}
+.guide .fr > span:first-child { border-bottom: 1px solid currentColor; padding: 0 .3em; }
+.guide .fr > span:last-child { padding: 0 .3em; }
+
+.guide .box { max-width: 70ch; padding: 10px 16px; margin: 18px 0; font-size: 15.5px; line-height: 1.55; }
+.guide .box p { margin: 0 0 6px; }
+.guide .box p:last-child { margin: 0; }
+.guide .box b.t {
+    font: 600 13px/1.4 var(--sans);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 3px;
+}
+.guide .box.key { border-left: 3px solid var(--sat); background: var(--sat-soft); }
+.guide .box.key ul { margin: 4px 0 0; padding-left: 20px; }
+.guide .box.note { border-left: 3px solid var(--tri); background: var(--tri-soft); }
+.guide .box.ordnote { border-left: 3px solid var(--ord); background: var(--ord-soft); }
+.guide .box.ordnote b.t { color: var(--ord); }
+.guide .ask { list-style: none; padding: 0; margin: 14px 0; max-width: 70ch; counter-reset: ask; }
+.guide .ask li {
+    counter-increment: ask;
+    position: relative;
+    padding: 10px 14px 10px 46px;
+    background: var(--panel);
+    border: 1px solid var(--line2);
+    margin: 0 0 -1px;
+}
+.guide .ask li::before {
+    content: counter(ask);
+    position: absolute;
+    left: 14px;
+    top: 10px;
+    font: 600 14px/1.6 var(--sans);
+    color: var(--q);
+}
+
+.guide .btn {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    padding: 6px 13px;
+    cursor: pointer;
+    font: 14px var(--sans);
+    color: var(--ink);
+}
+.guide .btn:hover { border-color: var(--ink3); }
+.guide .btn.pri { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.guide .btn.small { padding: 3px 9px; font-size: 13px; }
+.guide .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Labs (ordec-lab) and in-page demos (.lab without ordlab). */
+ordec-lab, ordec-reveal, ordec-predict, ordec-quiz, ordec-demo, ordec-view { display: block; }
+.guide .lab, .guide ordec-lab { border: 1px solid var(--line); background: var(--panel); margin: 22px 0 26px; }
+.guide .lab > header, .guide ordec-lab > header {
+    padding: 9px 16px;
+    border-bottom: 1px solid var(--line2);
+    font: 600 14.5px/1.4 var(--sans);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    align-items: baseline;
+    background: var(--panel2);
+}
+.guide .lab > header small, .guide ordec-lab > header small {
+    font-weight: 400;
+    color: var(--ink3);
+    font-size: 13px;
+}
+.guide ordec-lab { border-color: var(--ord); }
+.guide ordec-lab > header { background: var(--ord-soft); color: var(--ord); border-bottom-color: var(--ord); }
+.guide ordec-lab.lab-current { box-shadow: 0 0 0 2px var(--ord); }
+.guide ordec-lab.lab-passed > header small { color: var(--sat); font-weight: 600; }
+.guide .lab-body { padding: 14px 16px; }
+.guide .lab-body p { font-size: 15.5px; }
+.guide .ctls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 12px 26px;
+    margin-bottom: 12px;
+}
+.guide .ctl { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font: 14px var(--sans); align-items: baseline; }
+.guide .ctl span { color: var(--ink2); }
+.guide .ctl output { font-variant-numeric: tabular-nums; font-weight: 600; }
+.guide .ctl input { grid-column: 1/3; width: 100%; accent-color: var(--accent); }
+.guide .nudge { display: flex; gap: 6px; grid-column: 1/3; }
+.guide canvas.plot { display: block; width: 100%; height: 280px; background: var(--panel); border: 1px solid var(--line2); }
+.guide .cap { font: 13px/1.45 var(--sans); color: var(--ink3); margin: 6px 0 0; }
+.guide .readouts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 1px;
+    background: var(--line2);
+    border: 1px solid var(--line2);
+    margin: 12px 0 4px;
+}
+.guide .ro { background: var(--panel); padding: 8px 11px; font-family: var(--sans); min-width: 0; }
+.guide .ro b { display: block; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.guide .ro span { font-size: 12.5px; color: var(--ink3); }
+.guide .say {
+    margin: 12px 0 0;
+    padding: 10px 14px;
+    background: var(--panel2);
+    border-left: 3px solid var(--q);
+    font-size: 15px;
+    line-height: 1.5;
+    max-width: none;
+}
+.guide .specs { list-style: none; padding: 0; margin: 10px 0 14px; font: 14.5px/1.45 var(--sans); display: grid; gap: 4px; }
+.guide .specs li { position: relative; padding-left: 26px; color: var(--ink2); }
+.guide .specs li::before { content: "□"; position: absolute; left: 2px; top: 0; color: var(--ord); }
+.guide .openrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; font: 14px var(--sans); color: var(--ink2); }
+.guide .toggles { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; font: 14px var(--sans); }
+.guide .toggles label {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    border: 1px solid var(--line);
+    padding: 4px 10px;
+    cursor: pointer;
+    background: var(--panel);
+}
+
+/* Hints and derivations. */
+.guide details.fold { max-width: 72ch; border: 1px solid var(--line2); background: var(--panel); margin: 0 0 -1px; }
+.guide details.fold > summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    padding: 8px 12px;
+    font: 14.5px/1.4 var(--sans);
+    color: var(--ink2);
+}
+.guide details.fold > summary::-webkit-details-marker { display: none; }
+.guide details.fold > summary::before {
+    content: "";
+    flex: none;
+    border-style: solid;
+    border-width: 5px 0 5px 7px;
+    border-color: transparent transparent transparent var(--accent);
+    transform: translateY(-1px);
+    transition: transform .15s;
+}
+.guide details.fold[open] > summary::before { transform: translateY(-1px) rotate(90deg); }
+.guide details.fold > summary .k {
+    flex: none;
+    font-weight: 600;
+    font-size: 11.5px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--accent);
+}
+.guide details.fold .b { padding: 2px 16px 12px 30px; font-size: 15.5px; }
+.guide details.fold .b p { margin: 0 0 8px; }
+.guide .folds { margin: 12px 0 20px; }
+
+/* Reveals: the gate, then the revealed section. */
+.guide .gate {
+    max-width: 70ch;
+    border: 1px dashed var(--line);
+    padding: 14px 16px;
+    margin: 26px 0;
+    background: var(--panel2);
+    font: 15px/1.5 var(--sans);
+    color: var(--ink2);
+}
+.guide .gate p { margin: 0 0 10px; }
+.guide .gate .row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.guide .revealed { border-top: 2px solid var(--sat); padding-top: 4px; margin-top: 26px; }
+.guide .revealed > .tag {
+    display: inline-block;
+    font: 600 12px/1 var(--sans);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sat);
+    background: var(--sat-soft);
+    padding: 5px 8px;
+    margin: 10px 0 0;
+}
+
+/* Schematic figures. */
+.guide svg.sch { display: block; width: 100%; height: auto; max-width: 560px; background: var(--panel); border: 1px solid var(--line2); }
+.guide .sch .w { stroke: var(--ink2); stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.guide .sch .w.hi { stroke: var(--q); stroke-width: 2.4; }
+.guide .sch .f { fill: var(--ink2); }
+.guide .sch .bx { fill: var(--panel2); stroke: var(--ink3); stroke-width: 1.2; }
+.guide .sch text { font: 13px var(--sans); fill: var(--ink2); }
+.guide .sch text.b { fill: var(--ink); font-weight: 600; }
+.guide .sch text.q { fill: var(--q); font-weight: 600; }
+.guide .figrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; margin: 16px 0; }
+.guide .figrow figure, .guide figure { margin: 0; min-width: 0; }
+.guide figcaption { font: 13px/1.45 var(--sans); color: var(--ink3); margin-top: 6px; }
+
+/* Predictions (ordec-predict). */
+.guide ordec-predict {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+    gap: 10px;
+    margin: 12px 0;
+}
+.guide .pred {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    padding: 8px 8px 6px;
+    cursor: pointer;
+    text-align: left;
+    font: 13.5px/1.35 var(--sans);
+    color: var(--ink2);
+}
+.guide .pred b { color: var(--ink); }
+.guide .pred svg { display: block; width: 100%; height: auto; margin-bottom: 6px; }
+.guide .pred svg .ax { stroke: var(--ink3); stroke-width: 1.2; fill: none; }
+.guide .pred svg .cv { stroke: var(--n); stroke-width: 2.6; fill: none; }
+.guide .pred[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--n-soft); color: var(--ink); }
+.guide .pred.right { border-color: var(--sat); background: var(--sat-soft); }
+.guide .pred.wrong { opacity: .55; }
+
+/* Tables and library cards. */
+.guide table.tbl { border-collapse: collapse; width: 100%; font: 14px/1.45 var(--sans); background: var(--panel); margin: 12px 0 18px; }
+.guide .tbl th, .guide .tbl td { border-bottom: 1px solid var(--line2); padding: 6px 9px; text-align: left; }
+.guide .tbl th { background: var(--panel2); font-weight: 600; }
+.guide .tbl td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.guide .tbl .bad { color: var(--p); font-weight: 600; }
+.guide .tbl .good { color: var(--sat); font-weight: 600; }
+.guide .tblwrap { overflow-x: auto; max-width: 100%; }
+.guide .card { border: 1px solid var(--line); background: var(--panel); max-width: 70ch; margin: 20px 0; }
+.guide .card header {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line2);
+    font: 600 15px var(--sans);
+}
+.guide .card .cb { padding: 12px 16px; font-size: 15.5px; }
+.guide .card dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; font: 14px/1.45 var(--sans); margin: 0 0 12px; }
+.guide .card dt { color: var(--ink3); }
+.guide .card dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+/* Quiz (ordec-quiz). */
+.guide .quiz .q, .guide ordec-quiz .q { border: 1px solid var(--line); background: var(--panel); padding: 14px 18px; margin: 12px 0; max-width: 760px; }
+.guide ordec-quiz .q > p { margin: 0 0 10px; font-size: 16px; }
+.guide ordec-quiz .opts { display: grid; gap: 7px; }
+.guide ordec-quiz .opts button {
+    text-align: left;
+    border: 1px solid var(--line);
+    background: var(--panel2);
+    padding: 8px 12px;
+    cursor: pointer;
+    font: 14.5px/1.4 var(--sans);
+}
+.guide ordec-quiz button.ok { border-color: var(--sat); background: var(--sat-soft); }
+.guide ordec-quiz button.no { border-color: var(--p); background: var(--p-soft); }
+.guide ordec-quiz .ex { font: 14.5px/1.5 var(--sans); color: var(--ink2); margin: 10px 0 0; }
+.guide .next {
+    margin-top: 52px;
+    border-top: 1px solid var(--line);
+    padding-top: 18px;
+    font: 15px/1.5 var(--sans);
+    color: var(--ink2);
+    max-width: 70ch;
+}
+.guide .next b { color: var(--ink); }
+
+/* Inline views (ordec-view): rendered by the result view classes, in the
+   workspace's colors. */
+.guide .guide-view {
+    margin: 14px 0;
+    border: 1px solid var(--line2);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+.guide .guide-view-status {
+    padding: 8px 12px;
+    font: 13px var(--sans);
+    color: var(--ink3);
+    background: var(--panel2);
+    white-space: pre-wrap;
+}
+.guide .guide-view-content {
+    position: relative;
+    font-family: var(--font-sans);
+    font-size: var(--font-size-base);
+}
+.guide ordec-open { display: inline; }

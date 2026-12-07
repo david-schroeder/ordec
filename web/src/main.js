@@ -28,6 +28,7 @@ import { ResultViewer, excSummary } from "./resultviewer.js";
 import { initTheme, registerAceEditor, unregisterAceEditor } from './theme.js';
 import { OrdecApp } from './app.js';
 import { initCourseMode, getCourseController, suppressCloseControls } from './course.js';
+import { Guide } from './guide.js';
 import { ScoreboardPanel } from './scoreboard.js';
 import { schematicCss } from './schematic-css.js';
 
@@ -336,23 +337,29 @@ document.querySelector("#newresview").onclick = () => {
     // first stack, which is the Course panel's): stack it onto an existing
     // result viewer instead, or open a new stack at the root.
     if (getCourseController()) {
-        const config = {
+        addCourseResultViewer({
             type: 'component',
             componentName: 'result',
             title: 'Result View',
-        };
-        for (const item of layout.root.getAllContentItems()) {
-            if (item.isComponent && item.componentName === 'result'
-                && item.component && !item.component.courseMode) {
-                item.parent.addItem(config);
-                return;
-            }
-        }
-        layout.root.contentItems[0].addItem(config);
+        });
         return;
     }
     layout.addComponent('result', undefined, 'Result View');
 };
+
+// Course mode placement of a new result viewer (component config): as a tab
+// of an existing result viewer's stack, or else a new stack at the root,
+// never on top of the Course panel or the source editor.
+function addCourseResultViewer(config) {
+    for (const item of layout.root.getAllContentItems()) {
+        if (item.isComponent && item.componentName === 'result'
+            && item.component && !item.component.courseMode) {
+            item.parent.addItem(config);
+            return;
+        }
+    }
+    layout.root.contentItems[0].addItem(config);
+}
 
 document.querySelector("#savejson").onclick = () => {
     const uistate = LayoutConfig.fromResolved(layout.saveLayout());
@@ -417,6 +424,12 @@ async function startCourseMode() {
         // debug=true in the URL fragment unlocks all lessons at once.
         debug,
     });
+
+    // Courses with guide pages show them left of the workspace.
+    if (controller.course.guide) {
+        controller.guide = new Guide(controller, app);
+        await controller.guide.mount(document.querySelector('#workspace'));
+    }
 
     // Competition courses: the team joins the scoreboard (picking its name
     // on the first visit) before the work starts.
@@ -603,7 +616,12 @@ function openViewsBesideSource(sourceContainer, componentConfigs) {
 
     if (!sourceStack?.isStack) {
         componentConfigs.forEach(config => {
-            layout.addComponent('result', config.componentState, config.title);
+            if (getCourseController()) {
+                // E.g. opened from the course guide (guide.js).
+                addCourseResultViewer(config);
+            } else {
+                layout.addComponent('result', config.componentState, config.title);
+            }
         });
         return;
     }
