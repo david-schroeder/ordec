@@ -25,6 +25,13 @@ class PythonTokenAwareIndenter(PythonIndenter):
     FSTRING_END_types = {"FSTRING_DOUBLE_END", "FSTRING_SINGLE_END"}
     FSTRING_EXPR_END_type = "_FSTRING_EXPR_END"
 
+    def process(self, stream):
+        # All threads share the parser and with it this instance, but the
+        # server compiles the sources of several connections at once. The
+        # base class keeps the indentation state in self, so every parse gets
+        # an instance of its own.
+        return type(self)()._process(stream)
+
     def _process(self, stream):
         token = None
         paren_stack = []
