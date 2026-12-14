@@ -531,49 +531,66 @@ def test_course_map(web):
 @pytest.mark.web
 @pytest.mark.ihp130
 def test_course_guide(web):
-    """Course guide: labs follow the lesson state, reveals open, labs start
-    lessons, and reference views render on the guide connection."""
-    def lab_status(file):
-        return web.driver.execute_script(
-            "return document.querySelector(`ordec-lab[lesson='${arguments[0]}'] "
-            "> header small`).innerText;", file)
+    """Module page of a course: labs run and are solved in the page, the
+    textbook mode shows their solutions without touching the reader's own
+    code, and the course map tells solved and read modules apart."""
+    js = web.driver.execute_script
+
+    def lab_reaches(file, status):
+        web.wait_until(f"return ordecGuide.labs()['{file}'].status === '{status}';")
+
+    def progress():
+        return js("return JSON.parse(localStorage['ordecCourse:analog_circuits']);")
 
     web.resize_viewport(1400, 900)
     web.driver.get(web.url)
-    web.driver.execute_script(
-        "window.localStorage.removeItem('ordecCourse:analog_circuits');")
-    web.navigate('app.html#course=analog_circuits')
-    web.wait_for_ready()
-    assert lab_status('orient_transistor.ord') == 'unsolved'
-    assert lab_status('orient_sweep.ord') == 'locked'
-
-    lesson = course_data('analog_circuits')['lessons'][0]
-    sol = courses_testdata['analog_circuits'].lessons[0].solution_src(lesson)
-    web.driver.execute_script(
-        "window.courseController.editor.editor.setValue(arguments[0]);", sol)
-    wait_for_course_marker(web, 'solved')
-    assert lab_status('orient_transistor.ord') == 'solved'
-    assert lab_status('orient_sweep.ord') == 'not started'
-
-    # Start lesson 2 from its lab, predict, open the reveal: its view of
-    # IdVgTb (reveals.ord) renders.
-    web.driver.execute_script("""
-        document.querySelector("ordec-lab[lesson='orient_sweep.ord'] .openrow button").click();
-        document.querySelector("ordec-predict[key=pred0] button[data-p=b]").click();
-        document.querySelector("ordec-reveal[key=reveal0b] .gate button").click();
+    js("""
+        localStorage.removeItem('ordecCourse:analog_circuits');
+        localStorage.removeItem('ordecGuideMode');
     """)
-    web.wait_for_ready()
-    assert web.driver.execute_script(
-        "return window.courseController.currentLesson;") == 1
-    # The workspace moved into the lab of lesson 2.
-    assert web.driver.execute_script(
-        "return document.querySelector('#workspace').closest('ordec-lab')"
-        ".getAttribute('lesson');") == 'orient_sweep.ord'
+    web.navigate('guide.html#course=analog_circuits&lesson=mirror_ratio.ord')
+    web.wait_until("return window.ordecGuide;")
+    lab = "document.querySelector(\"ordec-lab[lesson='mirror_ratio.ord']\")"
+    js(f"{lab}.querySelector('.start').click();")
+    lab_reaches('mirror_ratio.ord', 'fail')
+
+    # Solving the lab also adds the tab of the report view it asks for.
+    tabs = f"return [...{lab}.querySelectorAll('[role=tab]')].map(t => t.textContent);"
+    assert 'MirrorTb().report_iv' not in js(tabs)
+    lessons = {l['file']: l for l in course_data('analog_circuits')['lessons']}
+    sol = lessons['mirror_ratio.ord']['solution'] + '# mine\n'
+    js("ordecGuide.labs()['mirror_ratio.ord'].lab.editor.setValue(arguments[0], -1);", sol)
+    lab_reaches('mirror_ratio.ord', 'pass')
+    assert 'MirrorTb().report_iv' in js(tabs)
+
+    # A reveal shows its view of the reference module (reveals.ord).
+    js("""
+        document.querySelector("ordec-reveal[key=reveal1] .gate button").click();
+        document.querySelector("ordec-reveal[key=reveal1] ordec-view").scrollIntoView();
+    """)
     web.wait_until("""
-        const v = document.querySelector('ordec-reveal[key=reveal0b] ordec-view');
+        const v = document.querySelector('ordec-reveal[key=reveal1] ordec-view');
         return v.querySelector('.guide-view-status').hidden
             && v.querySelector('.guide-view-content').childElementCount > 0;
     """)
+
+    # Textbook mode: worked examples start when they come into sight; being
+    # read or run there does not count as solved.
+    js("document.querySelector('#mode [data-value=textbook]').click();")
+    js("""document.querySelector("ordec-lab[lesson='mirror_build.ord']").scrollIntoView();""")
+    lab_reaches('mirror_build.ord', 'pass')
+    js("document.querySelector('.next').scrollIntoView();")
+    web.wait_until("return JSON.parse(localStorage['ordecCourse:analog_circuits'])"
+        ".guide.read['m1.html'];")
+    state = progress()['lessons']
+    assert state['mirror_ratio'] == {'src': sol, 'passed': True}
+    assert not state.get('mirror_build', {}).get('passed')
+
+    web.navigate('courses.html')
+    web.wait_until("return document.querySelectorAll('#graph .node').length > 0;")
+    assert js("return [...document.querySelectorAll("
+        "'#graph .node[data-id=A1] [class^=mark-]')].map(e => e.getAttribute('class'));"
+        ) == ['mark-read']
 
 
 @pytest.mark.web

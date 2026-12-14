@@ -48,13 +48,17 @@ class InsertSolution:
         return src.replace(skeleton, textwrap.indent(self.solution, m.group(1)))
 
 
+SHIPPED = object()
+
 @dataclass
 class LessonTestdata:
     """
     Declarative test expectations for one lesson.
 
     solution lists the InsertSolution edits that turn the shipped skeleton
-    into the correct solution, which must make all checks pass.
+    into the correct solution, which must make all checks pass. SHIPPED
+    stands for the solution that comes with the lesson (the worked example in
+    the textbook mode of its module page).
 
     Lessons without a solution (welcome lesson, frontend-checked lessons,
     dummy lessons of under-construction courses) just state their expected
@@ -74,6 +78,8 @@ class LessonTestdata:
             self.skeleton_passed = [False] * self.passfails
 
     def solution_src(self, lesson):
+        if self.solution is SHIPPED:
+            return lesson['solution']
         src = lesson['src']
         for edit in self.solution:
             src = edit.apply(src)
@@ -730,75 +736,15 @@ courses_testdata = {
             """),
         ]),
         # Copying a current: the topology is the user's choice, the checks
-        # measure currents only. Unit devices; a single w=4u device would
-        # overshoot the 4x output by 16 %.
-        LessonTestdata(passfails=4, solution=[
-            InsertSolution("""
-            # EDIT HERE
-            """, """
-            Nmos n0: .pos=(6,3); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- iin; .g -- iin; .s -- vss; .b -- vss
-            Nmos n1: .pos=(8,3); .$w=1u; .$l=1u; .d -- iout1; .g -- iin; .s -- vss; .b -- vss
-            Nmos n4: .pos=(14,3); .$w=1u; .$l=1u; .$m=4; .d -- iout4; .g -- iin; .s -- vss; .b -- vss
-            """),
-        ]),
-        # A mirror with any ratio: ratio parameter, then the I-V
-        # sweep and report.
-        LessonTestdata(passfails=3, solution=[
-            InsertSolution("""
-            # EDIT HERE (parameter)
-            """, """
-            ratio = Parameter(int, default=1)
-            """),
-            InsertSolution("""
-            output iout1
-            output iout4
-            """, """
-            output iout
-            """),
-            InsertSolution("""
-            port iout1: .pos=(20,10)
-            port iout4: .pos=(20,8)
-            """, """
-            port iout: .pos=(14,8)
-            """),
-            InsertSolution("""
-            Nmos n1: .pos=(8,3); .$w=2u; .$l=2u; .d -- iout1; .g -- iin; .s -- vss; .b -- vss
-            Nmos n4: .pos=(14,3); .$w=2u; .$l=2u; .$m=4; .d -- iout4; .g -- iin; .s -- vss; .b -- vss
-            """, """
-            Nmos n1: .pos=(8,3); .$w=1u; .$l=2u; .$m=self.ratio; .d -- iout; .g -- iin; .s -- vss; .b -- vss
-            """),
-            InsertSolution("""
-            Nmos n0: .pos=(6,3); .orient=FlippedNorth; .$w=2u; .$l=2u; .d -- iin; .g -- iin; .s -- vss; .b -- vss
-            """, """
-            Nmos n0: .pos=(6,3); .orient=FlippedNorth; .$w=1u; .$l=2u; .d -- iin; .g -- iin; .s -- vss; .b -- vss
-            """),
-            InsertSolution("""
-            # EDIT HERE (sweep and report)
-            """, """
-            viewgen sim_iv(self) -> Simulation:
-                .simulate().dc_sweep(self.schematic.vout_src, 0, 1.2, 61)
-
-            viewgen report_iv(self) -> Report:
-                sim = self.sim_iv
-                .plot2d(sim.sweep, ("iout", [-i for i in sim.vout_src.p.current]))
-            """),
-        ]),
+        # measure currents only.
+        LessonTestdata(passfails=4, solution=SHIPPED),
+        # A mirror with any ratio: ratio parameter, then the I-V sweep and
+        # report.
+        LessonTestdata(passfails=3, solution=SHIPPED),
         # Deep dive: a long ground wire. The skeleton has no EDIT HERE
-        # marker (finding the fault is the task); the fix degenerates every
-        # transistor in proportion to its size, 4 x 500 ohms per unit.
+        # marker (finding the fault is the task).
         LessonTestdata(passfails=3, skeleton_passed=[True, True, False],
-            solution=[
-            InsertSolution("""
-            Nmos n0: .pos=(6,3); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- iin; .g -- iin; .s -- vss; .b -- vss
-            Nmos n1: .pos=(8,3); .$w=1u; .$l=1u; .d -- iout1; .g -- iin; .s -- vss; .b -- vss
-            """, """
-            net s0, s1
-            Nmos n0: .pos=(6,3); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- iin; .g -- iin; .s -- s0; .b -- vss
-            Nmos n1: .pos=(8,3); .$w=1u; .$l=1u; .d -- iout1; .g -- iin; .s -- s1; .b -- vss
-            Res r0: .$r=2k; .p -- s0; .n -- vss; .pos=(2,-2)
-            Res r1: .$r=2k; .p -- s1; .n -- vss; .pos=(8,-2)
-            """),
-        ]),
+            solution=SHIPPED),
         # A flatter copy: the simple skeleton is biased but neither accurate
         # nor flat; the solution is the standard cascode with unit devices.
         LessonTestdata(passfails=3, skeleton_passed=[True, False, False],
@@ -949,7 +895,8 @@ def test_course_endpoint(name, course):
         assert lesson['srctype'] in ('ord', 'python')
         assert lesson['src']
         assert lesson['title']
-        assert 'root' in lesson['uistate']
+        # Labs of module pages have no workspace layout.
+        assert data['guide'] or 'root' in lesson['uistate']
 
 
 def test_course_special_lesson_flags():
@@ -993,22 +940,32 @@ def test_course_competition_flag():
 
 @pytest.mark.ihp130
 def test_course_guide():
-    # Every guide reference (lessons, demos, views) must resolve; the views
-    # are evaluated the way the guide connection does, in the namespace of
-    # guide['src'].
+    # Every reference of the module pages (lessons, pages, notes, demos,
+    # views) must resolve; the views are evaluated the way the pages'
+    # connection does, in the namespace of guide['src']. A page with a
+    # textbook mode needs the solution of each of its labs.
     data = course_data('analog_circuits')
     guide = data['guide']
-    lesson_files = {l['file'] for l in data['lessons']}
+    solutions = {l['file']: l['solution'] for l in data['lessons']}
     demos = set(re.findall(r'^export function (\w+)', guide['js'], re.M))
-    pages = [m['html'] for m in guide['modules'] if m['html']]
-    assert pages
+    notes = set(re.findall(r'data-note="(\w+)"', guide['notes']))
+    pages = {p['file'] for p in guide['pages']}
     ns = {}
     exec(compile(guide['src'], '<guide>', 'exec'), ns)
-    for html in pages:
-        assert set(re.findall(r'(?:lesson|file)="([^"]+)"', html)) <= lesson_files
+    labs = []
+    for page in guide['pages']:
+        html = page['html']
+        page_labs = re.findall(r'<ordec-lab lesson="([^"]+)" views="', html)
+        labs += page_labs
+        assert set(re.findall(r'(?:lesson|file)="([^"]+)"', html)) == set(page_labs)
+        if 'data-mode="textbook"' in html:
+            assert all(solutions[l] for l in page_labs)
+        assert set(re.findall(r'data-page="([^"]+)"', html)) <= pages
+        assert set(re.findall(r'<ordec-note ref="(\w+)"', html)) <= notes
         assert set(re.findall(r'<ordec-demo fn="(\w+)"', html)) <= demos
         for view in re.findall(r'<ordec-view view="([^"]+)"', html):
             assert eval(view, ns) is not None, view
+    assert labs == list(solutions)
     assert course_data()['guide'] is None
 
 

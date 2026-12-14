@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/ordec_icon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ORDeC</title>
+  </head>
+  <body>
+    <div class="guide">
+      <header class="guide-head">
+        <a class="guide-home" href="courses.html">Course map</a>
+        <b class="guide-title" id="title"></b>
+        <ol class="guide-steps" id="steps"></ol>
+        <span class="guide-mode" id="mode" role="group" aria-label="Reading mode">
+          <button type="button" data-value="interactive" title="Work out the circuits yourself; explanations follow your own attempt">Interactive</button>
+          <button type="button" data-value="textbook" title="Read the explanations, with the finished circuits as worked examples">Textbook</button>
+        </span>
+        <button class="guide-theme" id="theme-toggle" type="button" aria-label="Toggle dark/light mode"></button>
+      </header>
+      <main class="guide-body" id="body"></main>
+    </div>
+    <script type="module" src="/src/guide.js"></script>
+  </body>
+</html>

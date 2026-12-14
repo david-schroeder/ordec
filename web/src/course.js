@@ -12,7 +12,7 @@ import { session } from './auth.js';
 import { startCourseTour } from './tour.js';
 import { Scoreboard } from './scoreboard.js';
 import { schematicCss } from './schematic-css.js';
-import { STORAGE_VERSION, storageKey, lessonStem } from './course-state.js';
+import { STORAGE_VERSION, storageKey, lessonStem, readCourseState } from './course-state.js';
 
 let courseController = null;
 
@@ -88,8 +88,6 @@ export class CourseController {
         // that viewer mounts.
         this.courseViewer = null;
         this.navElements = []; // navigator DOM roots (re-created per Editor)
-        // Guide pane of courses with guide pages (guide.js); set by main.js.
-        this.guide = null;
         this.reportStatus = 'busy'; // 'busy' | 'unchecked' | 'pass' | 'fail' | 'error'
         // Competition courses push scores to the hub's scoreboard service,
         // where one runs (see scoreboard.js); main.js has the team join the
@@ -131,15 +129,8 @@ export class CourseController {
     }
 
     loadState() {
-        let state = null;
-        try {
-            state = JSON.parse(localStorage.getItem(this.storageKey));
-        } catch (e) {
-            console.error('Failed to parse course state, starting fresh:', e);
-        }
-        if (!state || state.version !== STORAGE_VERSION) {
-            state = { version: STORAGE_VERSION, currentLesson: 0, lessons: {} };
-        }
+        const state = readCourseState(this.course.name)
+            ?? { version: STORAGE_VERSION, currentLesson: 0, lessons: {} };
         if (typeof state.currentLesson !== 'number'
             || state.currentLesson < 0
             || state.currentLesson >= this.course.lessons.length) {
@@ -459,7 +450,6 @@ export class CourseController {
             course: this.course.name,
             currentLesson: this.state.currentLesson,
             passed: passed,
-            guide: this.state.guide,
         }, null, 2));
 
         const zipped = zipSync(files);
@@ -526,9 +516,6 @@ export class CourseController {
             }
             state.lessons[stem] = ls;
         });
-        if (progress.guide && typeof progress.guide === 'object') {
-            state.guide = progress.guide;
-        }
         if (typeof progress.currentLesson === 'number'
             && progress.currentLesson >= 0
             && progress.currentLesson < this.course.lessons.length) {
@@ -801,7 +788,6 @@ export class CourseController {
     renderNavigators() {
         this.navElements = this.navElements.filter(e => e.isConnected);
         this.navElements.forEach(nav => this.renderNavigator(nav));
-        this.guide?.render();
         this.updateCallout();
         // The scoreboard panel marks the own score stale while a rebuild
         // runs (reportStatus 'busy').

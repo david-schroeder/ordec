@@ -32,10 +32,12 @@ Frontend module map
     ``OrdecApp``, which owns the frontend runtime state, including its ``eventBus`` (see below).
 ``course.js``
     ``CourseController``: course mode (``app.html#course=<name>``), with the lesson navigator, the Course panel and the progress in localStorage.
-``guide.js``
-    ``Guide``: the guide of a course, a notebook page holding the workspace (see below).
+``guide.js``, ``guide-lab.js``, ``guide-plot.js``, ``inline-view.js``
+    Entry point of ``guide.html``, the module pages of a course (see below); their labs (``Lab``), the plots of their demos, and views shown directly in a page (``InlineView``).
 ``courses.js``, ``course-state.js``
-    Entry point of ``courses.html``, the course map (see below); the stored course progress, shared with ``course.js``.
+    Entry point of ``courses.html``, the course map (see below); the stored course progress, shared with ``course.js`` and ``guide.js``.
+``ace-editor.js``
+    Setup of the Ace source editor, shared by the workspace and the labs.
 ``theme.js``, ``ace-ord-mode.js``
     Helpers: colors, ORD syntax highlighting.
 
@@ -122,24 +124,30 @@ The slug is computed server-side by ``doc_url()`` in ``src/ordec/version.py`` (`
 
 Keeping the links href-less makes ``doc_url()`` the single source of truth for the documentation URL: there is no hard-coded URL in the markup to drift out of sync. The trade-off is that the links only become clickable once ``/api/version`` has been fetched (fine for a page served by that same backend).
 
-Course guide
+Module pages
 ------------
 
-A course can come with a guide: module pages shown as one scrolling notebook page in place of the Golden Layout workspace (``web/src/guide.js``), which explain the circuits and lead through the lessons. The workspace (editor, Course panel, result panels) moves into the ``<ordec-lab>`` of the current lesson; all other figures and curves are static views. The ``guide`` entry of ``course.json`` names the reference module and lists the modules; a module without ``page`` is shown as planned::
+A course can consist of module pages instead of the Golden Layout workspace: ``guide.html#course=<name>&page=<file>`` (``web/src/guide.js``) shows one module as a scrolling page that explains the circuits and contains the labs. Every module is self-contained: it brings the circuits it needs and never depends on what the reader built in another one. The ``guide`` entry of ``course.json`` names the reference module and the pages::
 
-    "guide": {"module": "reveals", "modules": [
-        {"title": "Orientation", "page": "m0.html"}, {"title": "Feedback"}]}
+    "guide": {"module": "reveals", "pages": [
+        {"file": "m0.html", "title": "Meet the transistor"}, ...]}
 
-The pages live in the course's ``guide/`` directory, next to an optional ``guide.css`` and ``demos.js``. ``/api/course`` delivers them inline with the lessons (``course_guide`` in ``src/ordec/server.py``). A page is an HTML fragment; custom elements reach into the course: ``<ordec-lab>`` shows a lesson's state and starts it, ``<ordec-reveal>``, ``<ordec-predict>`` and ``<ordec-quiz>`` hold the page's own progress (kept in the course state, exported with it), ``<ordec-demo fn>`` runs an export of ``demos.js``, and ``<ordec-view>`` shows a view inline. The header comment of ``guide.js`` lists all elements and attributes.
+The pages live in the course's ``guide/`` directory, next to ``notes.html`` and an optional ``guide.css`` and ``demos.js``. ``/api/course`` delivers them inline with the lessons (``course_guide`` in ``src/ordec/server.py``). A page is an HTML fragment with custom elements for labs, gated sections, predictions, quizzes, demos and views; the header comment of ``guide.js`` lists them all.
 
-The page lives outside Golden Layout because ``CourseController.activateLesson`` reloads the whole layout on every lesson switch; Golden Layout only follows the size of the lab it is moved into. Static views run on a connection and event bus of their own (so that, e.g., "Open schematic" does not reach the workspace), whose source imports the reference module (e.g. ``reveals.ord``), and are requested only once they come into sight: they do not depend on the lesson source, and the server's module purge on every lesson rebuild does not discard them. Their result is shown by the same view classes as in result panels.
+**Modes.** A page can be read in two modes, which the reader can switch at any time. In the *interactive* mode (the default), the page asks first and explains after the reader has worked out an answer in a lab. In the *textbook* mode, it explains everything in order, and the labs become worked examples showing the lesson's solution. Both modes share one HTML fragment, so that figures and explanations exist once; only the elements with ``data-mode="interactive"`` or ``data-mode="textbook"`` differ. The switch appears only on pages with textbook passages, and each lab of such a page needs a solution in the course's ``solutions/`` directory, named like the lesson file.
+
+**Labs.** A lab (``web/src/guide-lab.js``) is an editor, a fixed list of views as tabs, and the results of the lesson's checks. It is built for this purpose rather than from Golden Layout, as the reader should work on the circuit and not on the window arrangement. Each lab has a connection of its own, which is opened when the reader starts the lab. The task is part of the page; the report of the lesson contains only the checks. "Open a copy in the workspace" leads to the full UI.
+
+**ORDeC notes.** ORDeC itself is taught by short notes (``<ordec-note ref="name">``) at the places where a page needs them, rather than by modules of its own. All pages share the notes in ``notes.html``: a note is open on the first page that shows it and folded on later ones.
+
+**Views.** Figures and curves are views of the reference module (e.g. ``reveals.ord``). They run on a connection of their own, so that they neither depend on the labs nor are discarded by the server's module purge when a lab is rebuilt, and are requested only once they come into sight.
 
 Course map
 ----------
 
 ``courses.html`` shows the modules of all courses as one dependency graph, linked from the landing page in place of a course list. ``src/ordec/courses/map.json`` defines the tracks and modules: each module has a grid position (``at``), the modules it builds on (``requires``), its lessons and optional ``extra`` lessons, given as ``<course>/<file>``, from any course. A module without lessons is planned. ``/api/coursemap`` (``process_request_coursemap`` in ``src/ordec/server.py``) resolves the lessons to their titles and indices; ``tests/test_course.py`` checks that every lesson of every course has its place in the map.
 
-The map reads progress from the courses' own state in localStorage (``web/src/course-state.js``): a module is complete when all its lessons have passed. It recommends rather than locks: a lesson link (``app.html#course=<name>&lesson=<file>``) opens the lesson directly and keeps it unlocked (``opened`` in the lesson state), even where the course's own order would still lock it.
+The map reads progress from the courses' own state in localStorage (``web/src/course-state.js``): a module is complete when all its lessons have passed. It recommends rather than locks: a lesson link (``app.html#course=<name>&lesson=<file>``) opens the lesson directly and keeps it unlocked (``opened`` in the lesson state), even where the course's own order would still lock it. A module with a module page names it as ``page`` (``<course>/<file>``), and its links lead there. Reading such a page to its end in textbook mode marks the module as read, separately from complete; for recommending the modules that build on it, both count.
 
 The view event bus
 ------------------

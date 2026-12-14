@@ -985,16 +985,16 @@ def tar_path(p: Path) -> str:
         return f'./{p}'
 
 def course_guide(course_name, course_dir, entry):
-    """Guide pages of a course for the frontend (web/src/guide.js), or None.
+    """Module pages of a course for the frontend (web/src/guide.js), or None.
 
-    ``entry`` is the ``guide`` object of course.json: ``modules`` lists the
-    course modules in order, each with a ``title`` and, unless it is only
-    planned, the file name of its ``page`` in the course's guide/ directory
-    (an HTML fragment). ``guide/guide.css`` and ``guide/demos.js`` (an ES
-    module with the in-page demos) are optional. ``module`` names the
-    course module whose names the guide's views are evaluated in: the guide
-    runs its own connection with ``src`` as source, independent of the
-    lesson's.
+    ``entry`` is the ``guide`` object of course.json: ``pages`` lists the
+    pages in order, each with a ``title`` and the name of its ``file`` in the
+    course's guide/ directory (an HTML fragment). That directory also holds
+    the ORDeC notes shown by the pages (``notes.html``), their in-page demos
+    (``demos.js``, an ES module) and, optionally, ``guide.css``. ``module``
+    names the course module whose names the pages' static views are evaluated
+    in: they run on a connection of their own with ``src`` as source,
+    independent of the labs.
     """
     if entry is None:
         return None
@@ -1004,18 +1004,16 @@ def course_guide(course_name, course_dir, entry):
         if not re.fullmatch(r'[\w.-]+', fname) or fname.startswith('.'):
             raise Exception(f"Invalid guide file name {fname!r}.")
         path = guide_dir / fname
-        return path.read_text() if path.is_file() else None
+        return path.read_text()
     module = entry['module']
     if not module.isidentifier():
         raise Exception(f"Invalid guide module name {module!r}.")
     return {
         'src': f"from ordec.courses.{course_name}.{module} import *\n",
-        'css': read('guide.css') or '',
+        'css': read('guide.css') if (guide_dir / 'guide.css').is_file() else '',
         'js': read('demos.js'),
-        'modules': [{
-            'title': m['title'],
-            'html': read(m['page']) if 'page' in m else None,
-        } for m in entry['modules']],
+        'notes': read('notes.html'),
+        'pages': [{**p, 'html': read(p['file'])} for p in entry['pages']],
     }
 
 def lesson_check_src(course_name, entry):
@@ -1260,14 +1258,22 @@ class StaticHandler:
         for lesson in manifest['lessons']:
             lesson_path = course_dir / lesson['file']
             srctype = {'.ord': 'ord', '.py': 'python'}[Path(lesson['file']).suffix]
+            # Workspace layout of the lesson; None in courses with module
+            # pages, whose labs do not use the workspace (see course_guide).
             uistate_path = course_dir / f"{Path(lesson['file']).stem}.uistate.json"
+            # Finished version of the lesson, shown as a worked example in
+            # the textbook mode of its module page.
+            solution_path = course_dir / 'solutions' / lesson['file']
             lessons.append({
                 'file': lesson['file'],
                 'title': lesson['title'],
                 'description': lesson.get('description', ''),
                 'srctype': srctype,
                 'src': lesson_path.read_text(),
-                'uistate': json.loads(uistate_path.read_text()),
+                'uistate': None if 'guide' in manifest
+                    else json.loads(uistate_path.read_text()),
+                'solution': solution_path.read_text()
+                    if solution_path.is_file() else None,
                 'check_src': lesson_check_src(name, lesson),
                 # Hard flags for the two special lessons at the start of the
                 # getting_started course: lesson 1 is a welcome lesson
@@ -1298,30 +1304,35 @@ class StaticHandler:
         return build_response(data=data.encode('utf8'), mime_type='application/json')
 
     def process_request_coursemap(self):
-        """The course map (courses/map.json) for courses.html. Every lesson
-        reference ("<course>/<file>") is resolved to its course, index and
-        title, so that a stale reference fails here rather than in the page."""
+        """The course map (courses/map.json) for courses.html. Every reference
+        ("<course>/<file>") to a lesson or a module page is resolved to its
+        course, index and title, so that a stale reference fails here rather
+        than in the page."""
         from . import courses
         root = importlib.resources.files(courses)
         cmap = json.loads((root / 'map.json').read_text())
-        lessons = {} # course name -> lesson list of its manifest
-        titles = {}
-        def resolve(ref):
+        manifests = {}
+        def resolve(ref, entries):
+            # entries(manifest): the list of manifest entries ref is from
             course, file = ref.split('/')
-            if course not in lessons:
-                manifest = json.loads((root / course / 'course.json').read_text())
-                lessons[course] = manifest['lessons']
-                titles[course] = manifest['title']
-            files = [l['file'] for l in lessons[course]]
+            if course not in manifests:
+                manifests[course] = json.loads(
+                    (root / course / 'course.json').read_text())
+            manifest = manifests[course]
+            files = [e['file'] for e in entries(manifest)]
             if file not in files:
-                raise Exception(f"Course map: lesson {ref!r} not found.")
+                raise Exception(f"Course map: {ref!r} not found.")
             i = files.index(file)
             return {'course': course, 'file': file, 'index': i,
-                'title': lessons[course][i]['title']}
+                'title': entries(manifest)[i]['title'],
+                'guide': 'guide' in manifest}
         for m in cmap['modules']:
-            m['lessons'] = [resolve(ref) for ref in m['lessons']]
-            m['extra'] = [resolve(ref) for ref in m.get('extra', [])]
-        cmap['courses'] = titles
+            for key in ('lessons', 'extra'):
+                m[key] = [resolve(ref, lambda c: c['lessons'])
+                    for ref in m.get(key, [])]
+            if 'page' in m:
+                m['page'] = resolve(m['page'], lambda c: c['guide']['pages'])
+        cmap['courses'] = {name: c['title'] for name, c in manifests.items()}
         data = json.dumps(cmap)
         return build_response(data=data.encode('utf8'), mime_type='application/json')
 
@@ -1357,7 +1368,7 @@ class StaticHandler:
 
     # Pages that links from other sites may lead to, e.g. the launch page
     # of secure_url_open (a file: URL, which counts as cross-site).
-    vite_entry_paths = (Path('index.html'), Path('app.html'), Path('courses.html'), Path(''))
+    vite_entry_paths = (Path('index.html'), Path('app.html'), Path('courses.html'), Path('guide.html'), Path(''))
 
     def process_request_vite(self, request, req_path):
         # Requests from other sites, including other localhost ports

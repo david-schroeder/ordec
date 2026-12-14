@@ -1,19 +1,19 @@
-<span class="badge">Module 0 · prototype</span>
+<span class="badge">Module 0</span>
 <h1>Orientation: meet the transistor</h1>
 <p class="lede">Every circuit in this course is built from one device. This module shows you around the course and measures what that device does, in two short labs.</p>
 
 <!-- ============ HOW IT WORKS ============ -->
 <h2 data-step="How this course works"><span class="kind">Before you start</span>How this course works</h2>
-<p>This guide stays on the left; the workspace on the right holds the current lab. Each module asks a design question and lets you answer it before it shows the standard circuit. Its steps, listed at the top of the guide, follow the same pattern every time:</p>
+<p>Each module asks a design question and lets you answer it before it shows the standard circuit. Its steps, listed at the top of the page, follow the same pattern every time:</p>
 <ul>
   <li><b>The question</b> and <b>Think it through</b> pose a problem and give you a small demo that runs in this page.</li>
-  <li><b>Build it</b> is a lab. <i>Start lab</i> loads it into the workspace. Its checks measure only what your circuit does, never how it is drawn, so any circuit that meets the spec passes.</li>
+  <li><b>Build it</b> is a lab. <i>Start lab</i> opens its code and circuit right in the page. Its checks measure only what your circuit does, never how it is drawn, so any circuit that meets the spec passes.</li>
   <li><b>The reveal</b> stays closed until you open it. Try the lab first.</li>
   <li><b>Look closer</b> measures the circuit properly. In the optional <b>Challenge</b>, you try to beat an example design.</li>
   <li><b>Deep dives</b> are optional; <b>Check your intuition</b> ends each module.</li>
 </ul>
-<p>Every module stands on its own: its labs bring all the circuits they need, so you can skip a lab, or a module, and lose nothing later.</p>
-<p>Labs run on IHP's open SG13G2 130 nm process with a 1.2 V supply, simulated with ngspice. The demos in this guide use a rough transistor model instead, good for intuition and not for design numbers. The curves the reveals show are simulated live, like your labs.</p>
+<p>Every module stands on its own: its labs bring all the circuits they need, so you can skip a lab, or a module, and lose nothing later. Some modules also have a <b>Textbook</b> mode, switched at the top right: it explains everything in order and shows the labs as finished examples.</p>
+<p>Labs run on IHP's open SG13G2 130 nm process with a 1.2 V supply, simulated with ngspice. The demos in these pages use a rough transistor model instead, good for intuition and not for design numbers. The curves the reveals show are simulated live, like your labs.</p>
 
 <!-- ============ THE QUESTION ============ -->
 <h2 data-step="The question"><span class="kind">The question</span>How much voltage buys 10 µA?</h2>
@@ -21,7 +21,7 @@
 <p>Most circuits in this course run on 10 µA. So the first question is simple: how much gate voltage does a 1 µm × 1 µm transistor need to carry 10 µA, and what happens to the current if you get that voltage slightly wrong?</p>
 <figure>
 <ordec-view view="IdVgTb().schematic" height="320"></ordec-view>
-<figcaption>The lesson's testbench: one transistor, a gate source you set, and a drain source fixed at 0.6 V.</figcaption>
+<figcaption>The lab's testbench: one transistor, a gate source you set, and a drain source fixed at 0.6 V.</figcaption>
 </figure>
 
 <!-- ============ THINK IT THROUGH ============ -->
@@ -55,15 +55,16 @@
 
 <!-- ============ BUILD IT ============ -->
 <h2 data-step="Build it" data-done="reveal0a"><span class="kind">Build it</span>Lab 0.1: meet the transistor</h2>
-<ordec-lab lesson="orient_transistor.ord">
-  <p>The lesson gives you the testbench <code>Tb</code> from the figure above, with the gate at 400 mV. Set the gate voltage so that the transistor carries 10 µA.</p>
+<ordec-note ref="lab"></ordec-note>
+<ordec-note ref="ord"></ordec-note>
+<ordec-note ref="sim_op"></ordec-note>
+<ordec-lab lesson="orient_transistor.ord" views="Tb().schematic; Tb().sim_op">
+  <p>The lab gives you the testbench <code>Tb</code> from the figure above, with the gate at 400 mV (<code>400m</code>). Change the parameter <code>$dc</code> of <code>vg_src</code> so that the transistor carries 10 µA, and read the current in <code>Tb().sim_op</code>.</p>
   <ul class="specs">
     <li><code>m1</code> carries 10 µA (±3 %)</li>
     <li>the drain stays at 0.6 V and <code>m1</code> stays 1 µm × 1 µm</li>
   </ul>
 </ordec-lab>
-<div class="box ordnote"><b class="t">ORDeC note · the workspace</b><p>The <b>Course</b> panel shows the lesson's checks, which turn green when they pass; its header switches lessons and shows whether the lesson is solved. The <b>source editor</b> holds the lesson's ORD file: <code># EDIT HERE</code> marks where to start. The other panels are <b>views</b> of your cells, such as <code>Tb().schematic</code> and <code>Tb().sim_op</code>. Every change in the editor reruns the views and the checks, and your work is kept in the browser.</p></div>
-<div class="box ordnote"><b class="t">ORDeC note · ORD and values</b><p>ORD is Python with circuit syntax. <code>Vdc vg_src: .$dc=400m; .p -- vg</code> places a DC voltage source named <code>vg_src</code>, sets its parameter <code>$dc</code> to 400 m(V), and connects its pin <code>p</code> to the net <code>vg</code>. Values take SI suffixes: <code>m</code>, <code>u</code>, <code>n</code>, <code>k</code>. The operating point <ordec-open view="Tb().sim_op" lesson="orient_transistor.ord"><code>sim_op</code></ordec-open> shows the voltage of every net and the current through every pin.</p></div>
 <div class="folds">
   <details class="fold"><summary><span class="k">Hint 1</span>Which current to read</summary><div class="b"><p>The drain current of <code>m1</code> comes out of <code>vd_src</code>. In <code>sim_op</code>, a current flowing <i>out</i> of a source's <code>p</code> pin shows as negative, so look for about −10 µA there.</p></div></details>
   <details class="fold"><summary><span class="k">Hint 2</span>Homing in</summary><div class="b"><p>400 mV gives about 4 µA. Bisect: try a value, then go halfway towards the other side of the target. Five or six tries get you inside ±3 %.</p></div></details>
@@ -91,8 +92,8 @@
 
 <!-- ============ LOOK CLOSER ============ -->
 <h2 data-step="Look closer" data-done="reveal0b"><span class="kind">Look closer</span>Lab 0.2: your first sweep</h2>
-<p>One gate voltage gives one current. <ordec-lesson file="orient_sweep.ord" cap></ordec-lesson> asks you to sweep the gate from 0 V to 1.2 V and plot the drain current, the transistor's <b>transfer characteristic</b>, on a logarithmic current axis. Writing a sweep and a report is the measurement routine of every later module.</p>
-<div class="box ordnote"><b class="t">ORDeC note · view generators</b><p>A cell's views are methods marked <code>viewgen</code>. One returning a <code>Simulation</code> runs an analysis: <code>.simulate().dc_sweep(self.schematic.vg_src, 0, 1.2, 121)</code> steps the source in 121 points. One returning a <code>Report</code> turns results into plots and text: <code>.plot2d(x, (name, values), yscale='log')</code>. Each view appears under its name, e.g. <code>Tb().report_id</code>, and the lesson's checks read your report like you do.</p></div>
+<p>One gate voltage gives one current. <ordec-labref file="orient_sweep.ord" cap></ordec-labref> asks you to sweep the gate from 0 V to 1.2 V and plot the drain current, the transistor's <b>transfer characteristic</b>, on a logarithmic current axis. Writing a sweep and a report is the measurement routine of every later module.</p>
+<ordec-note ref="reports"></ordec-note>
 <h3>Predict first</h3>
 <p>What does the drain current look like on a <b>logarithmic</b> axis, for a gate voltage from 0 V to 1.2 V?</p>
 <ordec-predict key="pred0" answer="b" aria-label="Predicted transfer characteristics">
@@ -101,7 +102,8 @@
   <button data-p="c" data-verdict="You picked C. That is the linear-axis picture; the log axis shows the current rising steadily long before it is visible on a linear one."><svg viewBox="0 0 120 70"><path class="ax" d="M10 5V62H115"/><path class="cv" d="M10 60H60C80 60 96 40 112 8"/></svg>C · flat at the bottom, then shooting up</button>
   <button data-p="d" data-verdict="You picked D. The drain current keeps rising with the gate voltage; it never levels off within the supply."><svg viewBox="0 0 120 70"><path class="ax" d="M10 5V62H115"/><path class="cv" d="M10 60L50 14H112"/></svg>D · rises, then stays constant</button>
 </ordec-predict>
-<ordec-lab lesson="orient_sweep.ord">
+<ordec-lab lesson="orient_sweep.ord" views="Tb().schematic; Tb().sim_op; Tb().report_id?">
+  <p>Add two views to <code>Tb</code>: a DC sweep <code>sim_id</code> of <code>vg_src</code> from 0 V to 1.2 V, and a report <code>report_id</code> that plots the drain current against the gate voltage. A logarithmic axis is <code>yscale='log'</code> in <code>.plot2d(…)</code>.</p>
   <ul class="specs">
     <li><code>report_id</code> sweeps the gate from 0 V to 1.2 V</li>
     <li><code>report_id</code> plots the drain current</li>
@@ -151,4 +153,4 @@ viewgen report_id(self) -&gt; Report:
     <p class="ex">A linear axis hides everything below a few percent of the largest current. On a log axis, weak inversion becomes a straight line and the bend into strong inversion is visible.</p></div>
 </ordec-quiz>
 
-<div class="next"><b>Next: module 1, copying a current.</b> You found 497 mV by hand, and it only holds until the chip warms up. Module 1 builds a circuit that finds the right gate voltage by itself, and copies the current as often as you need. <a href="#" data-module="1">Go to module 1</a>.</div>
+<div class="next"><b>Next: module 1, copying a current.</b> You found 497 mV by hand, and it only holds until the chip warms up. Module 1 builds a circuit that finds the right gate voltage by itself, and copies the current as often as you need. <a data-page="m1.html">Go to module 1</a>.</div>

@@ -1,4 +1,4 @@
-<span class="badge">Module 1 · prototype</span>
+<span class="badge">Module 1</span>
 <h1>Copying a current</h1>
 <p class="lede">Every analog block runs on a bias current. Making one accurate current is hard; this module is about making many copies of it cheaply.</p>
 
@@ -18,17 +18,20 @@
   <rect class="bx" x="430" y="114" width="100" height="28"/><text x="480" y="133" text-anchor="middle">block B</text>
   <text x="375" y="89" text-anchor="middle">10 µA</text><text x="375" y="119" text-anchor="middle">40 µA</text>
 </svg>
-<figcaption>What goes into the box? It may only use NMOS transistors, and it must sink both currents towards ground.</figcaption>
+<figcaption data-mode="interactive">What goes into the box? It may only use NMOS transistors, and it must sink both currents towards ground.</figcaption>
+<figcaption data-mode="textbook">This module fills the box with three NMOS transistors that sink both currents towards ground.</figcaption>
 </figure>
 
 <!-- ============ THINK IT THROUGH ============ -->
-<h2 data-step="Think it through"><span class="kind">Think it through</span>What does a transistor need to carry 10 µA?</h2>
-<p>A transistor in saturation behaves like a current source controlled by its gate-source voltage: set <i>V</i><sub>GS</sub> right, and it sinks a well-defined drain current. So copying a current comes down to finding the right <i>V</i><sub>GS</sub>. Try finding it by hand.</p>
+<h2 data-step="Think it through" data-mode="interactive"><span class="kind">Think it through</span>What does a transistor need to carry 10 µA?</h2>
+<h2 data-step="A fixed gate voltage" data-mode="textbook"><span class="kind">The obvious attempt</span>A fixed gate voltage does not work</h2>
+<p>A transistor in saturation behaves like a current source controlled by its gate-source voltage: set <i>V</i><sub>GS</sub> right, and it sinks a well-defined drain current. So copying a current comes down to finding the right <i>V</i><sub>GS</sub>. <span data-mode="interactive">Try finding it by hand.</span><span data-mode="textbook">The obvious attempt is to look that voltage up once and apply it to the gate.</span></p>
 
 <ordec-demo fn="gateByHand" class="lab">
   <header><span>Demo: set the gate by hand</span><small>approximate transistor model</small></header>
   <div class="lab-body">
-    <p>The reference pushes 10 µA into the drain of one NMOS transistor. You set its gate voltage. If the transistor sinks less than 10 µA, the drain rises until the source runs out of supply; if it sinks more, the drain collapses towards ground. Get the drain into the green band.</p>
+    <p data-mode="interactive">The reference pushes 10 µA into the drain of one NMOS transistor. You set its gate voltage. If the transistor sinks less than 10 µA, the drain rises until the source runs out of supply; if it sinks more, the drain collapses towards ground. Get the drain into the green band.</p>
+    <p data-mode="textbook">A reference pushes 10 µA into the drain of one NMOS transistor. The curve shows where its drain voltage settles for every gate voltage. On the left, the transistor cannot carry 10 µA, and the drain rises to the supply. On the right, it would carry more, and the drain collapses towards ground. Only in the green band does the transistor work as a current source. The sliders move the marker along the curve and heat up the chip.</p>
     <div class="ctls">
       <label class="ctl"><span><i>V</i><sub>GS</sub></span><output class="o-vgs"></output><input class="vgs" type="range" min="0.35" max="0.65" step="0.001" value="0.42"><span class="nudge"><button class="btn small" type="button" data-nudge="-0.001">−1 mV</button><button class="btn small" type="button" data-nudge="0.001">+1 mV</button></span></label>
       <label class="ctl"><span>Chip temperature</span><output class="o-temp"></output><input class="temp" type="range" min="0" max="85" step="1" value="27"></label>
@@ -43,7 +46,8 @@
   </div>
 </ordec-demo>
 
-<p>Two things should bother you. The usable range of <i>V</i><sub>GS</sub> is only a few millivolts wide. And it moves: warm the chip by 20 °C and your carefully set voltage is wrong again. On a real chip, it also moves from wafer to wafer. A fixed gate voltage is hopeless.</p>
+<p><span data-mode="interactive">Two things should bother you. </span>The usable range of <i>V</i><sub>GS</sub> is only a few millivolts wide. And it moves: warm the chip by 20 °C and a carefully set voltage is wrong again. On a real chip, it also moves from wafer to wafer. A fixed gate voltage is hopeless.</p>
+<div data-mode="interactive">
 <p>Before you start the lab, think about these questions. You don't need the answers written down; they point at the idea.</p>
 <ol class="ask">
   <li>In the demo, which node "knows" whether the transistor carries the right current? What does it do when the current is too small?</li>
@@ -51,29 +55,41 @@
   <li>Once one transistor has found its <i>V</i><sub>GS</sub>, what would a second, identical transistor do if it saw the same <i>V</i><sub>GS</sub>?</li>
   <li>How do you make a transistor that carries exactly four times as much, and stays exactly four times as much when the temperature changes?</li>
 </ol>
+</div>
+<p data-mode="textbook">The same curve also holds the solution. The drain voltage tells whether the gate voltage is right: with too little current the drain rises, with too much it falls. And a higher gate voltage gives more current. So the drain always moves in exactly the direction in which the gate should move, and the circuit can correct itself if the two are connected.</p>
 
 <!-- ============ BUILD IT ============ -->
-<h2 data-step="Build it" data-done="reveal1"><span class="kind">Build it</span>Lab 1.1: copying a current</h2>
-<ordec-lab lesson="mirror_build.ord">
-  <p>The lesson gives you the cell <code>Mirror</code> with its ports and a testbench that feeds 10 µA into <code>iin</code> and holds both outputs at 0.6 V, as the blocks would. The circuit inside is up to you. The checks measure only what the circuit does:</p>
+<h2 data-step="Build it" data-done="reveal1" data-mode="interactive"><span class="kind">Build it</span>Lab 1.1: copying a current</h2>
+<ordec-note ref="lab" data-mode="interactive"></ordec-note>
+<ordec-note ref="ord" data-mode="interactive"></ordec-note>
+<ordec-lab lesson="mirror_build.ord" views="Mirror().schematic; MirrorTb().schematic; MirrorTb().sim_op">
+  <div data-mode="textbook">
+    <p>This is the code of the mirror and of the testbench <code>MirrorTb</code>, which feeds 10 µA into <code>iin</code> and holds both outputs at 0.6 V. In its operating point, <code>MirrorTb().sim_op</code>, the diode-connected <code>n0</code> has settled at 0.50 V, close to the 497 mV that a transistor of this size needs for 10 µA at 0.6 V. The outputs sink 10.3 µA and 41.0 µA.</p>
+  </div>
+  <div data-mode="interactive">
+  <p>The lab gives you the cell <code>Mirror</code> with its ports and a testbench that feeds 10 µA into <code>iin</code> and holds both outputs at 0.6 V, as the blocks would. The circuit inside is up to you; the checks measure only what it does.</p>
   <ul class="specs">
     <li>the reference input settles at a sensible voltage</li>
     <li><code>iout1</code> sinks 10 µA (±5 %) at 0.6 V</li>
     <li><code>iout4</code> sinks 40 µA (±5 %) at 0.6 V</li>
     <li>both copies still deliver at least 90 % when their output drops to 0.3 V</li>
   </ul>
+  </div>
 </ordec-lab>
+<div data-mode="interactive">
 <p>Stuck? Open the hints one at a time. Each one gives away a little more.</p>
 <div class="folds">
   <details class="fold"><summary><span class="k">Hint 1</span>Which terminal corrects the current?</summary><div class="b"><p>In the demo, the drain voltage rises when the transistor carries too little current. Which terminal would make the transistor carry <i>more</i> current if its voltage rose? What happens if you simply connect the two?</p></div></details>
   <details class="fold"><summary><span class="k">Hint 2</span>The circuit has a name</summary><div class="b"><p>A transistor with its gate tied to its drain is called <b>diode-connected</b>. It settles at exactly the <i>V</i><sub>GS</sub> that carries the current pushed into it. Output transistors that share its gate copy that current. The whole circuit is a <b>current mirror</b>.</p></div></details>
   <details class="fold"><summary><span class="k">Hint 3</span>The wiring</summary><div class="b"><p><code>n0</code>: drain and gate on <code>iin</code>, source and bulk on <code>vss</code>. <code>n1</code> and <code>n4</code>: gates on <code>iin</code>, sources and bulks on <code>vss</code>, drains on <code>iout1</code> and <code>iout4</code>. Give all three the same <code>$w</code> and <code>$l</code>, and give <code>n4</code> <code>$m=4</code>.</p></div></details>
 </div>
+</div>
 
 <!-- ============ REVEAL 1 ============ -->
 <ordec-reveal key="reveal1" lesson="mirror_build.ord">
 <p slot="gate"><b>The reveal comes next.</b> It shows the standard answer. Try the lab first: the circuit is small, and finding it yourself is the point of this module.</p>
-<h2>The current mirror</h2>
+<h2 data-mode="interactive">The current mirror</h2>
+<h2 data-step="The current mirror" data-mode="textbook"><span class="kind">The circuit</span>The current mirror</h2>
 <div class="figrow">
 <figure>
 <ordec-view view="MirrorFig().schematic" height="320"></ordec-view>
@@ -94,15 +110,21 @@
 </div>
 <h3>Four copies, not one wide transistor</h3>
 <p>The ratio formula says that <code>$w=4u</code> and <code>$m=4</code> are the same thing. Silicon disagrees. In the SG13G2 simulation, a single 4 µm wide transistor sinks <b>46.5 µA</b> instead of 40 µA; four 1 µm devices in parallel sink <b>41.0 µA</b>. The edges of a transistor behave differently from its middle, so a wide device is not four narrow ones glued together. Four copies of the unit device are exactly four times the reference, edges included, and they stay four times when temperature or process shift both alike. Building ratios from <b>unit elements</b> is one of the habits that separate analog layout from digital.</p>
+<ordec-note ref="lab" data-mode="textbook"></ordec-note>
+<ordec-note ref="ord" data-mode="textbook"></ordec-note>
+<ordec-lab-place lesson="mirror_build.ord"></ordec-lab-place>
 <p>And the remaining 2.5 % in <i>I</i><sub>out4</sub>? That's the next section.</p>
 </ordec-reveal>
 
 <!-- ============ LOOK CLOSER ============ -->
-<h2 data-step="Look closer" data-done="reveal2"><span class="kind">Look closer</span>Lab 1.2: a mirror with any ratio</h2>
-<p>The mirror of lab 1.1 has two hard-wired outputs. It is more useful with one output and a ratio you choose when you use it: <code>Mirror(ratio=4)</code>. <ordec-lesson file="mirror_ratio.ord" cap></ordec-lesson> asks you to turn the cell into exactly that, then measure it properly: sweep the output voltage from 0 V to 1.2 V and plot the output current.</p>
-<div class="box ordnote"><b class="t">ORDeC note · parameters</b><p>A cell declares parameters at its top, e.g. <code>ratio = Parameter(int, default=1)</code>, and its view generators read them as <code>self.ratio</code>. <code>Mirror(ratio=4)</code> and <code>Mirror(ratio=1)</code> are then two different cells with their own schematics, generated from the same code.</p></div>
-<div class="box ordnote"><b class="t">ORDeC note · sweeps and reports</b><p>A <code>viewgen</code> returning a <code>Simulation</code> runs an analysis, here <code>.simulate().dc_sweep(self.schematic.vout_src, 0, 1.2, 61)</code>. A <code>viewgen</code> returning a <code>Report</code> turns results into plots and text: <code>.plot2d(sim.sweep, …)</code>. Reports are where your measurements live; the lesson's checks read them like you do.</p></div>
+<h2 data-step="Look closer" data-done="reveal2" data-mode="interactive"><span class="kind">Look closer</span>Lab 1.2: a mirror with any ratio</h2>
+<h2 data-step="How good is the copy?" data-mode="textbook"><span class="kind">Look closer</span>How good is the copy?</h2>
+<p data-mode="interactive">The mirror of lab 1.1 has two hard-wired outputs. It is more useful with one output and a ratio you choose when you use it: <code>Mirror(ratio=4)</code>. <ordec-labref file="mirror_ratio.ord" cap></ordec-labref> asks you to turn the cell into exactly that, then measure it properly: sweep the output voltage from 0 V to 1.2 V and plot the output current.</p>
+<p data-mode="textbook">The ratio formula assumes that both transistors work under the same conditions. Their gates are tied together, but their drains are not: the drain of <code>n0</code> sits at 0.50 V, and the drain of an output transistor sits wherever the block above it puts it. Sweeping that voltage from 0 V to 1.2 V shows how much the copy depends on it.</p>
+<ordec-note ref="parameters" data-mode="interactive"></ordec-note>
+<ordec-note ref="reports" data-mode="interactive"></ordec-note>
 
+<div data-mode="interactive">
 <h3>Predict first</h3>
 <p>Before you run the sweep, pick the shape you expect for <i>I</i><sub>out</sub> against <i>V</i><sub>out</sub> of <code>Mirror(ratio=4)</code>. Think about what the output transistor needs to stay in saturation.</p>
 <ordec-predict key="pred1" answer="c" aria-label="Predicted curve shapes">
@@ -111,25 +133,37 @@
   <button data-p="c" data-verdict="You picked C. That is what the simulation shows."><svg viewBox="0 0 120 70"><path class="ax" d="M10 5V62H115"/><path class="cv" d="M10 62C16 32 22 26 34 24L112 17"/></svg>C · steep rise, then a gently sloped plateau</button>
   <button data-p="d" data-verdict="You picked D. Nothing in the mirror makes the current fall again; it only keeps rising slowly."><svg viewBox="0 0 120 70"><path class="ax" d="M10 5V62H115"/><path class="cv" d="M10 62C20 20 34 16 46 18C70 24 90 36 112 46"/></svg>D · a peak, then it falls</button>
 </ordec-predict>
-<ordec-lab lesson="mirror_ratio.ord">
+</div>
+<ordec-lab lesson="mirror_ratio.ord" views="Mirror().schematic; MirrorTb().schematic; MirrorTb().sim_op; MirrorTb().report_iv?">
+  <p data-mode="textbook">Here the ratio is a parameter: <code>Mirror(ratio=4)</code> and <code>Mirror(ratio=1)</code> come from the same code. <code>MirrorTb</code> sweeps the output voltage in <code>sim_iv</code> and plots the result in <code>report_iv</code>. The table below the checks compares this mirror, with units 1 µm wide and 2 µm long, with one built from 2 µm × 2 µm units.</p>
+  <div data-mode="interactive">
+  <p>Two changes. First, give <code>Mirror</code> an integer parameter <code>ratio</code> and a single output <code>iout</code> in place of <code>iout1</code> and <code>iout4</code>. <code>MirrorTb</code> already uses both, so its schematic shows an error until <code>Mirror</code> has them. Then add two views to <code>MirrorTb</code>: a DC sweep <code>sim_iv</code> of <code>vout_src</code>, and a report <code>report_iv</code> that plots the output current against the output voltage.</p>
   <ul class="specs">
     <li><code>Mirror(ratio=n)</code> copies n × 10 µA (±5 %) for n = 1, 2, 4</li>
     <li><code>report_iv</code> sweeps the output from 0 V to 1.2 V</li>
     <li><code>report_iv</code> plots the output current</li>
   </ul>
-  <p>Once the copy is right, the report also compares your mirror with an example design (see the challenge below).</p>
+  <p>Once the copy is right, a table also compares your mirror with an example design (see the challenge below).</p>
+  </div>
 </ordec-lab>
+<div class="folds" data-mode="interactive">
+  <details class="fold"><summary><span class="k">Hint 1</span>The sweep</summary><div class="b"><pre>viewgen sim_iv(self) -&gt; Simulation:
+    .simulate().dc_sweep(self.schematic.vout_src, 0, 1.2, 61)</pre></div></details>
+  <details class="fold"><summary><span class="k">Hint 2</span>The report</summary><div class="b"><p>The mirror draws its current out of <code>vout_src</code>, so the current into the source's <code>p</code> pin is negative.</p><pre>viewgen report_iv(self) -&gt; Report:
+    sim = self.sim_iv
+    .plot2d(sim.sweep, ("iout", [-i for i in sim.vout_src.p.current]))</pre></div></details>
+</div>
 
 <ordec-reveal key="reveal2" pred="pred1" lesson="mirror_ratio.ord" open-label="Show the real curves" pred-hint="Pick a shape above first.">
 <p slot="gate"><b>Compare with the real curves</b> once you have picked a shape and seen your own plot.</p>
-<h3>Shape C, and what each part of it means</h3>
-<p class="verdict"></p>
+<h3 data-mode="interactive">Shape C, and what each part of it means</h3>
+<p class="verdict" data-mode="interactive"></p>
 <ordec-view view="MirrorCurves().report" height="320"></ordec-view>
 <p class="cap">SG13G2 simulation: I<sub>out</sub> of a ratio-4 mirror against V<sub>out</sub>, I<sub>ref</sub> = 10 µA. Each curve crosses 40 µA almost exactly where the output sits at the voltage of <code>iin</code> (about 0.5 V).</p>
 <ul>
   <li><b>Below about 0.2 V</b> the output transistor leaves saturation: its <i>V</i><sub>DS</sub> is smaller than its overdrive, it acts like a resistor, and the copy collapses. Every current source needs a minimum voltage across it, its <b>compliance</b> or headroom. You'll budget it in every module from here on.</li>
-  <li><b>Above it</b> the current is almost flat, but not quite: it keeps rising by about 11 % from 0.6 V to 1.2 V. A longer drain voltage shortens the effective channel (channel-length modulation), so the transistor conducts a little more.</li>
-  <li><b>The copy is exact where the output sits at the same voltage as <code>iin</code></b>: only there are the two transistors in identical conditions. The ratio formula from the reveal assumed equal <i>V</i><sub>DS</sub> without saying so.</li>
+  <li><b>Above it</b> the current is almost flat, but not quite: it keeps rising by about 11 % from 0.6 V to 1.2 V. A higher drain voltage shortens the effective channel (channel-length modulation), so the transistor conducts a little more.</li>
+  <li><b>The copy is exact where the output sits at the same voltage as <code>iin</code></b>: only there are the two transistors in identical conditions. The ratio formula assumed equal <i>V</i><sub>DS</sub> without saying so.</li>
   <li><b>The single wide device</b> sits 16 % high everywhere: a size error, not a voltage error.</li>
 </ul>
 <div class="folds">
@@ -139,10 +173,23 @@
     <p>λ shrinks roughly as 1/L. Doubling L at the same W/L halves the slope of the plateau, at four times the area. The curves of the 1 µm × 1 µm and the 2 µm × 2 µm unit show exactly that trade.</p>
   </div></details>
 </div>
+<ordec-note ref="parameters" data-mode="textbook"></ordec-note>
+<ordec-note ref="reports" data-mode="textbook"></ordec-note>
+<ordec-lab-place lesson="mirror_ratio.ord"></ordec-lab-place>
 <p>How do you make the plateau truly flat? Module 2 answers that.</p>
 </ordec-reveal>
 
 <!-- ============ CHALLENGE ============ -->
+<h2 data-step="Sizing" data-mode="textbook"><span class="kind">Design</span>Choosing the unit device</h2>
+<p data-mode="textbook">The ratio fixes how many unit devices a mirror has, but not how big they are. Compare the worked example above with a mirror built from square 2 µm × 2 µm units:</p>
+<div class="tblwrap" data-mode="textbook"><table class="tbl">
+  <tr><th>Mirror(ratio=4)</th><th>Device area</th><th>V(iin)</th><th>Copy error at 0.6 V</th><th>I(0.3 V) / I(0.6 V)</th><th>I(1.2 V) / I(0.6 V)</th></tr>
+  <tr><td>units 2 µm × 2 µm</td><td class="n">20.0 µm²</td><td class="n">0.472 V</td><td class="n">+2.8 %</td><td class="n">0.929</td><td class="n">1.094</td></tr>
+  <tr><td>units 1 µm × 2 µm</td><td class="n good">10.0 µm²</td><td class="n">0.579 V</td><td class="n good">+0.3 %</td><td class="n good">0.935</td><td class="n good">1.071</td></tr>
+</table></div>
+<p data-mode="textbook">Length is worth its area, as it flattens the plateau; width is not. A narrower device needs more <i>V</i><sub>GS</sub> for the same 10 µA, which here even helps: <code>iin</code> sits closer to the 0.6 V of the output, so the two transistors work under more similar conditions. The price is that the reference source has less voltage left across it.</p>
+
+<div data-mode="interactive">
 <h2 data-step="Challenge" data-optional><span class="kind">Challenge · optional</span>Beat the example design</h2>
 <div class="card">
   <header><span>Example design · <code>Mirror(ratio)</code></span></header>
@@ -156,8 +203,9 @@
       <dt>I(1.2 V) / I(0.6 V)</dt><dd>1.094</dd>
     </dl>
     <p>This mirror meets every spec, but it is sized for safety rather than efficiently: square units, chosen without much thought.</p>
-    <p><b>The challenge:</b> there is a mirror that is <b>smaller, more accurate and flatter at the same time</b>. The report of <ordec-lesson file="mirror_ratio.ord"></ordec-lesson> shows your version next to the example, with ✓ marks wherever yours is better. Getting four ✓s is possible.</p>
+    <p><b>The challenge:</b> there is a mirror that is <b>smaller, more accurate and flatter at the same time</b>. The table in <ordec-labref file="mirror_ratio.ord"></ordec-labref> shows your version next to the example, with ✓ marks wherever yours is better. Getting four ✓s is possible.</p>
   </div>
+</div>
 </div>
 <div class="box key"><b class="t">Key takeaways</b><ul>
   <li>A diode-connected transistor turns a current into exactly the <i>V</i><sub>GS</sub> that carries it, by feedback.</li>
@@ -169,30 +217,32 @@
 <!-- ============ DEEP DIVE ============ -->
 <h2 data-step="Deep dive: a long ground wire" data-optional data-done="reveal3"><span class="kind">Deep dive · optional</span>A long ground wire</h2>
 <p>On the chip, block B sits far from the mirror, so the ground wire to the source of <code>n4</code> is long. Its resistance is 500 Ω. The block designer reports: <i>"The 4× output is too low, and the higher the current, the worse it gets."</i></p>
-<p><ordec-lesson file="mirror_wire.ord" cap></ordec-lesson> gives you this mirror with the wire in place. You can't remove the wire, and you can't change its value. What can you do instead? Remember what the reveal said a mirror really copies.</p>
-<ordec-lab lesson="mirror_wire.ord">
-  <ul class="specs">
+<p data-mode="interactive"><ordec-labref file="mirror_wire.ord" cap></ordec-labref> gives you this mirror with the wire in place. You can't remove the wire, and you can't change its value. What can you do instead? Remember what the reveal said a mirror really copies.</p>
+<ordec-lab lesson="mirror_wire.ord" views="Mirror().schematic; MirrorTb().schematic; MirrorTb().sim_op">
+  <p data-mode="textbook">The balanced mirror: <code>r0</code> and <code>r1</code> give the 1× transistors the same 20 mV at the source that the wire gives <code>n4</code>. The table below the checks repeats the measurement for three reference currents.</p>
+  <ul data-mode="interactive" class="specs">
     <li><code>rwire</code> stays in place, 500 Ω between the source of the 4× transistor and <code>vss</code></li>
     <li>the 1× output tracks the reference (±10 %)</li>
     <li>the 4× output is four times the 1× output (±3 %) for reference currents of 5, 10 and 20 µA</li>
   </ul>
 </ordec-lab>
-<div class="folds">
+<div class="folds" data-mode="interactive">
   <details class="fold"><summary><span class="k">Hint 1</span>What does the wire do to n4?</summary><div class="b"><p>40 µA through 500 Ω is a voltage drop. Where does that drop end up, from the point of view of <code>n4</code>'s gate and source?</p></div></details>
-  <details class="fold"><summary><span class="k">Hint 2</span>Why do the obvious fixes fail?</summary><div class="b"><p>Making <code>n4</code> a bit bigger compensates the error at one current. But the drop grows with the current, and the lesson checks three of them. A fix that works at all currents has to make the error cancel, not shrink.</p></div></details>
+  <details class="fold"><summary><span class="k">Hint 2</span>Why do the obvious fixes fail?</summary><div class="b"><p>Making <code>n4</code> a bit bigger compensates the error at one current. But the drop grows with the current, and the lab checks three of them. A fix that works at all currents has to make the error cancel, not shrink.</p></div></details>
 </div>
 <ordec-reveal key="reveal3" lesson="mirror_wire.ord" tag="Solution" open-label="Show the solution">
 <p slot="gate"><b>The solution comes next.</b></p>
-<p>The wire carries <code>n4</code>'s 40 µA and lifts its source by 40 µA × 500 Ω = 20 mV. The mirror copies <i>V</i><sub>GS</sub>, so <code>n4</code> gets 20 mV less of it than <code>n0</code>, and in the demo above you saw how much 20 mV matters. Since the drop is proportional to the current, the error grows with it:</p>
+<p>The wire carries <code>n4</code>'s 40 µA and lifts its source by 40 µA × 500 Ω = 20 mV. The mirror copies <i>V</i><sub>GS</sub>, so <code>n4</code> gets 20 mV less of it than <code>n0</code>, and the demo above shows how much 20 mV matters. Since the drop is proportional to the current, the error grows with it:</p>
 <div class="tblwrap"><table class="tbl">
   <tr><th>Reference</th><th>Wire only: 4× output</th><th>Ratio</th><th>Trimmed to m = 5</th><th>Ratio</th><th>Balanced: 4× output</th><th>Ratio</th></tr>
   <tr><td class="n">5 µA</td><td class="n">18.96 µA</td><td class="n bad">3.58</td><td class="n">23.11 µA</td><td class="n bad">4.36</td><td class="n">21.01 µA</td><td class="n good">4.00</td></tr>
   <tr><td class="n">10 µA</td><td class="n">34.99 µA</td><td class="n bad">3.41</td><td class="n">42.26 µA</td><td class="n bad">4.12</td><td class="n">40.67 µA</td><td class="n good">4.00</td></tr>
   <tr><td class="n">20 µA</td><td class="n">64.21 µA</td><td class="n bad">3.21</td><td class="n">76.71 µA</td><td class="n bad">3.84</td><td class="n">79.39 µA</td><td class="n good">4.00</td></tr>
 </table></div>
-<p class="cap">SG13G2 simulation of the lesson's circuit. Ratios are 4× output over 1× output.</p>
+<p class="cap">SG13G2 simulation of the lab's circuit. Ratios are 4× output over 1× output.</p>
 <p>Trimming moves the error around: right at one current, wrong at the others. The fix that holds everywhere goes back to <b>unit elements</b>. Think of <code>n4</code> as four unit transistors, each carrying 10 µA through its own share of the wire: four times 2 kΩ in parallel is the 500 Ω you're given. Now give every other unit transistor the same 2 kΩ in its source. Each unit carries the same current through the same resistance, every source sits 20 mV up, every <i>V</i><sub>GS</sub> is identical again, and the ratio is exactly 4 at any current.</p>
 <p>This is <b>source degeneration</b>, scaled like the devices themselves. It also makes the copy less sensitive to random <i>V</i><sub>TH</sub> differences between the transistors; you'll come back to that in module 11.</p>
+<ordec-lab-place lesson="mirror_wire.ord"></ordec-lab-place>
 </ordec-reveal>
 
 <!-- ============ QUIZ ============ -->
@@ -209,4 +259,4 @@
     <p class="ex">Channel-length modulation shrinks roughly as 1/L, so the plateau gets flatter. The price is four times the area, which is why the example design is beatable.</p></div>
 </ordec-quiz>
 
-<div class="next"><b>Next: module 2, a better copy.</b> The simple mirror's current still drifts by about 10 % between 0.6 V and 1.2 V. A block whose voltage moves around changes its own bias current. Module 2 asks how to make the copy ignore the output voltage, and what that costs in headroom. <a href="#" data-module="2">Go to module 2</a>.</div>
+<div class="next"><b>Next: module 2, a better copy.</b> The simple mirror's current still drifts by about 10 % between 0.6 V and 1.2 V. A block whose voltage moves around changes its own bias current. Module 2 asks how to make the copy ignore the output voltage, and what that costs in headroom. <a data-page="m2.html">Go to module 2</a>.</div>

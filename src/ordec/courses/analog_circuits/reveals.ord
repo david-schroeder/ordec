@@ -1,7 +1,7 @@
-# Reference simulations shown by the course guide (guide/*.html): the
-# curves its reveals compare. Not part of any lesson; the guide requests the
-# reports below as views of its own connection (see course.json
-# guide_module).
+# Reference simulations shown by the module pages (guide/*.html): the
+# figures and curves of their explanations. Not part of any lesson; the pages
+# request them as views of a connection of their own (see course_guide in
+# server.py).
 
 from ordec.core import *
 from ordec.lib import Vdc, Idc, Gnd, Res
@@ -65,14 +65,14 @@ cell MirrorFig:
     viewgen schematic(self) -> Schematic:
         port vdd: .orient=East; .pos=(0,16)
         port iout1: .pos=(16,10)
-        port iout4: .pos=(22,10)
+        port iout4: .pos=(26,10)
         port vss: .orient=East; .pos=(0,-2)
 
         net iin
         Idc iref: .$dc=10u; .p -- vdd; .n -- iin; .pos=(4,10)
         Nmos n0: .pos=(6,3); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- iin; .g -- iin; .s -- vss; .b -- vss
         Nmos n1: .pos=(12,3); .$w=1u; .$l=1u; .d -- iout1; .g -- iin; .s -- vss; .b -- vss
-        Nmos n4: .pos=(18,3); .$w=1u; .$l=1u; .$m=4; .d -- iout4; .g -- iin; .s -- vss; .b -- vss
+        Nmos n4: .pos=(20,3); .$w=1u; .$l=1u; .$m=4; .d -- iout4; .g -- iin; .s -- vss; .b -- vss
 
 # Module 2: the low-voltage cascode mirror of the reveal (rb = 30k, 1u x 1u
 # units), ratio 4.
@@ -127,14 +127,14 @@ def mirror_series(kinds):
     return sims[0].sweep, [(label, ua(sim.vout_src.p.current))
         for sim, (_, label) in zip(sims, kinds)]
 
-# Reveal of lesson 4 (module 1): unit size and unit elements.
+# Module 1: unit size and unit elements.
 cell MirrorCurves:
     viewgen report(self) -> Report:
         x, series = mirror_series([('u1', '1 µm × 1 µm units'), ('u2', '2 µm × 2 µm units'),
             ('w4', 'one 4 µm wide device')])
         .plot2d(x, *series, xlabel="output voltage (V)", ylabel="output current (µA)")
 
-# Reveal of lesson 7 (module 2): simple, cascode and low-voltage cascode.
+# Module 2: simple, cascode and low-voltage cascode.
 cell CascodeCurves:
     viewgen report(self) -> Report:
         x, series = mirror_series([('u1', 'simple, 1 µm × 1 µm'), ('cascode', 'cascode, stacked diodes'),
@@ -193,7 +193,7 @@ cell AmpCasc:
         Nmos mn: .pos=(10,-1); .$w=1u; .$l=1u; .d -- nm; .g -- vin; .s -- vss; .b -- vss
 
 # Input sweep of an amplifier. kind: 'res' (AmpRes), 'cs' (Amp of examples.ord),
-# 'casc' (AmpCasc). The cascode bias voltages are those of lesson 11.
+# 'casc' (AmpCasc). The cascode bias voltages are those of amp_cascode.ord.
 cell AmpSweepTb:
     kind = Parameter(str)
 
@@ -217,7 +217,7 @@ cell AmpSweepTb:
     viewgen sim_tf(self) -> Simulation:
         .simulate().dc_sweep(self.schematic.vin_src, 0.3, 0.7, 201)
 
-# Reveal of lesson 10 (module 3): transfer curves of the three loads.
+# Module 3: transfer curves of the three loads.
 cell AmpCurves:
     viewgen report(self) -> Report:
         kinds = [('res', '50 kΩ resistor'), ('cs', 'current source'),

@@ -11,20 +11,20 @@ cell Mirror:
 
     viewgen schematic(self) -> Schematic:
         port iin: .pos=(0,8)
-        port iout1: .pos=(20,10)
-        port iout4: .pos=(20,8)
-        port vss: .orient=East; .pos=(0,-2)
+        port iout1: .pos=(16,10)
+        port iout4: .pos=(26,10)
+        port vss: .orient=East; .pos=(0,-5)
 
         net s4
 
         Nmos n0: .pos=(6,3); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- iin; .g -- iin; .s -- vss; .b -- vss
-        Nmos n1: .pos=(8,3); .$w=1u; .$l=1u; .d -- iout1; .g -- iin; .s -- vss; .b -- vss
-        Nmos n4: .pos=(14,3); .$w=1u; .$l=1u; .$m=4; .d -- iout4; .g -- iin; .s -- s4; .b -- vss
+        Nmos n1: .pos=(12,3); .$w=1u; .$l=1u; .d -- iout1; .g -- iin; .s -- vss; .b -- vss
+        Nmos n4: .pos=(20,3); .$w=1u; .$l=1u; .$m=4; .d -- iout4; .g -- iin; .s -- s4; .b -- vss
 
         # The 4x block sits far away on the chip. Its ground wire has a
         # resistance of 500 ohms. This is part of the layout: do not remove
         # or change it.
-        Res rwire: .$r=500; .p -- s4; .n -- vss; .pos=(14,-2)
+        Res rwire: .$r=500; .p -- s4; .n -- vss; .pos=(20,-3)
 
 cell MirrorTb:
     iref = Parameter(R, default=10u)

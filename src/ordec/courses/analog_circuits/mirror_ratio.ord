@@ -14,13 +14,13 @@ cell Mirror:
 
     viewgen schematic(self) -> Schematic:
         port iin: .pos=(0,8)
-        port iout1: .pos=(20,10)
-        port iout4: .pos=(20,8)
+        port iout1: .pos=(16,10)
+        port iout4: .pos=(26,10)
         port vss: .orient=East; .pos=(0,-2)
 
         Nmos n0: .pos=(6,3); .orient=FlippedNorth; .$w=2u; .$l=2u; .d -- iin; .g -- iin; .s -- vss; .b -- vss
-        Nmos n1: .pos=(8,3); .$w=2u; .$l=2u; .d -- iout1; .g -- iin; .s -- vss; .b -- vss
-        Nmos n4: .pos=(14,3); .$w=2u; .$l=2u; .$m=4; .d -- iout4; .g -- iin; .s -- vss; .b -- vss
+        Nmos n1: .pos=(12,3); .$w=2u; .$l=2u; .d -- iout1; .g -- iin; .s -- vss; .b -- vss
+        Nmos n4: .pos=(20,3); .$w=2u; .$l=2u; .$m=4; .d -- iout4; .g -- iin; .s -- vss; .b -- vss
 
 cell MirrorTb:
     ratio = Parameter(int, default=4)

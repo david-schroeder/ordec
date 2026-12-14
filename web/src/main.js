@@ -5,7 +5,6 @@
 // (index.html) has its own, much lighter entry point in landing-page.js.
 
 import './style.css'
-import './ace-ord-style.css'
 
 import {
     GoldenLayout,
@@ -13,22 +12,14 @@ import {
 } from 'golden-layout'
 import "golden-layout/dist/css/goldenlayout-base.css"
 
-import 'ace-builds/src-noconflict/ace'
-import "ace-builds/src-noconflict/mode-python";
-import "ace-builds/src-noconflict/theme-github";
-import "ace-builds/src-noconflict/theme-github_dark";
-import "ace-builds/src-noconflict/ext-language_tools";
-import "ace-builds/src-noconflict/ext-searchbox";
-
-import { OrdMode } from "./ace-ord-mode.js";
-
 import { authenticateLocalQuery, initSession, session } from './auth.js';
 
-import { ResultViewer, excSummary } from "./resultviewer.js";
-import { initTheme, registerAceEditor, unregisterAceEditor } from './theme.js';
+import { ResultViewer } from "./resultviewer.js";
+import { createAceEditor, destroyAceEditor, setEditorMode, gotoSource,
+    annotateException } from './ace-editor.js';
+import { initTheme } from './theme.js';
 import { OrdecApp } from './app.js';
 import { initCourseMode, getCourseController, suppressCloseControls } from './course.js';
-import { Guide } from './guide.js';
 import { ScoreboardPanel } from './scoreboard.js';
 import { schematicCss } from './schematic-css.js';
 
@@ -134,19 +125,8 @@ class Editor {
         this.refreshTimeout = 500;
         this.container = container;
 
-        this.editor = ace.edit(container.element);
-        registerAceEditor(this.editor);
+        this.editor = createAceEditor(container.element);
         this.updateMode();
-        // Font size comes from the shared --font-size-code token, which also
-        // sizes the preformatted/code text in reports. The font family needs
-        // the token's monospace fallback: if the Inconsolata web font is not
-        // available, Ace would otherwise measure the browser's proportional
-        // default font, and the cursor drifts away from the typed text.
-        const rootStyle = getComputedStyle(document.documentElement);
-        this.editor.setOptions({
-            fontFamily: rootStyle.getPropertyValue('--font-mono').trim(),
-            fontSize: rootStyle.getPropertyValue('--font-size-code').trim() || "11.5pt"
-        });
 
         // Teardown when GoldenLayout releases the component, e.g. when
         // loadLayout() rebuilds the panels on a lesson switch (course.js).
@@ -155,8 +135,7 @@ class Editor {
         // source and overwrite client.src with the old lesson's text.
         container.addEventListener('beforeComponentRelease', () => {
             window.clearTimeout(this.timeout);
-            unregisterAceEditor(this.editor);
-            this.editor.destroy();
+            destroyAceEditor(this.editor);
         });
 
         // The source editor is movable but not closable in every mode (see
@@ -199,11 +178,7 @@ class Editor {
     }
 
     updateMode() {
-        if (getSourceType() == "ord") {
-            this.editor.session.setMode(new OrdMode());
-        } else {
-            this.editor.session.setMode("ace/mode/python");
-        }
+        setEditorMode(this.editor, getSourceType());
     }
 }
 
@@ -337,29 +312,23 @@ document.querySelector("#newresview").onclick = () => {
     // first stack, which is the Course panel's): stack it onto an existing
     // result viewer instead, or open a new stack at the root.
     if (getCourseController()) {
-        addCourseResultViewer({
+        const config = {
             type: 'component',
             componentName: 'result',
             title: 'Result View',
-        });
+        };
+        for (const item of layout.root.getAllContentItems()) {
+            if (item.isComponent && item.componentName === 'result'
+                && item.component && !item.component.courseMode) {
+                item.parent.addItem(config);
+                return;
+            }
+        }
+        layout.root.contentItems[0].addItem(config);
         return;
     }
     layout.addComponent('result', undefined, 'Result View');
 };
-
-// Course mode placement of a new result viewer (component config): as a tab
-// of an existing result viewer's stack, or else a new stack at the root,
-// never on top of the Course panel or the source editor.
-function addCourseResultViewer(config) {
-    for (const item of layout.root.getAllContentItems()) {
-        if (item.isComponent && item.componentName === 'result'
-            && item.component && !item.component.courseMode) {
-            item.parent.addItem(config);
-            return;
-        }
-    }
-    layout.root.contentItems[0].addItem(config);
-}
 
 document.querySelector("#savejson").onclick = () => {
     const uistate = LayoutConfig.fromResolved(layout.saveLayout());
@@ -425,6 +394,14 @@ async function startCourseMode() {
         debug,
         lesson: urlParams.get('lesson'),
     });
+    // Courses with module pages (guide.js) are not shown in the workspace.
+    if (controller.course.guide) {
+        const lesson = controller.course.lessons[controller.currentLesson].file;
+        window.location.replace('guide.html#'
+            + new URLSearchParams({ course: queryCourse, lesson }));
+        return client;
+    }
+
     // lesson= has done its job; dropped, a reload keeps the lesson switched
     // to since. (Read from the current hash: initSession may have removed
     // auth= from it.)
@@ -432,12 +409,6 @@ async function startCourseMode() {
     if (hashParams.has('lesson')) {
         hashParams.delete('lesson');
         history.replaceState(null, '', '#' + hashParams.toString());
-    }
-
-    // Courses with guide pages show them left of the workspace.
-    if (controller.course.guide) {
-        controller.guide = new Guide(controller, app);
-        await controller.guide.mount(document.querySelector('#workspace'));
     }
 
     // Competition courses: the team joins the scoreboard (picking its name
@@ -625,12 +596,7 @@ function openViewsBesideSource(sourceContainer, componentConfigs) {
 
     if (!sourceStack?.isStack) {
         componentConfigs.forEach(config => {
-            if (getCourseController()) {
-                // E.g. opened from the course guide (guide.js).
-                addCourseResultViewer(config);
-            } else {
-                layout.addComponent('result', config.componentState, config.title);
-            }
+            layout.addComponent('result', config.componentState, config.title);
         });
         return;
     }
@@ -694,49 +660,17 @@ app.eventBus.on('view:request-open', openViews);
 app.eventBus.on('editor:goto-source', (data) => {
     const editorComponent = getEditor();
     if (editorComponent && data.file === '<webeditor>' && data.line) {
-        // ORD columns are 1-based; Ace's gotoLine expects a 0-based column.
-        const aceColumn = data.column ? data.column - 1 : 0;
-        editorComponent.editor.gotoLine(data.line, aceColumn, true);
-        editorComponent.editor.focus();
+        gotoSource(editorComponent.editor, data);
     } else if (data.line) {
         console.info(`Instance defined at ${data.file}:${data.line}`);
     }
 });
 
-// The exception's location within the integrated editor's source, to point
-// an annotation at: the syntax error position if it lies there, otherwise
-// the deepest traceback frame that does. Returns {lineno, col} (1-based,
-// col may be null) or null if the exception has no location in the editor.
-// ('<webeditor>' is the filename the server stamps on such frames/positions.)
-function excEditorLocation(exc) {
-    if (!exc) {
-        return null;
-    }
-    if (exc.pos && exc.pos.filename === '<webeditor>') {
-        return { lineno: exc.pos.lineno, col: exc.pos.col };
-    }
-    const frame = (exc.frames || []).findLast(
-        f => f.filename === '<webeditor>');
-    return frame ? { lineno: frame.lineno, col: null } : null;
-}
-
-// Build errors mark the failing line in the editor with a red gutter
-// annotation: the syntax error position if there is one, otherwise the
-// deepest traceback frame in the editor source. Cleared again by the
-// null emitted on the next successful build (client.js). Operational
-// errors (auth, protocol) carry no position and just clear the annotation.
 app.eventBus.on('editor:build-exception', (exc) => {
     const editorComponent = getEditor();
-    if (!editorComponent) {
-        return;
+    if (editorComponent) {
+        annotateException(editorComponent.editor, exc);
     }
-    const loc = excEditorLocation(exc);
-    editorComponent.editor.session.setAnnotations(loc ? [{
-        row: loc.lineno - 1,
-        column: (loc.col || 1) - 1,
-        type: 'error',
-        text: excSummary(exc),
-    }] : []);
 });
 
 schematicCss.then(css => {

@@ -70,6 +70,7 @@ body.theme-dark {
 .pb i { display: block; height: 100%; background: var(--good); }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-left: 6px; vertical-align: middle; }
 .dot.done { background: var(--good); }
+.dot.read { background: none; box-shadow: inset 0 0 0 2px var(--good); }
 
 /* Module list */
 .cm-list { overflow-y: auto; padding: 8px 10px 28px 14px; border-right: 1px solid var(--line); background: var(--panel2); }
@@ -138,6 +139,7 @@ body.theme-dark {
 #graph .bar-done { fill: var(--good); }
 #graph .mark-ready { fill: var(--accent); }
 #graph .mark-done { fill: var(--good); }
+#graph .mark-read { fill: var(--panel); stroke: var(--good); stroke-width: 2; }
 
 /* Module detail */
 .cm-detail { overflow-y: auto; padding: 20px 18px 32px; border-left: 1px solid var(--line); background: var(--panel2); }

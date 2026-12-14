@@ -8,7 +8,7 @@
 // the map only recommends an order.
 
 import './courses.css';
-import { STORAGE_VERSION, storageKey, lessonStem } from './course-state.js';
+import { storageKey, lessonStem, readCourseState } from './course-state.js';
 
 const SEL_KEY = 'ordecCourseMap:sel';
 // Graph geometry: map.json positions modules on a grid of columns and rows.
@@ -29,18 +29,20 @@ cmap.modules.forEach(m => m.requires.forEach(r => (leadsTo[r] = leadsTo[r] || []
 // -- Progress ----------------------------------------------------------------
 
 const courseStates = {};
-function lessonPassed(l) {
-    if (!(l.course in courseStates)) {
-        let state = null;
-        try {
-            state = JSON.parse(localStorage.getItem(storageKey(l.course)));
-        } catch (e) {
-            // Unreadable progress counts as none; the course resets it too.
-        }
-        courseStates[l.course] = (state && state.version === STORAGE_VERSION) ? state : null;
+function courseState(course) {
+    if (!(course in courseStates)) {
+        courseStates[course] = readCourseState(course);
     }
-    const state = courseStates[l.course];
-    return Boolean(state?.lessons?.[lessonStem(l.file)]?.passed);
+    return courseStates[course];
+}
+
+function lessonPassed(l) {
+    return Boolean(courseState(l.course)?.lessons?.[lessonStem(l.file)]?.passed);
+}
+
+// Whether the module page has been read to the end in textbook mode.
+function pageRead(m) {
+    return Boolean(m.page && courseState(m.page.course)?.guide?.read?.[m.page.file]);
 }
 
 function progress(m) {
@@ -48,7 +50,7 @@ function progress(m) {
 }
 
 // 'planned' (no lessons yet), 'done', 'started', 'ready' (all prerequisites
-// done) or 'later'. Planned prerequisites do not hold a module back.
+// done or read) or 'later'. Planned prerequisites do not hold a module back.
 function status(m) {
     if (!m.lessons.length) {
         return 'planned';
@@ -60,7 +62,8 @@ function status(m) {
     if (p.d > 0) {
         return 'started';
     }
-    return m.requires.every(r => ['done', 'planned'].includes(status(byId[r])))
+    return m.requires.every(r => ['done', 'planned'].includes(status(byId[r]))
+        || pageRead(byId[r]))
         ? 'ready' : 'later';
 }
 
@@ -68,17 +71,26 @@ const statusText = { planned: 'planned', done: 'complete', started: 'in progress
     ready: 'ready', later: 'prerequisites open' };
 
 function lessonUrl(l) {
-    const params = new URLSearchParams({ course: l.course, lesson: l.file });
-    return 'app.html#' + params;
+    return (l.guide ? 'guide.html#' : 'app.html#')
+        + new URLSearchParams({ course: l.course, lesson: l.file });
 }
 
-// The module and lesson Continue leads to: a started module first, then a
+// Where to go on in module m: the first open lesson, or the module page if no
+// lesson is passed yet (its labs come after the question and the demo).
+function moduleUrl(m) {
+    if (m.page && !progress(m).d) {
+        return 'guide.html#' + new URLSearchParams({ course: m.page.course, page: m.page.file });
+    }
+    return lessonUrl(m.lessons.find(l => !lessonPassed(l)) ?? m.lessons[0]);
+}
+
+// The module Continue leads to: a started module first, then a
 // ready one, required modules before optional ones.
 function nextStep() {
     for (const want of [['started', false], ['ready', false], ['started', true], ['ready', true]]) {
         const m = ordered.find(m => status(m) === want[0] && Boolean(m.optional) === want[1]);
         if (m) {
-            return { m, l: m.lessons.find(l => !lessonPassed(l)) };
+            return m;
         }
     }
     return null;
@@ -88,7 +100,7 @@ function nextStep() {
 
 let sel = localStorage.getItem(SEL_KEY);
 if (!byId[sel]) {
-    sel = nextStep()?.m.id ?? ordered[0].id;
+    sel = nextStep()?.id ?? ordered[0].id;
 }
 
 function select(id) {
@@ -160,8 +172,9 @@ function drawGraph() {
             s += `<rect class="bar" x="${x + 12}" y="${y + NODE_H - 6}" width="${bw}" height="3" rx="1.5"/>`;
             s += `<rect class="bar-done" x="${x + 12}" y="${y + NODE_H - 6}" width="${(bw * p.d / p.n).toFixed(1)}" height="3" rx="1.5"/>`;
         }
-        if (st === 'ready' || st === 'done') {
-            s += `<circle class="mark-${st}" cx="${x + NODE_W - 9}" cy="${y + 9}" r="4"/>`;
+        const mark = st === 'done' ? 'done' : pageRead(m) ? 'read' : st === 'ready' ? 'ready' : null;
+        if (mark) {
+            s += `<circle class="mark-${mark}" cx="${x + NODE_W - 9}" cy="${y + 9}" r="4"/>`;
         }
         s += '</g>';
     }
@@ -202,7 +215,7 @@ function lessonList(lessons) {
         return `<li class="${passed ? 'passed' : ''}">
             <span class="mark" aria-label="${passed ? 'passed' : 'open'}">${passed ? '✓' : ''}</span>
             <a href="${esc(lessonUrl(l))}">${esc(l.title)}</a>
-            <small>${esc(cmap.courses[l.course])}, lesson ${l.index + 1}</small>
+            ${l.guide ? '' : `<small>${esc(cmap.courses[l.course])}, lesson ${l.index + 1}</small>`}
         </li>`;
     }).join('') + '</ul>';
 }
@@ -222,11 +235,10 @@ function drawDetail() {
     if (st === 'planned') {
         h += '<p class="planned">Planned: this module has no lessons yet.</p>';
     } else {
-        const next = m.lessons.find(l => !lessonPassed(l)) ?? m.lessons[0];
         const label = { done: 'Review', started: 'Continue', ready: 'Start', later: 'Start anyway' }[st];
-        h += `<p class="acts"><a class="cm-btn pri" href="${esc(lessonUrl(next))}">${label}</a>
-            <span class="st">${statusText[st]}</span></p>`;
-        h += '<h3>Lessons</h3>' + lessonList(m.lessons);
+        h += `<p class="acts"><a class="cm-btn pri" href="${esc(moduleUrl(m))}">${label}</a>
+            <span class="st">${statusText[st]}${pageRead(m) && st !== 'done' ? ' · read' : ''}</span></p>`;
+        h += `<h3>${m.page ? 'Labs' : 'Lessons'}</h3>` + lessonList(m.lessons);
     }
     if (m.extra.length) {
         h += '<h3>Extra practice</h3><p class="note">Optional; not needed to complete the module.</p>'
@@ -251,9 +263,9 @@ function drawHeader() {
     const next = nextStep();
     const cont = document.getElementById('continue');
     cont.disabled = !next;
-    cont.title = next ? `${next.m.id} ${next.m.title}: ${next.l.title}` : 'All modules complete';
+    cont.title = next ? `${next.id} ${next.title}` : 'All modules complete';
     cont.onclick = () => {
-        window.location.href = lessonUrl(next.l);
+        window.location.href = moduleUrl(next);
     };
 }
 
@@ -264,6 +276,7 @@ function drawLegend() {
         + '<span><i class="sw opt"></i>Optional</span>'
         + '<span><i class="sw planned"></i>Planned</span>'
         + '<span><i class="dot"></i>Ready</span>'
+        + '<span><i class="dot read"></i>Read</span>'
         + '<span><i class="dot done"></i>Complete</span>';
 }
 

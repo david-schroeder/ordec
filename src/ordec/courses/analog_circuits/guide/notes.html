@@ -1,0 +1,27 @@
+<!-- ORDeC notes: short explanations of ORDeC itself, shown where a page needs
+     them (<ordec-note ref="name">). Each must be understandable on any page, as
+     readers take the modules in their own order. -->
+
+<div data-note="lab" data-title="How a lab works">
+<p>The <b>editor</b> on the left holds the lab's ORD code; <code># EDIT HERE</code> marks where to start. The tabs on the right show <b>views</b> of your cells, such as a schematic or a simulation result. About half a second after you stop typing, the views and the <b>checks</b> below are computed again. The checks measure what the circuit does, not how you drew it. Click into a view to zoom with the mouse wheel.</p>
+</div>
+
+<div data-note="ord" data-title="ORD code">
+<p>ORD is Python with circuit syntax. <code>Nmos m1: .$w=1u; .$l=1u; .d -- out; .pos=(6,3)</code> places a transistor named <code>m1</code>, sets its width and length to 1 µm, connects its pin <code>d</code> (drain) to the net <code>out</code>, and puts its symbol at (6, 3) in the schematic. The pins of a transistor are <code>d</code>, <code>g</code>, <code>s</code> and <code>b</code>; the bulk <code>b</code> of an NMOS goes to ground. <code>$m=4</code> makes it four identical devices in parallel. Values take SI suffixes: <code>m</code>, <code>u</code>, <code>n</code>, <code>k</code>.</p>
+</div>
+
+<div data-note="sim_op" data-title="Operating points">
+<p>The view <code>sim_op</code> of a testbench is its operating point: the voltage of every net and the current through every pin, with all sources at their fixed values. A pin current counts as positive when it flows <i>into</i> the pin, so a source that delivers 10 µA shows −10 µA at its <code>p</code> pin.</p>
+</div>
+
+<div data-note="parameters" data-title="Parameters">
+<p>A cell declares parameters at its top, e.g. <code>ratio = Parameter(int, default=1)</code>, and its view generators read them as <code>self.ratio</code>. <code>Mirror(ratio=4)</code> and <code>Mirror(ratio=1)</code> are then two different cells with their own schematics, generated from the same code.</p>
+</div>
+
+<div data-note="reports" data-title="Sweeps and reports">
+<p>A cell's views are methods marked <code>viewgen</code>. One returning a <code>Simulation</code> runs an analysis: <code>.simulate().dc_sweep(self.schematic.vout_src, 0, 1.2, 61)</code> steps the source <code>vout_src</code> from 0 V to 1.2 V in 61 points. One returning a <code>Report</code> turns results into plots and text: <code>.plot2d(x, (name, values))</code>. In the result <code>sim</code> of a sweep, <code>sim.sweep</code> is the swept voltage, <code>sim.vout.voltage</code> the voltage of the net <code>vout</code>, and <code>sim.vout_src.p.current</code> the current into a source's <code>p</code> pin, negative if the circuit draws current out of it.</p>
+</div>
+
+<div data-note="pmos" data-title="PMOS transistors">
+<p><code>Pmos</code> takes the same parameters and pins as <code>Nmos</code>. Its source and bulk go to the high side, <code>vdd</code>, and it conducts when its gate is pulled <i>below</i> its source.</p>
+</div>

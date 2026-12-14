@@ -1,8 +1,8 @@
 /* SPDX-FileCopyrightText: 2026 ORDeC contributors
    SPDX-License-Identifier: Apache-2.0 */
 
-/* Course guide (guide.js): the notebook page that replaces the workspace.
-   Its own tokens, light and dark, follow the ORDeC theme class on body. */
+/* Module pages of a course (guide.html, guide.js). Their own tokens, light and
+   dark, follow the ORDeC theme class on body. */
 
 .guide {
     --bg: #eceff3; --panel: #ffffff; --panel2: #f5f7f9;
@@ -33,27 +33,37 @@ body.theme-dark .guide {
     --q: #ff7d49; --accent: #8cc0f0; --ord: #b9a2f0; --ord-soft: #2d2545;
 }
 
-/* Header: module selector and the steps of the shown module. */
+/* Header: the module, its steps, the reading mode. */
 .guide-head {
     flex: none;
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: 6px 16px;
-    padding: 8px 14px 6px;
+    padding: 7px 14px;
     background: var(--panel2);
     border-bottom: 1px solid var(--line);
     font: 13px/1.35 var(--sans);
 }
-.guide-modsel {
-    font: 600 14px var(--sans);
-    color: var(--ink);
-    background: var(--panel);
+.guide-home::before { content: "← "; }
+.guide-title { font-size: 14px; }
+.guide-mode { display: inline-flex; }
+.guide-mode[hidden] { display: none; }
+.guide .guide-mode button, .guide .guide-theme {
     border: 1px solid var(--line);
-    padding: 3px 6px;
-    max-width: 100%;
+    background: var(--panel);
+    padding: 4px 11px;
+    cursor: pointer;
+    color: var(--ink2);
+}
+.guide .guide-mode button + button { border-left: 0; }
+.guide .guide-mode button[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--panel);
 }
 .guide-steps {
+    flex: 1;
     list-style: none;
     margin: 0;
     padding: 0;
@@ -101,40 +111,27 @@ body.theme-dark .guide {
     margin: 0 auto;
 }
 
-/* The workspace inside the lab of the current lesson, in the workspace's
-   own fonts and colors. */
-.guide .lab-workspace {
-    font: var(--font-size-base) var(--font-sans);
-    color: var(--color-text);
-    line-height: normal;
-    height: max(480px, 75vh);
-    border-top: 1px solid var(--ord);
-}
-.guide .lab-workspace > #workspace {
-    height: 100%;
-    margin-top: 0;
-}
-.guide-body *:not(.lab-workspace *, .guide-view *),
-.guide-body *:not(.lab-workspace *, .guide-view *)::before,
-.guide-body *:not(.lab-workspace *, .guide-view *)::after {
+.guide-body *:not(.lab-live *, .guide-view *),
+.guide-body *:not(.lab-live *, .guide-view *)::before,
+.guide-body *:not(.lab-live *, .guide-view *)::after {
     box-sizing: border-box;
 }
-.guide a:not(.lab-workspace *, .guide-view *) { color: var(--accent); }
-.guide code:not(.lab-workspace *, .guide-view *) {
+.guide a:not(.lab-live *, .guide-view *) { color: var(--accent); }
+.guide code:not(.lab-live *, .guide-view *) {
     font: 0.86em var(--mono);
     background: var(--panel2);
     padding: 1px 4px;
     border: 1px solid var(--line2);
 }
-.guide sub:not(.lab-workspace *, .guide-view *), .guide sup:not(.lab-workspace *, .guide-view *) { line-height: 0; font-size: .72em; }
-.guide pre:not(.lab-workspace *, .guide-view *) {
+.guide sub:not(.lab-live *, .guide-view *), .guide sup:not(.lab-live *, .guide-view *) { line-height: 0; font-size: .72em; }
+.guide pre:not(.lab-live *, .guide-view *) {
     font: 13px/1.45 var(--mono);
     overflow-x: auto;
     margin: 0;
     padding: 8px 10px;
     background: var(--panel2);
 }
-.guide button:not(.lab-workspace *, .guide-view *) { font: inherit; color: inherit; }
+.guide button:not(.lab-live *, .guide-view *) { font: inherit; color: inherit; }
 
 .guide .badge {
     display: inline-block;
@@ -145,9 +142,9 @@ body.theme-dark .guide {
     background: var(--panel);
     margin-bottom: 12px;
 }
-.guide h1:not(.lab-workspace *, .guide-view *) { font: 600 32px/1.1 var(--serif); letter-spacing: -.02em; margin: 0 0 6px; }
+.guide h1:not(.lab-live *, .guide-view *) { font: 600 32px/1.1 var(--serif); letter-spacing: -.02em; margin: 0 0 6px; }
 .guide .lede { font-size: 18px; color: var(--ink2); margin: 6px 0 22px; }
-.guide h2:not(.lab-workspace *, .guide-view *) { font: 600 24px/1.2 var(--serif); letter-spacing: -.01em; margin: 48px 0 10px; }
+.guide h2:not(.lab-live *, .guide-view *) { font: 600 24px/1.2 var(--serif); letter-spacing: -.01em; margin: 48px 0 10px; }
 .guide h2 .kind {
     display: block;
     font: 600 12px/1.4 var(--sans);
@@ -156,9 +153,9 @@ body.theme-dark .guide {
     color: var(--ink3);
     margin-bottom: 4px;
 }
-.guide h3:not(.lab-workspace *, .guide-view *) { font: 600 18px/1.3 var(--serif); margin: 26px 0 6px; }
-.guide-module p:not(.lab-workspace *, .guide-view *), .guide-module ul:not(.lab-workspace *, .guide-view *), .guide-module ol:not(.lab-workspace *, .guide-view *) { max-width: 70ch; margin: 0 0 14px; }
-.guide-module li:not(.lab-workspace *, .guide-view *) { margin: 4px 0; }
+.guide h3:not(.lab-live *, .guide-view *) { font: 600 18px/1.3 var(--serif); margin: 26px 0 6px; }
+.guide-module p:not(.lab-live *, .guide-view *), .guide-module ul:not(.lab-live *, .guide-view *), .guide-module ol:not(.lab-live *, .guide-view *) { max-width: 70ch; margin: 0 0 14px; }
+.guide-module li:not(.lab-live *, .guide-view *) { margin: 4px 0; }
 
 .guide .eq {
     margin: 16px 0;
@@ -196,7 +193,9 @@ body.theme-dark .guide {
 .guide .box.key ul { margin: 4px 0 0; padding-left: 20px; }
 .guide .box.note { border-left: 3px solid var(--tri); background: var(--tri-soft); }
 .guide .box.ordnote { border-left: 3px solid var(--ord); background: var(--ord-soft); }
-.guide .box.ordnote b.t { color: var(--ord); }
+.guide .box.ordnote b.t { color: var(--ord); display: inline; margin: 0; }
+.guide .box.ordnote > summary { cursor: pointer; color: var(--ord); }
+.guide .box.ordnote[open] > summary { margin-bottom: 3px; }
 .guide .ask { list-style: none; padding: 0; margin: 14px 0; max-width: 70ch; counter-reset: ask; }
 .guide .ask li {
     counter-increment: ask;
@@ -249,7 +248,6 @@ ordec-lab, ordec-reveal, ordec-predict, ordec-quiz, ordec-demo, ordec-view { dis
 }
 .guide ordec-lab { border-color: var(--ord); }
 .guide ordec-lab > header { background: var(--ord-soft); color: var(--ord); border-bottom-color: var(--ord); }
-.guide ordec-lab.lab-current { box-shadow: 0 0 0 2px var(--ord); }
 .guide ordec-lab.lab-passed > header small { color: var(--sat); font-weight: 600; }
 .guide .lab-body { padding: 14px 16px; }
 .guide .lab-body > p { font-size: 15.5px; }
@@ -289,7 +287,51 @@ ordec-lab, ordec-reveal, ordec-predict, ordec-quiz, ordec-demo, ordec-view { dis
 .guide .specs { list-style: none; padding: 0; margin: 10px 0 14px; font: 14.5px/1.45 var(--sans); display: grid; gap: 4px; }
 .guide .specs li { position: relative; padding-left: 26px; color: var(--ink2); }
 .guide .specs li::before { content: "□"; position: absolute; left: 2px; top: 0; color: var(--ord); }
-.guide .openrow { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; font: 14px var(--sans); color: var(--ink2); }
+.guide .openrow { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 10px 16px; font: 13px var(--sans); color: var(--ink3); }
+.guide .openrow [hidden] { display: none; }
+/* The live checks replace the list of specs. */
+.guide .lab-started .specs { display: none; }
+
+/* Live part of a lab (guide-lab.js), in the workspace's own fonts and
+   colors: editor and view side by side, the checks below. */
+.guide .lab-live {
+    border-top: 1px solid var(--ord);
+    border-bottom: 1px solid var(--line2);
+    font: var(--font-size-base) var(--font-sans);
+    color: var(--color-text);
+    background: var(--color-bg);
+    line-height: normal;
+}
+.guide .lab-panes {
+    display: grid;
+    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+    height: 480px;
+    /* Dragged larger or smaller at the corner. */
+    resize: vertical;
+    overflow: hidden;
+}
+.guide .lab-result { display: flex; flex-direction: column; border-left: 1px solid var(--line); min-width: 0; }
+.guide .lab-tabs { flex: none; display: flex; overflow-x: auto; background: var(--panel2); border-bottom: 1px solid var(--line2); }
+.guide .lab-tabs button {
+    flex: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    padding: 6px 10px;
+    cursor: pointer;
+    font: 13px var(--font-mono);
+    color: var(--ink2);
+}
+.guide .lab-tabs button[aria-selected="true"] { border-bottom-color: var(--ord); color: var(--ink); }
+/* ResultViewer fills its container; the tabs replace its head. */
+.guide .lab-view { flex: 1; position: relative; min-height: 0; }
+.guide .lab-view .resviewhead { display: none; }
+.guide .lab-checks.guide-view { margin: 0; border: 0; border-top: 1px solid var(--line); }
+.guide .lab-checks-stale { opacity: .45; }
+@media (max-width: 800px) {
+    .guide .lab-panes { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr 1fr; height: 820px; }
+    .guide .lab-result { border-left: 0; border-top: 1px solid var(--line); }
+}
 .guide .toggles { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; font: 14px var(--sans); }
 .guide .toggles label {
     display: flex;
@@ -466,4 +508,3 @@ ordec-lab, ordec-reveal, ordec-predict, ordec-quiz, ordec-demo, ordec-view { dis
     font-family: var(--font-sans);
     font-size: var(--font-size-base);
 }
-.guide ordec-open { display: inline; }

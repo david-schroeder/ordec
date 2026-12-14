@@ -4,17 +4,18 @@
 """
 Lesson checks for the 'analog_circuits' course (Analog Circuit Explorer).
 
-The course is the hands-on half of a web-based course: the web pages pose
-a question, the student builds a circuit answering it here, and only then
-does the web page reveal the standard solution. The student therefore
-chooses the topology, so the checks measure behavior only: currents and
-voltages in the given testbenches, never which devices sit where. (The
-one exception are constraints the lesson fixes, such as the wire resistor
-of the ground wire lesson.)
+The checks appear below the lab's code in the course's module pages
+(guide/*.html), which hold the task itself: the reports contain no
+instructions beyond the checks. A page poses a question, the student builds
+a circuit answering it, and only then does the page reveal the standard
+solution. The student therefore chooses the topology, so the checks measure
+behavior only: currents and voltages in the given testbenches, never which
+devices sit where. (The one exception are constraints the lesson fixes, such
+as the wire resistor of the ground wire lesson.)
 
 Each lesson emits a fixed number of PassFail elements in every state, and
 a simulation failing on an unfinished circuit explains itself instead of
-showing a traceback, as in the other courses (see common.py).
+showing a traceback.
 
 Every lesson is self-contained: it brings all the cells it needs and never
 depends on the student's work in another lesson. Some lessons compare the
@@ -25,6 +26,8 @@ All lessons use the IHP SG13G2 130nm technology (sg13_lv devices) with a
 nominal supply of 1.2 V.
 """
 
+import sys
+
 import numpy as np
 
 from ordec.core import *
@@ -32,7 +35,7 @@ from ordec.sim import Simulator
 from ordec.lib import Res
 from ordec.lib import ihp130
 
-from ..common import exception_text, blocked_passfails
+from ..common import blocked_passfails
 
 IREF = 10e-6
 
@@ -47,10 +50,20 @@ def out_current(h, src):
     return [-float(i) for i in getattr(h, src).p.current]
 
 
+def error_text():
+    """
+    The current exception in one line. An unfinished circuit is the normal
+    case here, and the lab's view tabs show the full traceback.
+    """
+    exc = sys.exception()
+    lines = str(exc).strip().splitlines() or [""]
+    return f"`{type(exc).__name__}: {lines[0]}`"
+
+
 def unfinished_text(what):
     return ("The simulation failed. Usually this means that " + what +
         " is not finished yet: every port needs a path for its current.\n\n"
-        + exception_text())
+        + error_text())
 
 
 # Module 0, lesson 1: Meet the transistor
@@ -60,17 +73,6 @@ def gen_orient_transistor(g):
     @viewgen_noctx
     def lesson() -> Report:
         report = Report()
-        report.markdown("""
-            **Make the transistor `m1` carry 10 µA.** `Tb` holds its drain
-            at 0.6 V with `vd_src`; you choose its gate voltage with the
-            parameter `$dc` of `vg_src`, at the EDIT HERE marker.
-
-            Change the value (`400m` means 400 mV), and watch the operating
-            point `Tb().sim_op` update: it shows the voltage of every net and
-            the current through every pin. The current flowing into the
-            drain of `m1` comes out of `vd_src`.
-        """)
-
         labels = [
             "m1 carries 10 µA (±3 %)",
             "Drain at 0.6 V, m1 unchanged (1 µm × 1 µm)",
@@ -92,7 +94,7 @@ def gen_orient_transistor(g):
             i_d = out_current(h, 'vd_src')[0]
         except Exception:
             blocked_passfails(report, labels, hints,
-                "The testbench does not simulate.\n\n" + exception_text())
+                "The testbench does not simulate.\n\n" + error_text())
             return report
 
         report.passfail(labels[0], abs(i_d / IREF - 1) <= 0.03,
@@ -111,23 +113,6 @@ def gen_orient_sweep(g):
     @viewgen_noctx
     def lesson() -> Report:
         report = Report()
-        report.markdown("""
-            One gate voltage gives one current. To see how the transistor
-            behaves, sweep the gate: **add a DC sweep `sim_id` of `vg_src`
-            from 0 V to 1.2 V to `Tb`, and a report `report_id` plotting
-            the drain current of `m1` against the gate voltage on a
-            logarithmic current axis.** Pick the shape you expect on the
-            course page first.
-
-            A DC sweep is a view generator returning a `Simulation`:
-            `.simulate().dc_sweep(self.schematic.vg_src, 0, 1.2, 121)`. A
-            report is one returning a `Report`, which plots with
-            `.plot2d(x, (name, values), yscale='log')`. In the report, the
-            sweep is `self.sim_id`; its swept voltage is `sim.sweep` and the
-            current out of `vd_src` is `sim.vd_src.p.current` (negative, as
-            in the operating point).
-        """)
-
         labels = [
             "report_id sweeps the gate from 0 V to 1.2 V",
             "report_id plots the drain current",
@@ -150,7 +135,7 @@ def gen_orient_sweep(g):
         except Exception:
             blocked_passfails(report, labels, hints,
                 "`Tb().report_id` does not produce a plot yet.\n\n"
-                + exception_text())
+                + error_text())
             return report
 
         xs = [p.x.to_numpy() for p in plots]
@@ -177,30 +162,6 @@ def gen_mirror_build(g):
     @viewgen_noctx
     def lesson() -> Report:
         report = Report()
-        report.markdown("""
-            **Question:** a reference source delivers one accurate
-            10 µA into `iin`. Two blocks need copies of it: one needs
-            the same 10 µA, the other needs 40 µA.
-
-            **Build the cell `Mirror` at the EDIT HERE marker** so that
-            `iout1` sinks 10 µA and `iout4` sinks 40 µA, both towards
-            `vss`. `MirrorTb` feeds the reference current and holds both
-            outputs at 0.6 V, as the blocks would.
-
-            You have the `Nmos` transistor at hand, with the parameters
-            `$w` (width), `$l` (length) and `$m` (number of identical
-            devices in parallel), for example:
-
-            ```
-            Nmos n0: .$w=1u; .$l=1u; .d -- iin; .g -- iin; .s -- vss; .b -- vss; .pos=(6,3)
-            ```
-
-            The connections in this example are only there to show the
-            syntax. Think about what the circuit needs before you copy
-            them. The course page has guiding questions and hints. Once
-            all checks pass, go back to the course page for the reveal.
-        """)
-
         labels = [
             "Reference input biased",
             "1x output: 10 µA (±5 %) at 0.6 V",
@@ -311,27 +272,6 @@ def gen_mirror_ratio(g):
     @viewgen_noctx
     def lesson() -> Report:
         report = Report()
-        report.markdown("""
-            A mirror is more useful if its ratio is not hard-wired. **Turn
-            `Mirror` into a cell with an integer parameter `ratio` and a single
-            output `iout`** that copies `ratio` times the current into
-            `iin`. `MirrorTb` already instantiates it as
-            `Mirror(ratio=...)`, so its schematic shows an error until
-            `Mirror` has both.
-
-            Parameters are declared at the top of a cell, like the
-            `ratio` of `MirrorTb`, and read as `self.ratio` inside its
-            view generators.
-
-            **Then add a DC sweep `sim_iv` of `vout_src` from 0 V to
-            1.2 V to `MirrorTb`, and a report `report_iv` plotting the
-            output current against the output voltage.** Pick the shape
-            you expect on the course page before you look at the result.
-            The sweep variable of a DC sweep is `sim.sweep`; the current
-            through `vout_src` is `sim.vout_src.p.current` (negative,
-            since the mirror draws it out of the source).
-        """)
-
         labels = [
             "Mirror(ratio=n) copies n x 10 µA (±5 %) for n = 1, 2, 4",
             "report_iv sweeps the output from 0 V to 1.2 V",
@@ -364,7 +304,7 @@ def gen_mirror_ratio(g):
             report.passfail(labels[0], False, hint=hints[0],
                 instructions="`MirrorTb` cannot simulate `Mirror(ratio=n)` "
                 "yet: the mirror needs the parameter `ratio` and the single "
-                "output port `iout`.\n\n" + exception_text())
+                "output port `iout`.\n\n" + error_text())
 
         try:
             plots = [e for e in g['MirrorTb']().report_iv.elements()
@@ -374,7 +314,7 @@ def gen_mirror_ratio(g):
         except Exception:
             blocked_passfails(report, labels[1:], hints[1:],
                 "`MirrorTb().report_iv` does not produce a plot yet.\n\n"
-                + exception_text())
+                + error_text())
         else:
             xs = [p.x.to_numpy() for p in plots]
             report.passfail(labels[1],
@@ -396,7 +336,7 @@ def gen_mirror_ratio(g):
                 table = comparison_table(mirror_metrics(g['MirrorTb']),
                     mirror_metrics(examples.MirrorTb))
             except Exception:
-                table = exception_text()
+                table = error_text()
             report.markdown("""
                 **Your mirror against the example design.** Both meet
                 the specs. ✓ marks the better value. The example is
@@ -418,19 +358,6 @@ def gen_mirror_wire(g):
     @viewgen_noctx
     def lesson() -> Report:
         report = Report()
-        report.markdown("""
-            The mirror below is the one you built, but on the chip, the
-            4x block sits far away. Its ground wire has a resistance of
-            500 Ω, modeled by `rwire`. The block designer complains:
-            *"The 4x output is too low, and it gets worse at higher
-            currents."*
-
-            **Find out why, and change the mirror so that the 4x output
-            is again four times the 1x output, for reference currents
-            from 5 µA to 20 µA.** The wire is part of the layout: you
-            cannot remove it or change its value.
-        """)
-
         labels = [
             "Wire resistance in place",
             "1x output tracks the reference (±10 %)",
@@ -471,7 +398,7 @@ def gen_mirror_wire(g):
         try:
             passed, text = wire_ok()
         except Exception:
-            passed, text = False, exception_text()
+            passed, text = False, error_text()
         report.passfail(labels[0], passed, instructions=text,
             hint=hints[0])
 
@@ -548,22 +475,6 @@ def gen_cascode_build(g):
     @viewgen_noctx
     def lesson() -> Report:
         report = Report()
-        report.markdown("""
-            **Question:** the 40 µA copy feeds a block whose voltage
-            swings between 0.6 V and 1.2 V. Over that swing, the simple
-            mirror's current changes by about 10 %, and the block needs
-            it constant within 2 %.
-
-            **Change `Mirror` at the EDIT HERE marker** so that its
-            output current stays flat, without giving up the accuracy.
-            `MirrorTb` uses `Mirror(ratio=4)` with the output at 0.8 V;
-            the lesson sweeps the output from 0 V to 1.2 V.
-
-            Try longer devices first and watch the table below: they help,
-            but not enough. The course page asks what else could hold the
-            output transistor's drain still.
-        """)
-
         labels = [
             "Reference input biased (V(iin) ≤ 1.1 V)",
             "Output: 40 µA (±3 %) at 0.8 V",
@@ -606,18 +517,6 @@ def gen_cascode_headroom(g):
     @viewgen_noctx
     def lesson() -> Report:
         report = Report()
-        report.markdown("""
-            Below is a cascoded mirror biased by two stacked diodes: flat, but
-            its output collapses below about 0.5 V, half the supply. The
-            block designer now needs the 40 µA to hold down to 0.45 V.
-
-            **Change `CascodeMirror` so that it keeps its flatness and
-            holds down to 0.45 V, using at most 25 µm² of transistor
-            area.** Widening all devices lowers the collapse voltage too,
-            but costs more area than allowed. `Res` (parameter `$r`, pins
-            `p` and `n`) is imported for you.
-        """)
-
         labels = [
             "Output: 40 µA (±3 %) at 0.8 V",
             "Flat: I(1.2 V) / I(0.6 V) ≤ 1.01",
@@ -658,7 +557,7 @@ def gen_cascode_headroom(g):
             example = cascode_metrics(examples.CascodeMirrorTb,
                 examples.CascodeMirror)
         except Exception:
-            report.markdown(exception_text())
+            report.markdown(error_text())
             return report
         rows = [
             ("Device area", 'area', lambda x: f"{x*1e12:.1f} µm²",
@@ -692,17 +591,6 @@ def gen_cascode_debug(g):
     @viewgen_noctx
     def lesson() -> Report:
         report = Report()
-        report.markdown("""
-            A colleague built `CascodeMirror` below and reports: *"With
-            `ratio=1` it is spot on. With `ratio=4` the output is a few
-            percent low, but at least it is perfectly flat."*
-
-            **Find the mistake and fix it.** The operating point
-            `CascodeMirrorTb(ratio=4).sim_op` shows all node voltages,
-            and the course page has guiding questions. Compare the two
-            branches: which voltages should be equal?
-        """)
-
         labels = [
             "ratio=n copies n x 10 µA (±2 %) at 0.8 V, for n = 1, 2, 4",
             "Flat: I(1.2 V) / I(0.6 V) ≤ 1.02 (ratio 4)",
@@ -802,23 +690,6 @@ def gen_amp_build(g):
     @viewgen_noctx
     def lesson() -> Report:
         report = Report()
-        report.markdown("""
-            **Question:** a sensor delivers a small voltage at `vin`, and
-            the next block needs it at least 20 times larger at `vout`.
-            The amplifier below does turn a change at `vin` into a larger,
-            inverted change at `vout`, but by far not 20 times.
-
-            **Change `Amp` at the EDIT HERE marker** so that its gain
-            reaches 20 V/V at an output of 0.6 V. The lesson finds the
-            input voltage that puts the output at 0.6 V by itself and
-            measures the gain there. The 10 µA reference flows out of
-            `ibias` through the PMOS diode `mp0`, so `ibias` sits one
-            V_GS below `vdd`.
-
-            `Pmos` works like `Nmos` with all voltages reversed: its source
-            sits at the high end, at `vdd`.
-        """)
-
         labels = [
             "Output crosses 0.6 V",
             "Gain ≥ 20 V/V at V(vout) = 0.6 V",
@@ -875,21 +746,6 @@ def gen_amp_transfer(g):
     @viewgen_noctx
     def lesson() -> Report:
         report = Report()
-        report.markdown("""
-            The amplifier below has a current-source load. Its gain
-            depends on where it is biased, so measure all of it: **add a
-            DC sweep `sim_tf` of `vin_src` from 0 V to 1.2 V to `AmpTb`,
-            and a report `report_tf` plotting the output voltage against
-            the input voltage.** Pick the shape you expect on the course
-            page before you look at the result.
-
-            The output voltage of a sweep is `sim.vout.voltage`. Use at
-            least 601 points: the interesting part is narrow.
-
-            Then try to beat the example design: the table below compares
-            your `Amp` with it.
-        """)
-
         labels = [
             "report_tf sweeps the input from 0 V to 1.2 V",
             "report_tf plots the output voltage",
@@ -910,7 +766,7 @@ def gen_amp_transfer(g):
         except Exception:
             blocked_passfails(report, labels, hints,
                 "`AmpTb().report_tf` does not produce a plot yet.\n\n"
-                + exception_text())
+                + error_text())
         else:
             xs = [p.x.to_numpy() for p in plots]
             report.passfail(labels[0],
@@ -934,7 +790,7 @@ def gen_amp_transfer(g):
             example['area'] = device_area(examples.Amp())
             table = amp_table(own, example)
         except Exception:
-            table = exception_text()
+            table = error_text()
         report.markdown("""
             **Your amplifier against the example design.** ✓ marks the
             better value. Gain and output range are measured at the input
@@ -949,17 +805,6 @@ def gen_amp_cascode(g):
     @viewgen_noctx
     def lesson() -> Report:
         report = Report()
-        report.markdown("""
-            The next block needs a gain of 120 V/V, and no sizing of the
-            amplifier below gets anywhere near it. **Raise the gain of
-            `Amp` to 120 V/V at an output of 0.6 V.** `AmpTb` supplies two
-            fixed gate voltages for cascode transistors: `vcn` at 0.8 V and
-            `vcp` at 0.4 V.
-
-            The table below shows the gain each time you change something.
-            Which change helps most, and why?
-        """)
-
         labels = [
             "Output crosses 0.6 V",
             "Gain ≥ 120 V/V at V(vout) = 0.6 V",

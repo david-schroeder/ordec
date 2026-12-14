@@ -1,4 +1,4 @@
-<span class="badge">Module 2 · prototype</span>
+<span class="badge">Module 2</span>
 <h1>A better copy: cascodes</h1>
 <p class="lede">A simple mirror copies a current, but the copy drifts when the output voltage moves. This module makes it hold still, and shows what that costs.</p>
 
@@ -38,8 +38,10 @@
 
 <!-- ============ BUILD IT ============ -->
 <h2 data-step="Build it" data-done="reveal4"><span class="kind">Build it</span>Lab 2.1: a flatter copy</h2>
-<ordec-lab lesson="cascode_build.ord">
-  <p>The lesson starts from the simple <code>Mirror(ratio)</code> with unit devices. Change it so that its output current holds still. The testbench uses <code>Mirror(ratio=4)</code>; the lesson sweeps its output from 0 V to 1.2 V and shows a small table of the current.</p>
+<ordec-note ref="lab"></ordec-note>
+<ordec-note ref="ord"></ordec-note>
+<ordec-lab lesson="cascode_build.ord" views="Mirror().schematic; MirrorTb().schematic; MirrorTb().sim_op">
+  <p>The lab starts from the simple <code>Mirror(ratio)</code> with unit devices. Change it so that its output current holds still. The testbench uses <code>Mirror(ratio=4)</code>; the checks sweep its output from 0 V to 1.2 V and show a small table of the current. Try longer devices first: they help, but not enough.</p>
   <ul class="specs">
     <li>the reference input stays at or below 1.1 V, leaving room for the reference source</li>
     <li>the output sinks 40 µA (±3 %) at 0.8 V</li>
@@ -83,7 +85,7 @@
 <!-- ============ LOOK CLOSER ============ -->
 <h2 data-step="Look closer" data-done="reveal5"><span class="kind">Look closer</span>Lab 2.2: a cascode for low voltages</h2>
 <p>The cascode mirror with stacked diodes collapses below about 0.47 V. The block designer now needs the 40 µA to hold down to 0.45 V, without spending more than 25 µm² of transistor area. Widening every device lowers the collapse voltage too, but the area limit rules that out. Go back to the demo above: what is the lowest <i>V</i><sub>C</sub> at which the copy still holds?</p>
-<div class="box ordnote"><b class="t">ORDeC note · comparing designs</b><p>The lesson report puts your mirror next to the one you start from, both measured by the same sweep. Both cells come from code, so the comparison runs again on every change you make: try a value, read the table, try another.</p></div>
+<p>A table below the checks puts your mirror next to the one you start from, both measured by the same sweep. It is computed again on every change you make: try a value, read the table, try another.</p>
 
 <h3>Predict first</h3>
 <p>Where should the cascode gate sit to give the output the most room?</p>
@@ -93,8 +95,8 @@
   <button data-p="c" data-verdict="You picked C. That is the lowest gate voltage at which both transistors stay saturated."><b>C</b> · one <i>V</i><sub>GS</sub> plus the few hundred millivolts the lower transistor needs to stay saturated</button>
   <button data-p="d" data-verdict="You picked D. Then the lower transistor gets no drain voltage at all and leaves saturation: the copy collapses everywhere."><b>D</b> · at one <i>V</i><sub>GS</sub>, the same as the lower gate</button>
 </ordec-predict>
-<ordec-lab lesson="cascode_headroom.ord">
-  <p>The lesson starts from a working <code>CascodeMirror(ratio)</code> with stacked diodes. <code>Res</code> is imported for you.</p>
+<ordec-lab lesson="cascode_headroom.ord" views="CascodeMirror().schematic; CascodeMirrorTb().schematic; CascodeMirrorTb().sim_op">
+  <p>The lab starts from a working <code>CascodeMirror(ratio)</code> with stacked diodes. <code>Res</code> is imported for you.</p>
   <ul class="specs">
     <li>the output sinks 40 µA (±3 %) at 0.8 V</li>
     <li>I(1.2 V) / I(0.6 V) ≤ 1.01</li>
@@ -146,7 +148,7 @@
       <dt>I(1.2 V) / I(0.6 V)</dt><dd>1.0078</dd>
       <dt>V(iin)</dt><dd>0.886 V</dd>
     </dl>
-    <p>Flat and accurate, but generous with headroom and area. The report of <ordec-lesson file="cascode_headroom.ord"></ordec-lesson> shows your version next to it, with ✓ marks wherever yours is better. The low-voltage cascode above takes four of the five ✓s; getting the fifth as well is up to you.</p>
+    <p>Flat and accurate, but generous with headroom and area. The table in <ordec-labref file="cascode_headroom.ord"></ordec-labref> shows your version next to it, with ✓ marks wherever yours is better. The low-voltage cascode above takes four of the five ✓s; getting the fifth as well is up to you.</p>
   </div>
 </div>
 <div class="box key"><b class="t">Key takeaways</b><ul>
@@ -158,9 +160,10 @@
 
 <!-- ============ DEEP DIVE ============ -->
 <h2 data-step="Deep dive: a few percent missing" data-optional data-done="reveal6"><span class="kind">Deep dive · optional</span>A few percent missing</h2>
-<p>A colleague built a cascode mirror and reports: <i>"With <code>ratio=1</code> it is spot on. With <code>ratio=4</code> the output is a few percent low, but at least it is perfectly flat."</i> <ordec-lesson file="cascode_debug.ord" cap></ordec-lesson> gives you that mirror. Find the mistake.</p>
-<div class="box ordnote"><b class="t">ORDeC note · operating points</b><p><ordec-open view="CascodeMirrorTb(ratio=4).sim_op" lesson="cascode_debug.ord"><code>CascodeMirrorTb(ratio=4).sim_op</code></ordec-open> shows the voltage of every node. Opening <ordec-open view="CascodeMirrorTb(ratio=1).sim_op" lesson="cascode_debug.ord"><code>CascodeMirrorTb(ratio=1).sim_op</code></ordec-open> next to it compares the working case with the broken one, node by node.</p></div>
-<ordec-lab lesson="cascode_debug.ord">
+<p>A colleague built a cascode mirror and reports: <i>"With <code>ratio=1</code> it is spot on. With <code>ratio=4</code> the output is a few percent low, but at least it is perfectly flat."</i> <ordec-labref file="cascode_debug.ord" cap></ordec-labref> gives you that mirror. Find the mistake.</p>
+<ordec-note ref="sim_op"></ordec-note>
+<p>The lab has the operating points for both ratios: compare the working case <code>CascodeMirrorTb(ratio=1).sim_op</code> with the broken one, <code>CascodeMirrorTb(ratio=4).sim_op</code>, node by node.</p>
+<ordec-lab lesson="cascode_debug.ord" views="CascodeMirror().schematic; CascodeMirrorTb().schematic; CascodeMirrorTb(ratio=4).sim_op; CascodeMirrorTb(ratio=1).sim_op">
   <ul class="specs">
     <li><code>ratio=n</code> copies n × 10 µA (±2 %) at 0.8 V, for n = 1, 2, 4</li>
     <li>the output stays flat: I(1.2 V) / I(0.6 V) ≤ 1.02 at ratio 4</li>
@@ -196,4 +199,4 @@
     <p class="ex">A flat but wrong copy means the cascode works but holds its node at the wrong voltage. Compare the middle nodes of both branches: an unscaled device shows up as a voltage difference there.</p></div>
 </ordec-quiz>
 
-<div class="next"><b>Next: module 3, turning a voltage into gain.</b> A current source that ignores its output voltage has a very high output resistance. Put it on top of an amplifying transistor, and that resistance becomes gain. <a href="#" data-module="3">Go to module 3</a>.</div>
+<div class="next"><b>Next: module 3, turning a voltage into gain.</b> A current source that ignores its output voltage has a very high output resistance. Put it on top of an amplifying transistor, and that resistance becomes gain. <a data-page="m3.html">Go to module 3</a>.</div>

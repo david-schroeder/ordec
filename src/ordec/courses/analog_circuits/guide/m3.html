@@ -1,11 +1,11 @@
-<span class="badge">Module 3 · prototype</span>
+<span class="badge">Module 3</span>
 <h1>Turning a voltage into gain</h1>
 <p class="lede">A transistor turns a voltage into a current. This module turns the current back into a voltage, a larger one, and finds out where the mirrors of modules 1 and 2 come in.</p>
 
 <!-- ============ THE QUESTION ============ -->
 <h2 data-step="The question"><span class="kind">The question</span>Make a small voltage big</h2>
 <p>A sensor delivers its signal as a voltage that changes by a few millivolts. The block that reads it needs changes at least 20 times larger. You have the transistor, which turns a change of its <i>V</i><sub>GS</sub> into a change of its current, and you have a 10 µA reference. The supply is 1.2 V, as always.</p>
-<p>The lesson starts you with the textbook first try: an NMOS transistor whose drain current flows through a 50 kΩ resistor. A change at its gate changes the current, and the resistor turns that into a change of the output voltage. It works, with a gain of 3.7. You need 20.</p>
+<p>The lab starts with the obvious first try: an NMOS transistor whose drain current flows through a 50 kΩ resistor. A change at its gate changes the current, and the resistor turns that into a change of the output voltage. It works, with a gain of 3.7. You need 20.</p>
 
 <!-- ============ THINK IT THROUGH ============ -->
 <h2 data-step="Think it through"><span class="kind">Think it through</span>What sets the gain?</h2>
@@ -42,15 +42,17 @@
 
 <!-- ============ BUILD IT ============ -->
 <h2 data-step="Build it" data-done="reveal7"><span class="kind">Build it</span>Lab 3.1: a gain of 20</h2>
-<ordec-lab lesson="amp_build.ord">
-  <p>The lesson gives you <code>Amp</code> with the 50 kΩ resistor load. The 10 µA reference already flows from <code>vdd</code> through the diode-connected PMOS <code>mp0</code> into <code>ibias</code>. The lesson searches the input voltage that puts the output at 0.6 V and measures there.</p>
+<ordec-note ref="lab"></ordec-note>
+<ordec-note ref="ord"></ordec-note>
+<ordec-lab lesson="amp_build.ord" views="Amp().schematic; AmpTb().schematic; AmpTb().sim_op">
+  <p>The lab gives you <code>Amp</code> with the 50 kΩ resistor load. The 10 µA reference already flows from <code>vdd</code> through the diode-connected PMOS <code>mp0</code> into <code>ibias</code>. The checks search the input voltage that puts the output at 0.6 V and measures there.</p>
   <ul class="specs">
     <li>the output crosses 0.6 V somewhere in the input range</li>
     <li>the gain is at least 20 V/V at an output of 0.6 V</li>
     <li>the supply current, reference included, stays at or below 25 µA</li>
   </ul>
 </ordec-lab>
-<div class="box ordnote"><b class="t">ORDeC note · PMOS</b><p><code>Pmos</code> takes the same parameters and pins as <code>Nmos</code>. Its source and bulk go to the high side, <code>vdd</code>, and it conducts when its gate is pulled <i>below</i> its source.</p></div>
+<ordec-note ref="pmos"></ordec-note>
 <div class="folds">
   <details class="fold"><summary><span class="k">Hint 1</span>A resistance that ignores the bias</summary><div class="b"><p>A current source carries a fixed current no matter what voltage sits across it: to a change, it looks like a very large resistance. Replace the resistor with one.</p></div></details>
   <details class="fold"><summary><span class="k">Hint 2</span>Where to get the current</summary><div class="b"><p><code>mp0</code> is a diode-connected PMOS carrying the 10 µA reference, just like <code>n0</code> in module 1, upside down. A second PMOS that shares its gate copies the current. This load is called an <b>active load</b> or <b>current-source load</b>.</p></div></details>
@@ -70,7 +72,7 @@
 <h3 style="margin-top:0">The load is a mirror</h3>
 <p>The current-source load is the module 1 mirror, built from PMOS and turned upside down. It delivers 10 µA to the output, and its resistance to changes is the output resistance <i>r</i><sub>o</sub> of <code>mp1</code>, hundreds of kilohms, without dropping hundreds of kilohms' worth of voltage.</p>
 <h3>Two current sources fighting</h3>
-<p>Both transistors want to set the current: <code>mp1</code> delivers 10 µA, <code>mn</code> sinks whatever its <i>V</i><sub>GS</sub> says. The output voltage settles wherever their small slopes agree. That is why a millivolt at the input moves the output by tens of millivolts, and why the lesson had to search the right input voltage instead of setting one.</p>
+<p>Both transistors want to set the current: <code>mp1</code> delivers 10 µA, <code>mn</code> sinks whatever its <i>V</i><sub>GS</sub> says. The output voltage settles wherever their small slopes agree. That is why a millivolt at the input moves the output by tens of millivolts, and why the checks had to search the right input voltage instead of setting one.</p>
 </div>
 </div>
 <div class="eq">A<sub>v</sub> = −g<sub>m</sub> · (r<sub>o,n</sub> ∥ r<sub>o,p</sub>)<small>the output resistance is both transistors' r<sub>o</sub> in parallel</small></div>
@@ -88,7 +90,8 @@
 
 <!-- ============ LOOK CLOSER ============ -->
 <h2 data-step="Look closer" data-done="reveal8"><span class="kind">Look closer</span>Lab 3.2: the transfer curve</h2>
-<p>The gain only exists near the bias point. <ordec-lesson file="amp_transfer.ord" cap></ordec-lesson> asks you to measure all of it: sweep the input from 0 V to 1.2 V and plot the output, the amplifier's <b>transfer curve</b>. Then the report compares your <code>Amp</code> with an example design.</p>
+<p>The gain only exists near the bias point. <ordec-labref file="amp_transfer.ord" cap></ordec-labref> asks you to measure all of it: sweep the input from 0 V to 1.2 V and plot the output, the amplifier's <b>transfer curve</b>. Then a table compares your <code>Amp</code> with an example design.</p>
+<ordec-note ref="reports"></ordec-note>
 <h3>Predict first</h3>
 <p>What does the output voltage of the current-source amplifier do as the input sweeps from 0 V to 1.2 V?</p>
 <ordec-predict key="pred3" answer="b" aria-label="Predicted transfer curves">
@@ -97,12 +100,13 @@
   <button data-p="c" data-verdict="You picked C. The common-source amplifier inverts: more input voltage means more current through mn, which pulls the output down."><svg viewBox="0 0 120 70"><path class="ax" d="M10 5V62H115"/><path class="cv" d="M10 59H48C54 59 56 56 58 48L62 18C64 11 68 9 76 9H112"/></svg>C · flat at the bottom, a steep rise, flat at the top</button>
   <button data-p="d" data-verdict="You picked D. Close for the cascode, but the drop always has a finite slope: that slope is the gain."><svg viewBox="0 0 120 70"><path class="ax" d="M10 5V62H115"/><path class="cv" d="M10 9H60V59H112"/></svg>D · a step: 1.2 V, then exactly 0 V</button>
 </ordec-predict>
-<ordec-lab lesson="amp_transfer.ord">
+<ordec-lab lesson="amp_transfer.ord" views="Amp().schematic; AmpTb().schematic; AmpTb().sim_op; AmpTb().report_tf?">
+  <p>Add two views to <code>AmpTb</code>: a DC sweep <code>sim_tf</code> of <code>vin_src</code> from 0 V to 1.2 V, and a report <code>report_tf</code> that plots the output voltage, <code>sim.vout.voltage</code>, against the input voltage. Use at least 601 points: the interesting part is narrow.</p>
   <ul class="specs">
     <li><code>report_tf</code> sweeps the input from 0 V to 1.2 V</li>
     <li><code>report_tf</code> plots the output voltage</li>
   </ul>
-  <p>The report also compares your <code>Amp</code> with an example design (see the challenge below): gain, output range, supply current and area.</p>
+  <p>A table also compares your <code>Amp</code> with an example design (see the challenge below): gain, output range, supply current and area.</p>
 </ordec-lab>
 <ordec-reveal key="reveal8" pred="pred3" lesson="amp_transfer.ord" open-label="Show the real curves" pred-hint="Pick a shape above first.">
 <p slot="gate"><b>Compare with the real curves</b> once you have picked a shape and seen your own plot.</p>
@@ -131,7 +135,7 @@
       <dt>Supply current</dt><dd>19.9 µA (reference included)</dd>
       <dt>Device area</dt><dd>5.0 µm²</dd>
     </dl>
-    <p>Small and in spec, but the sizes are the first ones that came to mind. The report of <ordec-lesson file="amp_transfer.ord"></ordec-lesson> puts your <code>Amp</code> next to it with ✓ marks. Gain comes from <i>g</i><sub>m</sub> and from <i>r</i><sub>o</sub>: which device sizes raise which, and what does each cost?</p>
+    <p>Small and in spec, but the sizes are the first ones that came to mind. The table in <ordec-labref file="amp_transfer.ord"></ordec-labref> puts your <code>Amp</code> next to it with ✓ marks. Gain comes from <i>g</i><sub>m</sub> and from <i>r</i><sub>o</sub>: which device sizes raise which, and what does each cost?</p>
   </div>
 </div>
 <div class="box key"><b class="t">Key takeaways</b><ul>
@@ -143,8 +147,8 @@
 
 <!-- ============ DEEP DIVE ============ -->
 <h2 data-step="Deep dive: a gain of 120" data-optional data-done="reveal9"><span class="kind">Deep dive · optional</span>A gain of 120</h2>
-<p>The next block needs a gain of 120 V/V. Longer or wider devices get the current-source amplifier into the 30s at best. Module 2 had a circuit that multiplies an output resistance. <ordec-lesson file="amp_cascode.ord" cap></ordec-lesson> gives you two fixed gate voltages for cascode transistors, <code>vcn</code> = 0.8 V and <code>vcp</code> = 0.4 V, from a bias circuit you'll build in module 10.</p>
-<ordec-lab lesson="amp_cascode.ord">
+<p>The next block needs a gain of 120 V/V. Longer or wider devices get the current-source amplifier into the 30s at best. Module 2 had a circuit that multiplies an output resistance. <ordec-labref file="amp_cascode.ord" cap></ordec-labref> gives you two fixed gate voltages for cascode transistors, <code>vcn</code> = 0.8 V and <code>vcp</code> = 0.4 V, from a bias circuit you'll build in module 10.</p>
+<ordec-lab lesson="amp_cascode.ord" views="Amp().schematic; AmpTb().schematic; AmpTb().sim_op">
   <ul class="specs">
     <li>the output crosses 0.6 V somewhere in the input range</li>
     <li>the gain is at least 120 V/V at an output of 0.6 V</li>
@@ -171,7 +175,7 @@
   <tr><td>NMOS side only</td><td class="n">81 V/V</td><td class="n">0.43 ... 0.80 V</td></tr>
   <tr><td>both sides</td><td class="n good">154 V/V</td><td class="n">0.45 ... 0.74 V</td></tr>
 </table></div>
-<p class="cap">SG13G2 simulation with the lesson's bias voltages. Output range: where the gain stays at least half its value at 0.6 V.</p>
+<p class="cap">SG13G2 simulation with the lab's bias voltages. Output range: where the gain stays at least half its value at 0.6 V.</p>
 </div>
 </div>
 <p>In SG13G2, the NMOS side has the lower resistance at this current, so cascoding it helps three times more than cascoding the PMOS side. The price is the one from module 2: four transistors stacked between the rails, and an output range that shrinks to about 0.3 V. Getting gain <i>and</i> range at once takes a second stage, which is module 9.</p>

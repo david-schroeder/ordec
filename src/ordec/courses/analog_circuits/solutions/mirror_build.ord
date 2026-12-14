@@ -1,0 +1,41 @@
+from ordec.core import *
+from ordec.lib import Vdc, Idc, Gnd
+from ordec.lib.ihp130 import Nmos
+
+cell Mirror:
+    viewgen symbol(self) -> Symbol:
+        input iin
+        output iout1
+        output iout4
+        inout vss
+
+    viewgen schematic(self) -> Schematic:
+        port iin: .pos=(0,8)
+        port iout1: .pos=(16,10)
+        port iout4: .pos=(26,10)
+        port vss: .orient=East; .pos=(0,-2)
+
+        # n0 is diode-connected (gate on drain): it settles
+        # at the V_GS that carries the current into iin.
+        # n1 and n4 share this V_GS. n4 is four unit devices
+        # in parallel, not one device four times as wide.
+        Nmos n0: .pos=(6,3); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- iin; .g -- iin; .s -- vss; .b -- vss
+        Nmos n1: .pos=(12,3); .$w=1u; .$l=1u; .d -- iout1; .g -- iin; .s -- vss; .b -- vss
+        Nmos n4: .pos=(20,3); .$w=1u; .$l=1u; .$m=4; .d -- iout4; .g -- iin; .s -- vss; .b -- vss
+
+cell MirrorTb:
+    vout = Parameter(R, default=600m)
+
+    viewgen schematic(self) -> Schematic:
+        net vss, vdd, iin, iout1, iout4
+
+        Gnd gnd: .p -- vss; .pos=(0,0)
+        Vdc vdd_src: .$dc=1.2; .n -- vss; .p -- vdd; .pos=(0,6)
+        Idc iref: .$dc=10u; .p -- vdd; .n -- iin; .pos=(6,6)
+        Vdc vout1_src: .$dc=self.vout; .p -- iout1; .n -- vss; .pos=(20,6)
+        Vdc vout4_src: .$dc=self.vout; .p -- iout4; .n -- vss; .pos=(26,6)
+
+        Mirror dut: .iin -- iin; .iout1 -- iout1; .iout4 -- iout4; .vss -- vss; .pos=(12,6)
+
+    viewgen sim_op(self) -> Simulation:
+        .simulate().op()

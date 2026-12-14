@@ -1,0 +1,51 @@
+from ordec.core import *
+from ordec.lib import Vdc, Idc, Gnd, Res
+from ordec.lib.ihp130 import Nmos
+
+cell Mirror:
+    viewgen symbol(self) -> Symbol:
+        input iin
+        output iout1
+        output iout4
+        inout vss
+
+    viewgen schematic(self) -> Schematic:
+        port iin: .pos=(0,8)
+        port iout1: .pos=(16,10)
+        port iout4: .pos=(26,10)
+        port vss: .orient=East; .pos=(0,-5)
+
+        net s4
+
+        # Every unit transistor gets 4 x 500 ohms = 2k in its
+        # source: rwire already serves the four units of n4,
+        # r0 and r1 serve one each. All sources sit 20 mV up,
+        # and every V_GS is the same again.
+        net s0, s1
+        Nmos n0: .pos=(6,3); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- iin; .g -- iin; .s -- s0; .b -- vss
+        Nmos n1: .pos=(12,3); .$w=1u; .$l=1u; .d -- iout1; .g -- iin; .s -- s1; .b -- vss
+        Res r0: .$r=2k; .p -- s0; .n -- vss; .pos=(6,-3)
+        Res r1: .$r=2k; .p -- s1; .n -- vss; .pos=(12,-3)
+        Nmos n4: .pos=(20,3); .$w=1u; .$l=1u; .$m=4; .d -- iout4; .g -- iin; .s -- s4; .b -- vss
+
+        # The 4x block sits far away on the chip. Its ground wire has a
+        # resistance of 500 ohms. This is part of the layout: do not remove
+        # or change it.
+        Res rwire: .$r=500; .p -- s4; .n -- vss; .pos=(20,-3)
+
+cell MirrorTb:
+    iref = Parameter(R, default=10u)
+
+    viewgen schematic(self) -> Schematic:
+        net vss, vdd, iin, iout1, iout4
+
+        Gnd gnd: .p -- vss; .pos=(0,0)
+        Vdc vdd_src: .$dc=1.2; .n -- vss; .p -- vdd; .pos=(0,6)
+        Idc iref_src: .$dc=self.iref; .p -- vdd; .n -- iin; .pos=(6,6)
+        Vdc vout1_src: .$dc=0.6; .p -- iout1; .n -- vss; .pos=(20,6)
+        Vdc vout4_src: .$dc=0.6; .p -- iout4; .n -- vss; .pos=(26,6)
+
+        Mirror dut: .iin -- iin; .iout1 -- iout1; .iout4 -- iout4; .vss -- vss; .pos=(12,6)
+
+    viewgen sim_op(self) -> Simulation:
+        .simulate().op()

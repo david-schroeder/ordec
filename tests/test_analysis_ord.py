@@ -1794,7 +1794,12 @@ def test_ord_file_clean(path):
     root = Path(ordec.__file__).parent
     session = AnalysisSession(workspace_root=str(root))
     uri = session.open_path(str(root / path))
-    assert session.diagnostics(uri) == []
+    messages = [d.message for d in session.diagnostics(uri)]
+    # The task of this lesson is to add what its testbench already uses.
+    unfinished = {"courses/analog_circuits/mirror_ratio.ord": ["ratio", "iout"]}
+    missing = unfinished.get(path.as_posix(), [])
+    assert len(messages) == len(missing), messages
+    assert all(f"`{name}`" in m for name, m in zip(missing, messages))
 
 
 def test_multi_target_node_statements():

@@ -47,6 +47,7 @@ export default defineConfig({
                 main: resolve(__dirname, 'index.html'),
                 app: resolve(__dirname, 'app.html'),
                 courses: resolve(__dirname, 'courses.html'),
+                guide: resolve(__dirname, 'guide.html'),
             },
         },
     },
