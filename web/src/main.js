@@ -423,7 +423,16 @@ async function startCourseMode() {
         setSourceType: (srctype) => { sourceTypeSelect.value = srctype; },
         // debug=true in the URL fragment unlocks all lessons at once.
         debug,
+        lesson: urlParams.get('lesson'),
     });
+    // lesson= has done its job; dropped, a reload keeps the lesson switched
+    // to since. (Read from the current hash: initSession may have removed
+    // auth= from it.)
+    const hashParams = new URLSearchParams(window.location.hash.substring(1));
+    if (hashParams.has('lesson')) {
+        hashParams.delete('lesson');
+        history.replaceState(null, '', '#' + hashParams.toString());
+    }
 
     // Courses with guide pages show them left of the workspace.
     if (controller.course.guide) {

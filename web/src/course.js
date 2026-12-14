@@ -12,6 +12,7 @@ import { session } from './auth.js';
 import { startCourseTour } from './tour.js';
 import { Scoreboard } from './scoreboard.js';
 import { schematicCss } from './schematic-css.js';
+import { STORAGE_VERSION, storageKey, lessonStem } from './course-state.js';
 
 let courseController = null;
 
@@ -50,12 +51,7 @@ export function suppressCloseControls(container) {
     apply(container.tab);
 }
 
-const STORAGE_VERSION = 1;
 const PROGRESS_FORMAT = 'ordec-course-progress';
-
-function lessonStem(file) {
-    return file.replace(/\.[^.]+$/, '');
-}
 
 // Standalone SVG document of a report svg element, for the scoreboard. The
 // schematic CSS is embedded, as the scoreboard shows the SVG as an <img>,
@@ -117,12 +113,21 @@ export class CourseController {
         this.spotlight = null;
 
         this.state = this.loadState();
+        // A lesson named in the URL (lesson=<file>, from the course map,
+        // courses.html) opens directly and stays unlocked: the map recommends
+        // an order across courses, it does not enforce the order inside one.
+        const i = course.lessons.findIndex(l => l.file === deps.lesson);
+        if (i >= 0) {
+            this.state.currentLesson = i;
+            this.lessonState(i).opened = true;
+            this.saveState();
+        }
     }
 
     // -- Persistence (localStorage) ---------------------------------
 
     get storageKey() {
-        return 'ordecCourse:' + this.course.name;
+        return storageKey(this.course.name);
     }
 
     loadState() {
@@ -192,7 +197,8 @@ export class CourseController {
         if (this.deps && this.deps.debug) {
             return true;
         }
-        return (i === 0) || this.lessonPassed(i - 1);
+        return (i === 0) || this.lessonPassed(i - 1)
+            || Boolean(this.lessonState(i).opened);
     }
 
     // -- Lesson switching ---------------------------------------------

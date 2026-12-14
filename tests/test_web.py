@@ -144,17 +144,20 @@ testcases_local = {
 def test_index(web):
     web.driver.get(web.url + '')
     app_html_link_queries = set()
+    paths = set()
     for a in web.driver.find_elements(By.TAG_NAME, 'a'):
         href = urlparse(a.get_attribute('href'))
+        paths.add(href.path)
         if href.path == '/app.html':
             app_html_link_queries.add(href.fragment)
 
-    # Check that we link to each expected example and course.
+    # Check that we link to each expected example, the competition course
+    # and the course map (which links the other courses, see
+    # test_course_map).
     expected = {f'example={testcase}' for testcase in testcases_integrated.keys()}
-    # competition_stub is a test-only course, not linked anywhere.
-    expected.update({f'course={name}' for name in courses_testdata.keys()
-        if name != 'competition_stub'})
+    expected.add('course=amp_competition')
     assert app_html_link_queries == expected
+    assert '/courses.html' in paths
 
 # Visual browser-based testing was painful (fonts, different browser versions,
 # comparison algorithms, large PNGs in repo). For those reasons, it is no
@@ -493,6 +496,37 @@ def test_course(web):
         };
     """)
     assert info == {'editorDom': False, 'callout': False}
+
+@pytest.mark.web
+@pytest.mark.ihp130
+def test_course_map(web):
+    """Course map: a lesson link opens its lesson directly, also out of the
+    course's order, and the module shows it as passed afterwards."""
+    web.resize_viewport(1400, 900)
+    web.driver.get(web.url)
+    web.driver.execute_script("""
+        window.localStorage.removeItem('ordecCourse:cmos_circuits');
+        window.localStorage.setItem('ordecCourseMap:sel', 'D1');
+    """)
+    web.navigate('courses.html')
+    web.wait_until("return document.querySelectorAll('#graph .node').length > 0;")
+    # D1 (the CMOS inverter) is lesson 6 of cmos_circuits.
+    web.driver.execute_script("document.querySelector('.units a').click();")
+    web.wait_for_ready()
+    assert web.driver.execute_script("""
+        const cc = window.courseController;
+        return [cc.currentLesson, cc.lessonUnlocked(5), cc.lessonUnlocked(6),
+            window.location.hash];
+    """) == [5, True, False, '#course=cmos_circuits']
+
+    web.driver.execute_script("""
+        window.courseController.markLessonPassed();
+    """)
+    web.navigate('courses.html')
+    web.wait_until("return document.querySelectorAll('#graph .node').length > 0;")
+    assert web.driver.execute_script(
+        "return document.querySelector('#graph .node[data-id=D1]')"
+        ".classList.contains('st-done');") is True
 
 @pytest.mark.web
 @pytest.mark.ihp130

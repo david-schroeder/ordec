@@ -34,6 +34,8 @@ Frontend module map
     ``CourseController``: course mode (``app.html#course=<name>``), with the lesson navigator, the Course panel and the progress in localStorage.
 ``guide.js``
     ``Guide``: the guide of a course, a notebook page holding the workspace (see below).
+``courses.js``, ``course-state.js``
+    Entry point of ``courses.html``, the course map (see below); the stored course progress, shared with ``course.js``.
 ``theme.js``, ``ace-ord-mode.js``
     Helpers: colors, ORD syntax highlighting.
 
@@ -131,6 +133,13 @@ A course can come with a guide: module pages shown as one scrolling notebook pag
 The pages live in the course's ``guide/`` directory, next to an optional ``guide.css`` and ``demos.js``. ``/api/course`` delivers them inline with the lessons (``course_guide`` in ``src/ordec/server.py``). A page is an HTML fragment; custom elements reach into the course: ``<ordec-lab>`` shows a lesson's state and starts it, ``<ordec-reveal>``, ``<ordec-predict>`` and ``<ordec-quiz>`` hold the page's own progress (kept in the course state, exported with it), ``<ordec-demo fn>`` runs an export of ``demos.js``, and ``<ordec-view>`` shows a view inline. The header comment of ``guide.js`` lists all elements and attributes.
 
 The page lives outside Golden Layout because ``CourseController.activateLesson`` reloads the whole layout on every lesson switch; Golden Layout only follows the size of the lab it is moved into. Static views run on a connection and event bus of their own (so that, e.g., "Open schematic" does not reach the workspace), whose source imports the reference module (e.g. ``reveals.ord``), and are requested only once they come into sight: they do not depend on the lesson source, and the server's module purge on every lesson rebuild does not discard them. Their result is shown by the same view classes as in result panels.
+
+Course map
+----------
+
+``courses.html`` shows the modules of all courses as one dependency graph, linked from the landing page in place of a course list. ``src/ordec/courses/map.json`` defines the tracks and modules: each module has a grid position (``at``), the modules it builds on (``requires``), its lessons and optional ``extra`` lessons, given as ``<course>/<file>``, from any course. A module without lessons is planned. ``/api/coursemap`` (``process_request_coursemap`` in ``src/ordec/server.py``) resolves the lessons to their titles and indices; ``tests/test_course.py`` checks that every lesson of every course has its place in the map.
+
+The map reads progress from the courses' own state in localStorage (``web/src/course-state.js``): a module is complete when all its lessons have passed. It recommends rather than locks: a lesson link (``app.html#course=<name>&lesson=<file>``) opens the lesson directly and keeps it unlocked (``opened`` in the lesson state), even where the course's own order would still lock it.
 
 The view event bus
 ------------------

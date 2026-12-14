@@ -1012,6 +1012,23 @@ def test_course_guide():
     assert course_data()['guide'] is None
 
 
+def test_course_map():
+    # Every lesson of every course (but the competitions) has its place in
+    # exactly one module of the course map; prerequisites exist and sit
+    # above (or, side by side, in the same row as) the modules needing them.
+    cmap = json.loads(StaticHandler().process_request_coursemap().body)
+    modules = {m['id']: m for m in cmap['modules']}
+    placed = [(l['course'], l['file']) for m in cmap['modules']
+        for l in m['lessons'] + m['extra']]
+    expected = [(name, l['file']) for name in courses_testdata
+        if not course_data(name)['competition']
+        for l in course_data(name)['lessons']]
+    assert sorted(placed) == sorted(expected)
+    for m in cmap['modules']:
+        for r in m['requires']:
+            assert modules[r]['at'][1] <= m['at'][1], (r, m['id'])
+
+
 def test_course_unknown():
     with pytest.raises(Exception, match='not found'):
         StaticHandler().process_request_course('nonexistent')

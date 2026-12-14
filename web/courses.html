@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/ordec_icon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Course map · ORDeC</title>
+  </head>
+  <body>
+    <!-- Apply the saved theme before the page renders (as in index.html). -->
+    <script>
+      if (window.localStorage.getItem('ordecTheme') === 'dark') {
+        document.body.classList.add('theme-dark');
+      }
+    </script>
+    <div class="cm">
+      <header class="cm-top">
+        <a class="cm-brand" href="./"><img src="/ordec_logo.svg" alt="ORDeC" /></a>
+        <span class="cm-title">Course map</span>
+        <span class="cm-sp"></span>
+        <span class="cm-meter" id="meter"></span>
+        <button class="cm-btn pri" id="continue" type="button">Continue</button>
+        <button class="cm-btn" id="theme-toggle" type="button" aria-label="Toggle dark/light mode"></button>
+      </header>
+      <nav class="cm-list" id="list" aria-label="Modules"></nav>
+      <section class="cm-stage" aria-label="Learning map">
+        <p class="cm-eyebrow" id="eyebrow"></p>
+        <h1>From your first schematic to a voltage regulator</h1>
+        <p class="cm-lede">Each box is a module of one to four lessons. Arrows point from a module to the modules that build on it. Nothing is locked: the map marks the modules whose prerequisites you have completed as ready, and Continue picks the next one. Click a module to see its lessons.</p>
+        <div class="cm-legend" id="legend"></div>
+        <div class="cm-graph-wrap"><svg id="graph" role="img" aria-label="Dependency graph of the course modules"></svg></div>
+      </section>
+      <aside class="cm-detail" id="detail" aria-label="Module detail"></aside>
+    </div>
+    <script type="module" src="/src/courses.js"></script>
+  </body>
+</html>

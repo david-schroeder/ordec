@@ -1116,6 +1116,9 @@ class StaticHandler:
                 query = parse_qs(url.query)
                 return self.process_request_course(query['name'][0])
 
+            if req_path == Path('api/coursemap'):
+                return self.process_request_coursemap()
+
             if req_path == Path('api/version'):
                 return self.process_request_version()
 
@@ -1294,6 +1297,34 @@ class StaticHandler:
         })
         return build_response(data=data.encode('utf8'), mime_type='application/json')
 
+    def process_request_coursemap(self):
+        """The course map (courses/map.json) for courses.html. Every lesson
+        reference ("<course>/<file>") is resolved to its course, index and
+        title, so that a stale reference fails here rather than in the page."""
+        from . import courses
+        root = importlib.resources.files(courses)
+        cmap = json.loads((root / 'map.json').read_text())
+        lessons = {} # course name -> lesson list of its manifest
+        titles = {}
+        def resolve(ref):
+            course, file = ref.split('/')
+            if course not in lessons:
+                manifest = json.loads((root / course / 'course.json').read_text())
+                lessons[course] = manifest['lessons']
+                titles[course] = manifest['title']
+            files = [l['file'] for l in lessons[course]]
+            if file not in files:
+                raise Exception(f"Course map: lesson {ref!r} not found.")
+            i = files.index(file)
+            return {'course': course, 'file': file, 'index': i,
+                'title': lessons[course][i]['title']}
+        for m in cmap['modules']:
+            m['lessons'] = [resolve(ref) for ref in m['lessons']]
+            m['extra'] = [resolve(ref) for ref in m.get('extra', [])]
+        cmap['courses'] = titles
+        data = json.dumps(cmap)
+        return build_response(data=data.encode('utf8'), mime_type='application/json')
+
     def process_request_version(self):
         data = json.dumps({'version': version, 'docs_url': doc_url()})
         return build_response(data=data.encode('utf8'), mime_type='application/json')
@@ -1326,7 +1357,7 @@ class StaticHandler:
 
     # Pages that links from other sites may lead to, e.g. the launch page
     # of secure_url_open (a file: URL, which counts as cross-site).
-    vite_entry_paths = (Path('index.html'), Path('app.html'), Path(''))
+    vite_entry_paths = (Path('index.html'), Path('app.html'), Path('courses.html'), Path(''))
 
     def process_request_vite(self, request, req_path):
         # Requests from other sites, including other localhost ports
