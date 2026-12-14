@@ -533,7 +533,7 @@ def test_course_map(web):
 def test_course_guide(web):
     """Module page of a course: labs run and are solved in the page, the
     textbook mode shows their solutions without touching the reader's own
-    code, and the course map tells solved and read modules apart."""
+    code, and steps and course map tell solved and read apart."""
     js = web.driver.execute_script
 
     def lab_reaches(file, status):
@@ -542,10 +542,16 @@ def test_course_guide(web):
     def progress():
         return js("return JSON.parse(localStorage['ordecCourse:analog_circuits']);")
 
+    def steps():
+        return js("return Object.fromEntries([...document.querySelectorAll('#steps a')]"
+            ".map(a => [a.textContent, a.title]));")
+
     web.resize_viewport(1400, 900)
     web.driver.get(web.url)
     js("""
-        localStorage.removeItem('ordecCourse:analog_circuits');
+        // Including what other tests solved, as the map counts all labs.
+        Object.keys(localStorage).filter(k => k.startsWith('ordecCourse:'))
+            .forEach(k => localStorage.removeItem(k));
         localStorage.removeItem('ordecGuideMode');
     """)
     web.navigate('guide.html#course=analog_circuits&lesson=mirror_ratio.ord')
@@ -574,14 +580,31 @@ def test_course_guide(web):
             && v.querySelector('.guide-view-content').childElementCount > 0;
     """)
 
+    # A solved lab and an opened reveal mark their own step only.
+    assert steps()['Build it'] == 'solution read, lab not solved'
+    assert steps()['Look closer'] == 'lab solved'
+    assert steps()['Deep dive: a long ground wire'] == 'not read yet'
+
     # Textbook mode: worked examples start when they come into sight; being
     # read or run there does not count as solved.
     js("document.querySelector('#mode [data-value=textbook]').click();")
     js("""document.querySelector("ordec-lab[lesson='mirror_build.ord']").scrollIntoView();""")
     lab_reaches('mirror_build.ord', 'pass')
-    js("document.querySelector('.next').scrollIntoView();")
-    web.wait_until("return JSON.parse(localStorage['ordecCourse:analog_circuits'])"
-        ".guide.read['m1.html'];")
+    assert steps()['The current mirror'] == 'solution read, lab not solved'
+    assert steps()['How good is the copy?'] == 'lab solved'
+    # The page is read once the end of every section has been in sight; the
+    # deep dive is optional.
+    for key in ('question', 'idea', 'sizing', 'quiz'):
+        assert 'm1.html' not in progress()['guide']['read']
+        js("""
+            const heading = document.querySelector(`h2[data-key=${arguments[0]}]`);
+            const ends = [...document.querySelectorAll('.section-end')];
+            ends.find(e => heading.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING)
+                .scrollIntoView({ block: 'center' });
+        """, key)
+        web.wait_until("return JSON.parse(localStorage['ordecCourse:analog_circuits'])"
+            f".guide.sections['m1.html'].{key};")
+    assert progress()['guide']['read'] == {'m1.html': True}
     state = progress()['lessons']
     assert state['mirror_ratio'] == {'src': sol, 'passed': True}
     assert not state.get('mirror_build', {}).get('passed')
@@ -591,6 +614,10 @@ def test_course_guide(web):
     assert js("return [...document.querySelectorAll("
         "'#graph .node[data-id=A1] [class^=mark-]')].map(e => e.getAttribute('class'));"
         ) == ['mark-read']
+    assert js("return document.querySelector('#meter').textContent;"
+        ) == '1 lab complete · 1 of 4 modules read'
+    # Continue leaves the read module behind.
+    assert js("return document.querySelector('#continue').title;") == 'A0 Meet the transistor'
 
 
 @pytest.mark.web

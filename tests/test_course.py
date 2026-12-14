@@ -877,6 +877,15 @@ def test_course_guide():
         if 'data-mode="textbook"' in html:
             assert all(solutions[l] for l in page_labs)
         assert set(re.findall(r'data-page="([^"]+)"', html)) <= pages
+        # Both modes have each section once, and the same sections with labs.
+        sections = {mode: [re.findall(r'data-(key|lesson)="([^"]+)"', h)
+            for h in re.findall(r'<h2 [^>]*data-step[^>]*>', html)
+            if f'data-mode="{other}"' not in h]
+            for mode, other in (('interactive', 'textbook'), ('textbook', 'interactive'))}
+        for s in sections.values():
+            assert len({dict(attrs)['key'] for attrs in s}) == len(s)
+        assert ([s for s in sections['interactive'] if len(s) == 2]
+            == [s for s in sections['textbook'] if len(s) == 2])
         assert set(re.findall(r'<ordec-note ref="(\w+)"', html)) <= notes
         # Figures, curves and results are views, not drawings or typed-in.
         assert not re.search(r'<(svg|canvas|img|table)\b', html)

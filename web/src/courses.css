@@ -47,8 +47,7 @@ body.theme-dark {
 .cm-brand img { height: 26px; display: block; }
 .cm-title { font: 600 18px var(--serif); }
 .cm-sp { flex: 1; }
-.cm-meter { display: flex; align-items: center; gap: 8px; color: var(--ink2); font-size: 13px; }
-.cm-meter .pb { width: 120px; }
+.cm-meter { color: var(--ink2); font-size: 13px; }
 .cm-btn {
     border: 1px solid var(--line);
     background: var(--panel);

@@ -3,7 +3,7 @@
 <p class="lede">Every analog block runs on a bias current. Making one accurate current is hard; this module is about making many copies of it cheaply.</p>
 
 <!-- ============ THE QUESTION ============ -->
-<h2 data-step="The question"><span class="kind">The question</span>One good current, many blocks</h2>
+<h2 data-key="question" data-step="The question"><span class="kind">The question</span>One good current, many blocks</h2>
 <p>Somewhere on your chip sits a reference circuit that produces one accurate current, 10 µA. You will build that reference in module 10; for now, it is an ideal source. Two blocks need that current: one needs exactly the same 10 µA, the other needs four times as much, 40 µA.</p>
 <p>You can't just connect the blocks to the reference: a current can only flow through one path. You need a circuit that <b>copies</b> the current, once at 1× and once at 4×, while the reference itself keeps flowing undisturbed.</p>
 <figure>
@@ -13,8 +13,8 @@
 </figure>
 
 <!-- ============ THINK IT THROUGH ============ -->
-<h2 data-step="Think it through" data-mode="interactive"><span class="kind">Think it through</span>What does a transistor need to carry 10 µA?</h2>
-<h2 data-step="A fixed gate voltage" data-mode="textbook"><span class="kind">The obvious attempt</span>A fixed gate voltage does not work</h2>
+<h2 data-key="idea" data-step="Think it through" data-mode="interactive"><span class="kind">Think it through</span>What does a transistor need to carry 10 µA?</h2>
+<h2 data-key="idea" data-step="A fixed gate voltage" data-mode="textbook"><span class="kind">The obvious attempt</span>A fixed gate voltage does not work</h2>
 <p>A transistor in saturation behaves like a current source controlled by its gate-source voltage: set <i>V</i><sub>GS</sub> right, and it sinks a well-defined drain current. So copying a current comes down to finding the right <i>V</i><sub>GS</sub>. <span data-mode="interactive">Why not just look that voltage up once and apply it to the gate?</span><span data-mode="textbook">The obvious attempt is to look that voltage up once and apply it to the gate.</span></p>
 
 <figure>
@@ -37,7 +37,7 @@
 <p data-mode="textbook">The curves also hold the solution. The drain voltage tells whether the gate voltage is right: with too little current the drain rises, with too much it falls. And a higher gate voltage gives more current. So the drain always moves in exactly the direction in which the gate should move, and the circuit can correct itself if the two are connected.</p>
 
 <!-- ============ BUILD IT ============ -->
-<h2 data-step="Build it" data-done="reveal1" data-mode="interactive"><span class="kind">Build it</span>Lab 1.1: copying a current</h2>
+<h2 data-key="build" data-lesson="mirror_build.ord" data-step="Build it" data-mode="interactive"><span class="kind">Build it</span>Lab 1.1: copying a current</h2>
 <ordec-note ref="lab" data-mode="interactive"></ordec-note>
 <ordec-note ref="cells" data-mode="interactive"></ordec-note>
 <ordec-note ref="ord" data-mode="interactive"></ordec-note>
@@ -68,7 +68,7 @@
 <ordec-reveal key="reveal1" lesson="mirror_build.ord">
 <p slot="gate"><b>The reveal comes next.</b> It shows the standard answer. Try the lab first: the circuit is small, and finding it yourself is the point of this module.</p>
 <h2 data-mode="interactive">The current mirror</h2>
-<h2 data-step="The current mirror" data-mode="textbook"><span class="kind">The circuit</span>The current mirror</h2>
+<h2 data-key="build" data-lesson="mirror_build.ord" data-step="The current mirror" data-mode="textbook"><span class="kind">The circuit</span>The current mirror</h2>
 <div class="figrow">
 <figure>
 <ordec-view view="MirrorFig().schematic" height="320"></ordec-view>
@@ -97,8 +97,8 @@
 </ordec-reveal>
 
 <!-- ============ LOOK CLOSER ============ -->
-<h2 data-step="Look closer" data-done="reveal2" data-mode="interactive"><span class="kind">Look closer</span>Lab 1.2: a mirror with any ratio</h2>
-<h2 data-step="How good is the copy?" data-mode="textbook"><span class="kind">Look closer</span>How good is the copy?</h2>
+<h2 data-key="closer" data-lesson="mirror_ratio.ord" data-step="Look closer" data-mode="interactive"><span class="kind">Look closer</span>Lab 1.2: a mirror with any ratio</h2>
+<h2 data-key="closer" data-lesson="mirror_ratio.ord" data-step="How good is the copy?" data-mode="textbook"><span class="kind">Look closer</span>How good is the copy?</h2>
 <p data-mode="interactive">The mirror of lab 1.1 has two hard-wired outputs. It is more useful with one output and a ratio you choose when you use it: <code>Mirror(ratio=4)</code>. <ordec-labref file="mirror_ratio.ord" cap></ordec-labref> asks you to turn the cell into exactly that, then measure it properly: sweep the output voltage from 0 V to 1.2 V and plot the output current.</p>
 <p data-mode="textbook">The ratio formula assumes that both transistors work under the same conditions. Their gates are tied together, but their drains are not: the drain of <code>n0</code> sits at 0.50 V, and the drain of an output transistor sits wherever the block above it puts it. Sweeping that voltage from 0 V to 1.2 V shows how much the copy depends on it.</p>
 <ordec-note ref="parameters" data-mode="interactive"></ordec-note>
@@ -161,13 +161,13 @@
 </ordec-reveal>
 
 <!-- ============ CHALLENGE ============ -->
-<h2 data-step="Sizing" data-mode="textbook"><span class="kind">Design</span>Choosing the unit device</h2>
+<h2 data-key="sizing" data-step="Sizing" data-mode="textbook"><span class="kind">Design</span>Choosing the unit device</h2>
 <p data-mode="textbook">The ratio fixes how many unit devices a mirror has, but not how big they are. Compare the worked example above with a mirror built from square 2 µm × 2 µm units:</p>
 <ordec-view view="MirrorCurves().report_sizes" data-mode="textbook"></ordec-view>
 <p data-mode="textbook">Length is worth its area, as it flattens the plateau; width is not. A narrower device needs more <i>V</i><sub>GS</sub> for the same 10 µA, which here even helps: <code>iin</code> sits closer to the 0.6 V of the output, so the two transistors work under more similar conditions. The price is that the reference source has less voltage left across it.</p>
 
 <div data-mode="interactive">
-<h2 data-step="Challenge" data-optional><span class="kind">Challenge · optional</span>Beat the example design</h2>
+<h2 data-key="challenge" data-step="Challenge" data-optional><span class="kind">Challenge · optional</span>Beat the example design</h2>
 <div class="card">
   <header><span>Example design · <code>Mirror(ratio)</code></span></header>
   <div class="cb">
@@ -189,7 +189,7 @@
 </ul></div>
 
 <!-- ============ DEEP DIVE ============ -->
-<h2 data-step="Deep dive: a long ground wire" data-optional data-done="reveal3"><span class="kind">Deep dive · optional</span>A long ground wire</h2>
+<h2 data-key="dive" data-lesson="mirror_wire.ord" data-step="Deep dive: a long ground wire" data-optional><span class="kind">Deep dive · optional</span>A long ground wire</h2>
 <p>On the chip, block B sits far from the mirror, so the ground wire to the source of <code>n4</code> is long. Its resistance is 500 Ω. The block designer reports: <i>"The 4× output is too low, and the higher the current, the worse it gets."</i></p>
 <p data-mode="interactive"><ordec-labref file="mirror_wire.ord" cap></ordec-labref> gives you this mirror with the wire in place. You can't remove the wire, and you can't change its value. What can you do instead? Remember what the reveal said a mirror really copies.</p>
 <ordec-lab lesson="mirror_wire.ord" views="Mirror().schematic; MirrorTb().schematic; MirrorTb().sim_op">
@@ -215,7 +215,7 @@
 </ordec-reveal>
 
 <!-- ============ QUIZ ============ -->
-<h2 data-step="Check your intuition" data-done="quiz1"><span class="kind">Check your intuition</span>Three quick questions</h2>
+<h2 data-key="quiz" data-step="Check your intuition"><span class="kind">Check your intuition</span>Three quick questions</h2>
 <ordec-quiz key="quiz1">
   <div class="q" data-answer="1"><p>You double the width of the reference transistor n0 and leave n1 as it is. The 1× output current becomes …</p>
     <ol><li>twice as large</li><li>half as large</li><li>unchanged</li><li>zero</li></ol>

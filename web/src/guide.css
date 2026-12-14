@@ -87,6 +87,9 @@ body.theme-dark .guide {
     border: 2px solid var(--line);
     box-sizing: border-box;
 }
+.guide-steps li.read a::before {
+    border-color: var(--sat);
+}
 .guide-steps li.done a::before {
     background: var(--sat);
     border-color: var(--sat);
@@ -107,6 +110,13 @@ body.theme-dark .guide {
 .guide-module {
     max-width: 1100px;
     margin: 0 auto;
+    position: relative;
+}
+/* Marks the end of a section for guide.js, without affecting the layout. */
+.guide .section-end {
+    position: absolute;
+    width: 1px;
+    height: 1px;
 }
 
 .guide-body *:not(.lab-live *, .guide-view *),

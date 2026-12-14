@@ -35,16 +35,23 @@
 //                                    typed-in results.
 //   <a data-page="m2.html">          link to another page of the course
 //
-// Headings with data-step form the step list in the header; data-done names
-// the reveal/quiz keys that mark the step done.
+// Headings with data-step start a section and form the step list in the
+// header. data-key names the section for the stored progress; the headings of
+// the two modes for the same section share it. data-lesson is the lab that the
+// section is about, if any.
+//
+// A section is read once its end has been in sight for a moment or, if it has
+// a reveal, once that is open. It is done once its lab is solved or its quiz
+// answered; a section with neither can only be read. A page is read once no
+// section but the optional ones is left untouched.
 //
 // The static views share one connection, whose source (guide.src) imports the
 // course's reference module: they neither depend on nor rebuild with the labs.
 //
 // Progress is stored with the course state (course-state.js): lesson sources
 // and passed lessons under lessons, and under guide: open (reveals), pred,
-// quiz (answers), notes (note -> page that showed it first) and read (pages
-// read to the end in textbook mode).
+// quiz (answers), notes (note -> page that showed it first), sections (page ->
+// keys of the sections read) and read (pages read).
 
 import './style.css'
 import './guide.css';
@@ -59,6 +66,7 @@ import { InlineView } from './inline-view.js';
 import { Lab } from './guide-lab.js';
 
 const MODE_KEY = 'ordecGuideMode';
+const READ_MS = 1000; // time that the end of a section must be in sight
 
 initTheme();
 await initSession();
@@ -95,9 +103,10 @@ function updateState(fn) {
     state = readCourseState(course.name)
         ?? { version: STORAGE_VERSION, currentLesson: 0, lessons: {} };
     const guide = state.guide = state.guide ?? {};
-    for (const key of ['open', 'pred', 'quiz', 'notes', 'read']) {
+    for (const key of ['open', 'pred', 'quiz', 'notes', 'sections', 'read']) {
         guide[key] = guide[key] ?? {};
     }
+    guide.sections[page.file] = guide.sections[page.file] ?? {};
     fn(state);
     localStorage.setItem(storageKey(course.name), JSON.stringify(state));
 }
@@ -129,12 +138,19 @@ function element(html) {
     return t.content.firstChild;
 }
 
-// Calls fn once when el first comes into sight.
-function onceVisible(el, fn) {
+// Calls fn once when el has come into sight and stayed there for ms.
+function onceVisible(el, fn, ms = 0) {
+    let timer;
     const observer = new IntersectionObserver((entries) => {
-        if (entries.some(e => e.isIntersecting)) {
-            observer.disconnect();
-            fn();
+        clearTimeout(timer);
+        if (entries.at(-1).isIntersecting) {
+            timer = setTimeout(() => {
+                // The page may have been rebuilt for the other mode.
+                if (el.isConnected) {
+                    observer.disconnect();
+                    fn();
+                }
+            }, ms);
         }
     });
     observer.observe(el);
@@ -177,11 +193,7 @@ function build(newMode) {
         onWanted: requestViews,
     }));
     viewClient?.registerResultViewers(views);
-    if (mode === 'textbook') {
-        onceVisible(all('.next').at(-1), () => updateState(s => {
-            s.guide.read[page.file] = true;
-        }));
-    }
+    all('h2[data-step]').forEach(setupSection);
 
     $('mode').querySelectorAll('button').forEach(b => {
         b.setAttribute('aria-pressed', String(b.dataset.value === mode));
@@ -217,6 +229,51 @@ function requestViews() {
     viewClient.app = { eventBus: new ViewEventBus() };
     viewClient.src = course.guide.src;
     viewClient.connect();
+}
+
+// -- Sections --------------------------------------------------------------------
+
+// The elements of the section that heading h starts.
+function inSection(h, selector) {
+    const found = all(`h2[data-step], ${selector}`);
+    const start = found.indexOf(h) + 1;
+    const end = found.findIndex((el, i) => i >= start && el.matches('h2[data-step]'));
+    return found.slice(start, end < 0 ? undefined : end);
+}
+
+function markRead(h) {
+    updateState(s => { s.guide.sections[page.file][h.dataset.key] = true; });
+}
+
+function setupSection(h) {
+    const headings = all('h2[data-step]');
+    const next = headings[headings.indexOf(h) + 1] ?? all('.next').at(-1);
+    const end = element('<div class="section-end"></div>');
+    next.before(end);
+    onceVisible(end, () => {
+        // Behind a closed reveal, there is more to read.
+        if (inSection(h, 'ordec-reveal').every(revealOpen)) {
+            markRead(h);
+            render();
+        }
+    }, READ_MS);
+}
+
+// Progress of a section: null, 'read' or 'done', and its description.
+function sectionProgress(h) {
+    const quiz = inSection(h, 'ordec-quiz')[0];
+    const lesson = h.dataset.lesson;
+    if (lesson && lessonState(lesson).passed) {
+        return ['done', 'lab solved'];
+    }
+    if (quiz && quizAnswered(quiz)) {
+        return ['done', 'all questions answered'];
+    }
+    if (!state.guide.sections[page.file][h.dataset.key]) {
+        return [null, 'not read yet'];
+    }
+    return ['read', lesson ? 'solution read, lab not solved'
+        : quiz ? 'read, not all questions answered' : 'read'];
 }
 
 // -- Elements --------------------------------------------------------------------
@@ -330,6 +387,7 @@ function setupReveal(el) {
     gateText && gate.prepend(gateText);
     gate.querySelector('button').onclick = () => {
         updateState(s => { s.guide.open[el.getAttribute('key')] = true; });
+        markRead(all('h2[data-step]').find(h => inSection(h, 'ordec-reveal').includes(el)));
         render();
         el.section.scrollIntoView({ block: 'start', behavior: 'smooth' });
     };
@@ -355,10 +413,12 @@ function setupPredict(el) {
     });
 }
 
+const revealOpen = el => Boolean(state.guide.open[el.getAttribute('key')]);
+
 // A prediction is final once a reveal depending on it is open.
 function predLocked(key) {
     return all(`ordec-reveal[pred="${CSS.escape(key)}"]`)
-        .some(r => state.guide.open[r.getAttribute('key')]);
+        .some(revealOpen);
 }
 
 function setupQuiz(el) {
@@ -409,7 +469,7 @@ function renderLab(file) {
 }
 
 function renderReveal(el) {
-    const open = Boolean(state.guide.open[el.getAttribute('key')]);
+    const open = revealOpen(el);
     const pred = el.getAttribute('pred');
     el.gate.hidden = open;
     el.section.hidden = !open;
@@ -460,23 +520,28 @@ function renderQuiz(el) {
     });
 }
 
-function keyDone(key) {
-    const quiz = keyed('ordec-quiz', key);
-    return quiz ? Object.keys(state.guide.quiz[key] ?? {}).length === quiz.querySelectorAll('.q').length
-        : Boolean(state.guide.open[key]);
+function quizAnswered(el) {
+    return Object.keys(state.guide.quiz[el.getAttribute('key')] ?? {}).length
+        === el.querySelectorAll('.q').length;
 }
 
 function renderSteps() {
-    $('steps').replaceChildren(...all('h2[data-step]').map(h => {
+    const headings = all('h2[data-step]');
+    const optional = h => h.hasAttribute('data-optional');
+    if (!state.guide.read[page.file] && headings.every(h => optional(h) || sectionProgress(h)[0])) {
+        updateState(s => { s.guide.read[page.file] = true; });
+    }
+    $('steps').replaceChildren(...headings.map(h => {
+        const [progress, text] = sectionProgress(h);
         const li = element('<li><a href="#"></a></li>');
         li.firstChild.textContent = h.dataset.step;
+        li.firstChild.title = text;
         li.firstChild.onclick = (e) => {
             e.preventDefault();
             h.scrollIntoView({ block: 'start' });
         };
-        const done = (h.dataset.done ?? '').split(/\s+/).filter(Boolean);
-        li.classList.toggle('done', done.length > 0 && done.every(keyDone));
-        li.classList.toggle('opt', h.hasAttribute('data-optional'));
+        progress && li.classList.add(progress);
+        li.classList.toggle('opt', optional(h));
         return li;
     }));
 }

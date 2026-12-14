@@ -3,13 +3,13 @@
 <p class="lede">A simple mirror copies a current, but the copy drifts when the output voltage moves. This module makes it hold still, and shows what that costs.</p>
 
 <!-- ============ THE QUESTION ============ -->
-<h2 data-step="The question"><span class="kind">The question</span>A copy that ignores its output</h2>
+<h2 data-key="question" data-step="The question"><span class="kind">The question</span>A copy that ignores its output</h2>
 <p>The 40 µA copy feeds a block whose voltage swings between 0.6 V and 1.2 V while it works. Over that swing, the current of the simple mirror from module 1 rises by about 10 %. The block's bias current then changes with its own signal, and the block designer needs it constant within 2 %.</p>
 <p>Making the mirror longer helps, but slowly: even 10 µm long devices, 200 µm² of them, still drift by 4 %. Something else has to change.</p>
 
 <!-- ============ THINK IT THROUGH ============ -->
-<h2 data-step="Think it through" data-mode="interactive"><span class="kind">Think it through</span>What makes the current drift?</h2>
-<h2 data-step="A stacked transistor" data-mode="textbook"><span class="kind">The idea</span>A stacked transistor</h2>
+<h2 data-key="idea" data-step="Think it through" data-mode="interactive"><span class="kind">Think it through</span>What makes the current drift?</h2>
+<h2 data-key="idea" data-step="A stacked transistor" data-mode="textbook"><span class="kind">The idea</span>A stacked transistor</h2>
 <p>The output transistor's current depends on two voltages: its <i>V</i><sub>GS</sub>, which the mirror holds fixed, and its <i>V</i><sub>DS</sub>, which is the output voltage. If something held <i>V</i><sub>DS</sub> still while the output moves, the drift would vanish. One candidate is a second transistor stacked on top, with its gate at a fixed voltage <i>V</i><sub>C</sub>:</p>
 
 <figure>
@@ -37,7 +37,7 @@
 </div>
 
 <!-- ============ BUILD IT ============ -->
-<h2 data-step="Build it" data-done="reveal4" data-mode="interactive"><span class="kind">Build it</span>Lab 2.1: a flatter copy</h2>
+<h2 data-key="build" data-lesson="cascode_build.ord" data-step="Build it" data-mode="interactive"><span class="kind">Build it</span>Lab 2.1: a flatter copy</h2>
 <ordec-note ref="lab" data-mode="interactive"></ordec-note>
 <ordec-note ref="cells" data-mode="interactive"></ordec-note>
 <ordec-note ref="ord" data-mode="interactive"></ordec-note>
@@ -62,7 +62,7 @@
 <ordec-reveal key="reveal4" lesson="cascode_build.ord">
 <p slot="gate"><b>The reveal comes next.</b> It shows the standard answer. Try the lab first.</p>
 <h2 data-mode="interactive">The cascode current mirror</h2>
-<h2 data-step="The cascode mirror" data-mode="textbook"><span class="kind">The circuit</span>The cascode current mirror</h2>
+<h2 data-key="build" data-lesson="cascode_build.ord" data-step="The cascode mirror" data-mode="textbook"><span class="kind">The circuit</span>The cascode current mirror</h2>
 <div class="figrow">
 <figure>
 <ordec-view view="CascodeMirror(ratio=4).schematic" height="320"></ordec-view>
@@ -86,8 +86,8 @@
 </ordec-reveal>
 
 <!-- ============ LOOK CLOSER ============ -->
-<h2 data-step="Look closer" data-done="reveal5" data-mode="interactive"><span class="kind">Look closer</span>Lab 2.2: a cascode for low voltages</h2>
-<h2 data-step="Low voltages" data-mode="textbook"><span class="kind">Look closer</span>A cascode for low voltages</h2>
+<h2 data-key="closer" data-lesson="cascode_headroom.ord" data-step="Look closer" data-mode="interactive"><span class="kind">Look closer</span>Lab 2.2: a cascode for low voltages</h2>
+<h2 data-key="closer" data-lesson="cascode_headroom.ord" data-step="Low voltages" data-mode="textbook"><span class="kind">Look closer</span>A cascode for low voltages</h2>
 <p>The cascode mirror with stacked diodes collapses below about 0.47 V. The block designer now needs the 40 µA to hold down to 0.45 V, without spending more than 25 µm² of transistor area. Widening every device lowers the collapse voltage too, but the area limit rules that out. <span data-mode="interactive">Go back to the curves above: which <i>V</i><sub>C</sub> lets the output go lowest, and what goes wrong below and above it?</span></p>
 <p data-mode="textbook">The curves of the single stacked transistor point at the solution: the output went lowest at a <i>V</i><sub>C</sub> of 0.8 V, not at the highest one. The best cascode gate voltage is one <i>V</i><sub>GS</sub> plus just what the lower transistor needs to stay saturated. The gates of the lower transistors already sit at one <i>V</i><sub>GS</sub>, so the cascode gates need a fixed step above them, and a resistor carrying the reference current makes such a step: 30 kΩ × 10 µA = 0.3 V.</p>
 <p data-mode="interactive">A table below the checks puts your mirror next to the one you start from, both measured by the same sweep. It is computed again on every change you make: try a value, read the table, try another.</p>
@@ -142,7 +142,7 @@
 
 <!-- ============ CHALLENGE ============ -->
 <div data-mode="interactive">
-<h2 data-step="Challenge" data-optional><span class="kind">Challenge · optional</span>Beat the example design</h2>
+<h2 data-key="challenge" data-step="Challenge" data-optional><span class="kind">Challenge · optional</span>Beat the example design</h2>
 <div class="card">
   <header><span>Example design · <code>CascodeMirror(ratio)</code></span></header>
   <div class="cb">
@@ -163,7 +163,7 @@
 </ul></div>
 
 <!-- ============ DEEP DIVE ============ -->
-<h2 data-step="Deep dive: a few percent missing" data-optional data-done="reveal6"><span class="kind">Deep dive · optional</span>A few percent missing</h2>
+<h2 data-key="dive" data-lesson="cascode_debug.ord" data-step="Deep dive: a few percent missing" data-optional><span class="kind">Deep dive · optional</span>A few percent missing</h2>
 <p>A colleague built a cascode mirror and reports: <i>"With <code>ratio=1</code> it is spot on. With <code>ratio=4</code> the output is a few percent low, but at least it is perfectly flat."</i> <span data-mode="interactive"><ordec-labref file="cascode_debug.ord" cap></ordec-labref> gives you that mirror. Find the mistake.</span><span data-mode="textbook">The mistake is in a single device.</span></p>
 <ordec-note ref="sim_op"></ordec-note>
 <p data-mode="textbook">To find it, compare the operating points of the working case, ratio 1, and the broken one, ratio 4, node by node. The two lower transistors share their gates, so the copy is exact if their drains, the nodes <code>a</code> and <code>b</code>, sit at the same voltage. At ratio 1 they do, at about 0.42 V. At ratio 4, <code>b</code> is 150 mV lower.</p>
@@ -188,7 +188,7 @@
 </ordec-reveal>
 
 <!-- ============ QUIZ ============ -->
-<h2 data-step="Check your intuition" data-done="quiz2"><span class="kind">Check your intuition</span>Three quick questions</h2>
+<h2 data-key="quiz" data-step="Check your intuition"><span class="kind">Check your intuition</span>Three quick questions</h2>
 <ordec-quiz key="quiz2">
   <div class="q" data-answer="1"><p>Why does the cascode make the copy flat?</p>
     <ol><li>It raises the current of the mirror transistor</li><li>It holds the drain of the mirror transistor almost still</li><li>It doubles the reference current</li><li>It lowers the voltage at iin</li></ol>

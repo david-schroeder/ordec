@@ -3,13 +3,13 @@
 <p class="lede">A transistor turns a voltage into a current. This module turns the current back into a voltage, a larger one, and finds out where the mirrors of modules 1 and 2 come in.</p>
 
 <!-- ============ THE QUESTION ============ -->
-<h2 data-step="The question"><span class="kind">The question</span>Make a small voltage big</h2>
+<h2 data-key="question" data-step="The question"><span class="kind">The question</span>Make a small voltage big</h2>
 <p>A sensor delivers its signal as a voltage that changes by a few millivolts. The block that reads it needs changes at least 20 times larger. You have the transistor, which turns a change of its <i>V</i><sub>GS</sub> into a change of its current, and you have a 10 µA reference. The supply is 1.2 V, as always.</p>
 <p>The obvious first try is an NMOS transistor whose drain current flows through a 50 kΩ resistor. A change at its gate changes the current, and the resistor turns that into a change of the output voltage. It works, with a gain of 3.7. You need 20.</p>
 
 <!-- ============ THINK IT THROUGH ============ -->
-<h2 data-step="Think it through" data-mode="interactive"><span class="kind">Think it through</span>What sets the gain?</h2>
-<h2 data-step="What sets the gain?" data-mode="textbook"><span class="kind">The obvious attempt</span>A larger resistor does not work</h2>
+<h2 data-key="idea" data-step="Think it through" data-mode="interactive"><span class="kind">Think it through</span>What sets the gain?</h2>
+<h2 data-key="idea" data-step="What sets the gain?" data-mode="textbook"><span class="kind">The obvious attempt</span>A larger resistor does not work</h2>
 <p>The transistor turns a gate voltage change Δ<i>V</i> into a current change <i>g</i><sub>m</sub>·Δ<i>V</i>. The load at the drain turns that current back into a voltage change: the larger its resistance, the larger the output change. So the gain is <i>g</i><sub>m</sub> times the resistance at the output. So is a larger resistor the answer?</p>
 
 <figure>
@@ -33,7 +33,7 @@
 </div>
 
 <!-- ============ BUILD IT ============ -->
-<h2 data-step="Build it" data-done="reveal7" data-mode="interactive"><span class="kind">Build it</span>Lab 3.1: a gain of 20</h2>
+<h2 data-key="build" data-lesson="amp_build.ord" data-step="Build it" data-mode="interactive"><span class="kind">Build it</span>Lab 3.1: a gain of 20</h2>
 <ordec-note ref="lab" data-mode="interactive"></ordec-note>
 <ordec-note ref="cells" data-mode="interactive"></ordec-note>
 <ordec-note ref="ord" data-mode="interactive"></ordec-note>
@@ -59,7 +59,7 @@
 <ordec-reveal key="reveal7" lesson="amp_build.ord">
 <p slot="gate"><b>The reveal comes next.</b> It shows the standard answer. Try the lab first.</p>
 <h2 data-mode="interactive">The common-source amplifier with a current-source load</h2>
-<h2 data-step="A current-source load" data-mode="textbook"><span class="kind">The circuit</span>The common-source amplifier with a current-source load</h2>
+<h2 data-key="build" data-lesson="amp_build.ord" data-step="A current-source load" data-mode="textbook"><span class="kind">The circuit</span>The common-source amplifier with a current-source load</h2>
 <div class="figrow">
 <figure>
 <ordec-view view="Amp().schematic" height="320"></ordec-view>
@@ -85,8 +85,8 @@
 </ordec-reveal>
 
 <!-- ============ LOOK CLOSER ============ -->
-<h2 data-step="Look closer" data-done="reveal8" data-mode="interactive"><span class="kind">Look closer</span>Lab 3.2: the transfer curve</h2>
-<h2 data-step="The transfer curve" data-mode="textbook"><span class="kind">Look closer</span>The transfer curve</h2>
+<h2 data-key="closer" data-lesson="amp_transfer.ord" data-step="Look closer" data-mode="interactive"><span class="kind">Look closer</span>Lab 3.2: the transfer curve</h2>
+<h2 data-key="closer" data-lesson="amp_transfer.ord" data-step="The transfer curve" data-mode="textbook"><span class="kind">Look closer</span>The transfer curve</h2>
 <p data-mode="textbook">The gain only exists near the bias point. Sweeping the input from 0 V to 1.2 V shows all of it: the output voltage against the input voltage, the amplifier's <b>transfer curve</b>. Its slope is the gain.</p>
 <p data-mode="interactive">The gain only exists near the bias point. <ordec-labref file="amp_transfer.ord" cap></ordec-labref> asks you to measure all of it: sweep the input from 0 V to 1.2 V and plot the output, the amplifier's <b>transfer curve</b>. Then a table compares your <code>Amp</code> with an example design.</p>
 <ordec-note ref="reports" data-mode="interactive"></ordec-note>
@@ -125,7 +125,7 @@
   <li><b>The resistor amplifier</b> falls gently over a wide input range: low gain, but easy to bias. The current-source amplifier's steep part is only about 30 mV wide.</li>
 </ul>
 </ordec-reveal>
-<h2 data-step="Sizing" data-mode="textbook"><span class="kind">Design</span>Choosing the device sizes</h2>
+<h2 data-key="sizing" data-step="Sizing" data-mode="textbook"><span class="kind">Design</span>Choosing the device sizes</h2>
 <div data-mode="textbook">
 <p>Gain is <i>g</i><sub>m</sub> times the output resistance, and the sizes of the transistors affect both:</p>
 <ordec-view view="AmpCurves().report_sizes"></ordec-view>
@@ -142,7 +142,7 @@
 
 <!-- ============ CHALLENGE ============ -->
 <div data-mode="interactive">
-<h2 data-step="Challenge" data-optional><span class="kind">Challenge · optional</span>Beat the example design</h2>
+<h2 data-key="challenge" data-step="Challenge" data-optional><span class="kind">Challenge · optional</span>Beat the example design</h2>
 <div class="card">
   <header><span>Example design · <code>Amp</code></span></header>
   <div class="cb">
@@ -163,7 +163,7 @@
 </ul></div>
 
 <!-- ============ DEEP DIVE ============ -->
-<h2 data-step="Deep dive: a gain of 120" data-optional data-done="reveal9"><span class="kind">Deep dive · optional</span>A gain of 120</h2>
+<h2 data-key="dive" data-lesson="amp_cascode.ord" data-step="Deep dive: a gain of 120" data-optional><span class="kind">Deep dive · optional</span>A gain of 120</h2>
 <p>The next block needs a gain of 120 V/V. Longer or wider devices get the current-source amplifier into the 30s at best. Module 2 had a circuit that multiplies an output resistance<span data-mode="interactive">. <ordec-labref file="amp_cascode.ord" cap></ordec-labref> gives you two fixed gate voltages for cascode transistors,</span><span data-mode="textbook">: the cascode. Its transistors need two fixed gate voltages,</span> <code>vcn</code> = 0.8 V and <code>vcp</code> = 0.4 V, from a bias circuit you'll build in module 10.</p>
 <ordec-lab lesson="amp_cascode.ord" views="Amp().schematic; AmpTb().schematic; AmpTb().sim_op">
   <p data-mode="textbook">The telescopic cascode: <code>mnc</code> sits on top of <code>mn</code>, and <code>mp1c</code> below <code>mp1</code>. The checks measure its gain and the output range that keeps at least half of it.</p>
@@ -195,7 +195,7 @@
 </ordec-reveal>
 
 <!-- ============ QUIZ ============ -->
-<h2 data-step="Check your intuition" data-done="quiz3"><span class="kind">Check your intuition</span>Three quick questions</h2>
+<h2 data-key="quiz" data-step="Check your intuition"><span class="kind">Check your intuition</span>Three quick questions</h2>
 <ordec-quiz key="quiz3">
   <div class="q" data-answer="2"><p>You double the resistance at the output of an amplifier and keep g<sub>m</sub>. The gain …</p>
     <ol><li>halves</li><li>stays the same</li><li>doubles</li><li>quadruples</li></ol>
