@@ -9,7 +9,7 @@ cell Tb:
         net vss, vg, vd
 
         Gnd gnd: .p -- vss; .pos=(0,0)
-        Vdc vg_src: .$dc=500m; .p -- vg; .n -- vss; .pos=(4,2)
+        Vdc vg_src: .$dc=500m; .p -- vg; .n -- vss; .pos=(5,2)
         Vdc vd_src: .$dc=600m; .p -- vd; .n -- vss; .pos=(16,4)
         Nmos m1: .$w=1u; .$l=1u; .d -- vd; .g -- vg; .s -- vss; .b -- vss; .pos=(10,6)
 

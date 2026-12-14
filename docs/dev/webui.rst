@@ -32,8 +32,8 @@ Frontend module map
     ``OrdecApp``, which owns the frontend runtime state, including its ``eventBus`` (see below).
 ``course.js``
     ``CourseController``: course mode (``app.html#course=<name>``), with the lesson navigator, the Course panel and the progress in localStorage.
-``guide.js``, ``guide-lab.js``, ``guide-plot.js``, ``inline-view.js``
-    Entry point of ``guide.html``, the module pages of a course (see below); their labs (``Lab``), the plots of their demos, and views shown directly in a page (``InlineView``).
+``guide.js``, ``guide-lab.js``, ``inline-view.js``
+    Entry point of ``guide.html``, the module pages of a course (see below); their labs (``Lab``), and views shown directly in a page (``InlineView``).
 ``courses.js``, ``course-state.js``
     Entry point of ``courses.html``, the course map (see below); the stored course progress, shared with ``course.js`` and ``guide.js``.
 ``ace-editor.js``
@@ -132,7 +132,7 @@ A course can consist of module pages instead of the Golden Layout workspace: ``g
     "guide": {"module": "reveals", "pages": [
         {"file": "m0.html", "title": "Meet the transistor"}, ...]}
 
-The pages live in the course's ``guide/`` directory, next to ``notes.html`` and an optional ``guide.css`` and ``demos.js``. ``/api/course`` delivers them inline with the lessons (``course_guide`` in ``src/ordec/server.py``). A page is an HTML fragment with custom elements for labs, gated sections, predictions, quizzes, demos and views; the header comment of ``guide.js`` lists them all.
+The pages live in the course's ``guide/`` directory, next to ``notes.html`` and an optional ``guide.css``. ``/api/course`` delivers them inline with the lessons (``course_guide`` in ``src/ordec/server.py``). A page is an HTML fragment with custom elements for labs, gated sections, predictions, quizzes and views; the header comment of ``guide.js`` lists them all.
 
 **Modes.** A page can be read in two modes, which the reader can switch at any time. In the *interactive* mode (the default), the page asks first and explains after the reader has worked out an answer in a lab. In the *textbook* mode, it explains everything in order, and the labs become worked examples showing the lesson's solution. Both modes share one HTML fragment, so that figures and explanations exist once; only the elements with ``data-mode="interactive"`` or ``data-mode="textbook"`` differ. The switch appears only on pages with textbook passages, and each lab of such a page needs a solution in the course's ``solutions/`` directory, named like the lesson file.
 
@@ -140,7 +140,7 @@ The pages live in the course's ``guide/`` directory, next to ``notes.html`` and 
 
 **ORDeC notes.** ORDeC itself is taught by short notes (``<ordec-note ref="name">``) at the places where a page needs them, rather than by modules of its own. All pages share the notes in ``notes.html``: a note is open on the first page that shows it and folded on later ones.
 
-**Views.** Figures and curves are views of the reference module (e.g. ``reveals.ord``). They run on a connection of their own, so that they neither depend on the labs nor are discarded by the server's module purge when a lab is rebuilt, and are requested only once they come into sight.
+**Views.** All figures, curves and result tables are views of the reference module (e.g. ``reveals.ord``): a page contains no drawings, no simplified models and no typed-in results, so what it shows is what the simulation says. The views run on a connection of their own, so that they neither depend on the labs nor are discarded by the server's module purge when a lab is rebuilt, and are requested only once they come into sight.
 
 Course map
 ----------

@@ -1,34 +1,149 @@
-# Reference simulations shown by the module pages (guide/*.html): the
-# figures and curves of their explanations. Not part of any lesson; the pages
-# request them as views of a connection of their own (see course_guide in
-# server.py).
+# All figures, curves and result tables of the module pages (guide/*.html).
+# Not part of any lesson; the pages request them as views of a connection of
+# their own (see course_guide in server.py).
 
 from ordec.core import *
 from ordec.lib import Vdc, Idc, Gnd, Res
-from ordec.lib.ihp130 import Nmos, Pmos
-from ordec.courses.analog_circuits.examples import Mirror, CascodeMirror, Amp
+from ordec.lib.ihp130 import Nmos, Pmos, Corner
+from ordec.courses.analog_circuits.examples import CascodeMirror, CascodeMirrorTb, Amp, AmpTb
+from ordec.courses.analog_circuits.checks import device_area, amp_metrics
+from ordec.courses.analog_circuits.cascode_debug import CascodeMirrorTb as FaultyCascodeTb
+import numpy as np
 
 def ua(currents):
     """Currents out of a source's p pin, as positive values in µA."""
     return [-float(i) * 1e6 for i in currents]
+
+def table(*rows):
+    """Markdown table, the first row being the header."""
+    lines = ["| " + " | ".join(row) + " |" for row in rows]
+    return "\n".join([lines[0], "|---" * len(rows[0]) + "|"] + lines[1:])
 
 # Module 0: the transfer characteristic of one 1u x 1u NMOS.
 cell IdVgTb:
     viewgen schematic(self) -> Schematic:
         net vss, vg, vd
         Gnd gnd: .p -- vss; .pos=(0,0)
-        Vdc vg_src: .$dc=500m; .p -- vg; .n -- vss; .pos=(4,2)
+        Vdc vg_src: .$dc=500m; .p -- vg; .n -- vss; .pos=(5,2)
         Vdc vd_src: .$dc=600m; .p -- vd; .n -- vss; .pos=(16,4)
         Nmos m1: .$w=1u; .$l=1u; .d -- vd; .g -- vg; .s -- vss; .b -- vss; .pos=(10,6)
 
     viewgen sim_id(self) -> Simulation:
         .simulate().dc_sweep(self.schematic.vg_src, 0, 1.2, 121)
 
-    viewgen report_id(self) -> Report:
-        sim = self.sim_id
-        i_d = [-float(i) for i in sim.vd_src.p.current]
-        .plot2d(sim.sweep, ("drain current", i_d), yscale='log', xlabel="gate voltage (V)", ylabel="drain current (A)", height=260)
-        .plot2d(sim.sweep, ("drain current", [i * 1e6 for i in i_d]), xlabel="gate voltage (V)", ylabel="drain current (µA)", height=260)
+    def i_d(self):
+        return [-float(i) for i in self.sim_id.vd_src.p.current]
+
+    viewgen report_linear(self) -> Report:
+        .plot2d(self.sim_id.sweep, ("drain current", [i * 1e6 for i in self.i_d()]), xlabel="gate voltage (V)", ylabel="drain current (µA)", height=260)
+
+    viewgen report_log(self) -> Report:
+        .plot2d(self.sim_id.sweep, ("drain current", self.i_d()), yscale='log', xlabel="gate voltage (V)", ylabel="drain current (A)", height=260)
+
+    viewgen report_points(self) -> Report:
+        regions = [(0.1, "weak inversion: exponential"), (0.2, "weak inversion: exponential"),
+            (0.3, "moderate inversion"), (0.4, "moderate inversion"), (0.5, "moderate to strong"),
+            (0.8, "strong inversion: about square law"), (1.2, "strong inversion")]
+        i_d = [np.interp(v, list(self.sim_id.sweep), self.i_d()) for v, _ in regions]
+        fmt = lambda i: f"{i * 1e6:.3g} µA" if i >= 1e-6 else f"{i * 1e9:.3g} nA"
+        .markdown(table(("V<sub>GS</sub>", "I<sub>D</sub>", "Region"),
+            *[(f"{v:.1f} V", fmt(i), region) for i, (v, region) in zip(i_d, regions)]))
+
+# The prediction questions: one simulated curve among made-up ones.
+cell Predict:
+    viewgen id_vg(self) -> Report:
+        tb = IdVgTb()
+        v = np.array(tb.sim_id.sweep)
+        lo, hi = 1e-10, 1.2e-4
+        .plot2d(v, ("A", lo * (hi / lo) ** (v / 1.2)),
+            ("B", tb.i_d()),
+            ("C", lo * (hi / lo) ** (np.maximum(v - 0.6, 0) / 0.6)),
+            ("D", np.minimum(lo * (hi / lo) ** (v / 0.5), hi / 2)),
+            yscale='log', xlabel="gate voltage (V)", ylabel="drain current (A)")
+
+    viewgen mirror(self) -> Report:
+        x, [(_, simulated)] = mirror_series([('u1', '')])
+        v = np.array(x)
+        .plot2d(x, ("A", np.full(len(v), 40.)),
+            ("B", 50 * v / 1.2),
+            ("C", simulated),
+            ("D", 47 * (1 - np.exp(-v / 0.07)) * (1 - 0.5 * v / 1.2)),
+            xlabel="output voltage (V)", ylabel="output current (µA)")
+
+    viewgen amp(self) -> Report:
+        sim = AmpSweepTb().sim_full
+        v, vout = np.array(sim.sweep), np.array(sim.vout.voltage)
+        .plot2d(v, ("A", 1.2 - v),
+            ("B", vout),
+            ("C", 1.2 - vout),
+            ("D", np.where(v < 0.55, 1.2, 0.)),
+            xlabel="input voltage (V)", ylabel="output voltage (V)")
+
+# Module 1, the question: a circuit still to be found copies the reference
+# current for two blocks.
+cell Copier:
+    viewgen symbol(self) -> Symbol:
+        input iin
+        output iout4
+        output iout1
+        inout vss: .orient=South
+
+cell Block:
+    i = Parameter(R)
+
+    viewgen symbol(self) -> Symbol:
+        inout vdd: .orient=North
+        inout i: .orient=West
+
+cell CopyQuestion:
+    viewgen schematic(self) -> Schematic:
+        net vdd, vss, iin, iout1, iout4
+        Gnd gnd: .p -- vss; .pos=(8,-5)
+        Vdc vdd_src: .$dc=1.2; .p -- vdd; .n -- vss; .pos=(-5,4)
+        Idc iref: .$dc=10u; .p -- vdd; .n -- iin; .pos=(1,9)
+        Copier copier: .iin -- iin; .iout1 -- iout1; .iout4 -- iout4; .vss -- vss; .pos=(8,2)
+        Block block_a: .$i=10u; .vdd -- vdd; .i -- iout1; .pos=(18,8)
+        Block block_b: .$i=40u; .vdd -- vdd; .i -- iout4; .pos=(18,0)
+
+# Module 1: a reference pushes 10 uA into a transistor whose gate voltage is
+# set by hand. The reference is a PMOS mirror rather than an ideal source, so
+# that the drain stops at the supply. mos is the process corner: 'tt'
+# (typical), 'ss' (slow) or 'ff' (fast transistors).
+cell Ref:
+    viewgen symbol(self) -> Symbol:
+        inout vdd: .orient=North
+        output out: .orient=South
+        inout vss: .orient=West
+
+    viewgen schematic(self) -> Schematic:
+        port vdd: .orient=East; .pos=(0,12)
+        port out: .pos=(16,4)
+        port vss: .orient=East; .pos=(0,0)
+        net x
+        Pmos p0: .pos=(4,7); .orient=FlippedNorth; .$w=4u; .$l=2u; .d -- x; .g -- x; .s -- vdd; .b -- vdd
+        Pmos p1: .pos=(10,7); .$w=4u; .$l=2u; .d -- out; .g -- x; .s -- vdd; .b -- vdd
+        Idc i: .$dc=10u; .p -- x; .n -- vss; .pos=(4,1)
+
+cell GateByHandTb:
+    mos = Parameter(str, default='tt')
+
+    viewgen schematic(self) -> Schematic:
+        net vss, vdd, vg, vd
+        Gnd gnd: .p -- vss; .pos=(0,-5)
+        Vdc vdd_src: .$dc=1.2; .p -- vdd; .n -- vss; .pos=(0,4)
+        Vdc vg_src: .$dc=500m; .p -- vg; .n -- vss; .pos=(6,0)
+        Ref ref: .vdd -- vdd; .out -- vd; .vss -- vss; .pos=(11,9)
+        Nmos m1: .$w=1u; .$l=1u; .d -- vd; .g -- vg; .s -- vss; .b -- vss; .pos=(12,2)
+
+    viewgen sim_vd(self) -> Simulation:
+        .simulate(corner=Corner(mos=self.mos)).dc_sweep(self.schematic.vg_src, 0.4, 0.6, 201)
+
+cell GateByHand:
+    viewgen report(self) -> Report:
+        chips = [('ss', 'slow chip'), ('tt', 'typical chip'), ('ff', 'fast chip')]
+        sims = [GateByHandTb(mos).sim_vd for mos, _ in chips]
+        .plot2d(sims[0].sweep, *[(label, sim.vd.voltage) for sim, (_, label) in zip(sims, chips)],
+            xlabel="gate voltage (V)", ylabel="drain voltage (V)")
 
 # Module 1: ratio-4 mirrors from different unit devices. wide=True replaces
 # the four output units by one device four times as wide.
@@ -94,9 +209,7 @@ cell LvCascodeMirror:
         Nmos n1c: .pos=(14,8); .$w=1u; .$l=1u; .$m=4; .d -- iout; .g -- iin; .s -- b; .b -- vss
         Nmos n1: .pos=(14,1); .$w=1u; .$l=1u; .$m=4; .d -- b; .g -- x; .s -- vss; .b -- vss
 
-# Output sweep of a ratio-4 mirror. kind selects the mirror: 'u1' (1u x 1u
-# units), 'u2' (2u x 2u units), 'w4' (one 4u wide output device), 'cascode'
-# (CascodeMirror of examples.ord), 'lv' (LvCascodeMirror).
+# Output sweep of a ratio-4 mirror, see mirror_kinds.
 cell MirrorSweepTb:
     kind = Parameter(str)
 
@@ -108,14 +221,14 @@ cell MirrorSweepTb:
         Idc iref: .$dc=10u; .p -- vdd; .n -- iin; .pos=(6,6)
         Vdc vout_src: .$dc=0.6; .p -- iout; .n -- vss; .pos=(18,6)
 
-        if self.kind == 'cascode':
-            CascodeMirror dut: .$ratio=4; .iin -- iin; .iout -- iout; .vss -- vss; .pos=(12,6)
+        if self.kind in ('cascode', 'cascode1'):
+            CascodeMirror dut: .$ratio=4; .$w={'cascode': 2e-6, 'cascode1': 1e-6}[self.kind]; .iin -- iin; .iout -- iout; .vss -- vss; .pos=(12,6)
         elif self.kind == 'lv':
             LvCascodeMirror dut: .iin -- iin; .iout -- iout; .vss -- vss; .pos=(12,6)
         else:
-            w, l, wide = {'u1': (1e-6, 1e-6, False), 'u2': (2e-6, 2e-6, False),
-                'w4': (1e-6, 1e-6, True)}[self.kind]
-            MirrorUnits dut: .$w=w; .$l=l; .$wide=wide; .iin -- iin; .iout -- iout; .vss -- vss; .pos=(12,6)
+            w, l = {'u1': (1e-6, 1e-6), 'u2': (2e-6, 2e-6), 'u1x2': (1e-6, 2e-6),
+                'u4x10': (4e-6, 10e-6), 'w4': (1e-6, 1e-6)}[self.kind]
+            MirrorUnits dut: .$w=w; .$l=l; .$wide=self.kind == 'w4'; .iin -- iin; .iout -- iout; .vss -- vss; .pos=(12,6)
 
     viewgen sim_iv(self) -> Simulation:
         .simulate().dc_sweep(self.schematic.vout_src, 0, 1.2, 49)
@@ -127,46 +240,172 @@ def mirror_series(kinds):
     return sims[0].sweep, [(label, ua(sim.vout_src.p.current))
         for sim, (_, label) in zip(sims, kinds)]
 
+def mirror_table(columns, kinds):
+    """Markdown table of measurements, one row per mirror of kinds."""
+    rows = []
+    for kind, label in kinds:
+        tb = MirrorSweepTb(kind)
+        v = np.array(tb.sim_iv.sweep)
+        i = np.array(ua(tb.sim_iv.vout_src.p.current))
+        at = lambda x: np.interp(x, v, i)
+        # Lowest output voltage above which the current stays within 2 % of
+        # its value at 1.2 V.
+        holds = np.interp(0.98 * i[-1], i, v)
+        values = {
+            'Device area': f"{device_area(tb.schematic.dut.symbol.cell) * 1e12:.1f} µm²",
+            'V(iin)': f"{np.interp(0.8, v, np.array(tb.sim_iv.iin.voltage)):.3f} V",
+            'Copy error at 0.6 V': f"{(at(0.6) / 40 - 1) * 100:+.1f} %",
+            'Copy error at 0.8 V': f"{(at(0.8) / 40 - 1) * 100:+.1f} %",
+            'I(0.3 V) / I(0.6 V)': f"{at(0.3) / at(0.6):.3f}",
+            'I(0.45 V) / I(1.2 V)': f"{at(0.45) / at(1.2):.3f}",
+            'I(1.2 V) / I(0.6 V)': f"{at(1.2) / at(0.6):.4f}",
+            'Holds ≥ 98 % from': f"{holds:.2f} V",
+        }
+        rows.append((label, *[values[c] for c in columns]))
+    return table(("Ratio-4 mirror", *columns), *rows)
+
 # Module 1: unit size and unit elements.
 cell MirrorCurves:
+    COLUMNS = ('Device area', 'V(iin)', 'Copy error at 0.6 V', 'I(0.3 V) / I(0.6 V)', 'I(1.2 V) / I(0.6 V)')
+
+    viewgen report_sizes(self) -> Report:
+        .markdown(mirror_table(self.COLUMNS, [('u2', "units 2 µm × 2 µm"), ('u1x2', "units 1 µm × 2 µm")]))
+
+    viewgen report_example(self) -> Report:
+        .markdown(mirror_table(self.COLUMNS, [('u2', "example design")]))
+
     viewgen report(self) -> Report:
         x, series = mirror_series([('u1', '1 µm × 1 µm units'), ('u2', '2 µm × 2 µm units'),
             ('w4', 'one 4 µm wide device')])
         .plot2d(x, *series, xlabel="output voltage (V)", ylabel="output current (µA)")
 
+# Module 1, deep dive: 500 ohm of ground wire at the source of n4. kind:
+# 'wire' (nothing done about it), 'trimmed' (m=5 for n4) or 'balanced' (2k at
+# the sources of n0 and n1, where the other kinds have a negligible 1 mohm).
+cell WireMirrorTb:
+    kind = Parameter(str)
+
+    viewgen schematic(self) -> Schematic:
+        net vss, vdd, iin, iout1, iout4, s0, s1, s4
+        Gnd gnd: .p -- vss; .pos=(0,-9)
+        Vdc vdd_src: .$dc=1.2; .p -- vdd; .n -- vss; .pos=(0,4)
+        Idc iref: .$dc=10u; .p -- vdd; .n -- iin; .pos=(6,12)
+        Vdc vout1_src: .$dc=600m; .p -- iout1; .n -- vss; .pos=(22,4)
+        Vdc vout4_src: .$dc=600m; .p -- iout4; .n -- vss; .pos=(38,4)
+        r = 2e3 if self.kind == 'balanced' else 1e-3
+        Res r0: .$r=r; .p -- s0; .n -- vss; .pos=(6,-3)
+        Res r1: .$r=r; .p -- s1; .n -- vss; .pos=(15,-3)
+        Res rwire: .$r=500; .p -- s4; .n -- vss; .pos=(31,-3)
+        Nmos n0: .$w=1u; .$l=1u; .d -- iin; .g -- iin; .s -- s0; .b -- vss; .orient=FlippedNorth; .pos=(10,4)
+        Nmos n1: .$w=1u; .$l=1u; .d -- iout1; .g -- iin; .s -- s1; .b -- vss; .pos=(15,4)
+        Nmos n4: .$w=1u; .$l=1u; .$m=5 if self.kind == 'trimmed' else 4; .d -- iout4; .g -- iin; .s -- s4; .b -- vss; .pos=(31,4)
+
+    viewgen sim_ratio(self) -> Simulation:
+        .simulate().dc_sweep(self.schematic.iref, 2e-6, 25e-6, 47)
+
+cell WireMirror:
+    viewgen report(self) -> Report:
+        kinds = [('wire', 'wire only'), ('trimmed', 'trimmed to m = 5'), ('balanced', 'balanced')]
+        sims = [WireMirrorTb(kind).sim_ratio for kind, _ in kinds]
+        .plot2d(np.array(sims[0].sweep) * 1e6,
+            *[(label, np.array(sim.vout4_src.p.current) / np.array(sim.vout1_src.p.current))
+                for sim, (_, label) in zip(sims, kinds)],
+            xlabel="reference current (µA)", ylabel="4× output / 1× output")
+
+# Module 2: a transistor stacked on the output of a simple mirror, its gate
+# set by hand.
+cell StackedTb:
+    vc = Parameter(R, default=800m)
+
+    viewgen schematic(self) -> Schematic:
+        net vss, vdd, iin, x, vc, iout
+        Gnd gnd: .p -- vss; .pos=(0,-6)
+        Vdc vdd_src: .$dc=1.2; .p -- vdd; .n -- vss; .pos=(0,4)
+        Idc iref: .$dc=10u; .p -- vdd; .n -- iin; .pos=(6,10)
+        Nmos n0: .$w=1u; .$l=1u; .d -- iin; .g -- iin; .s -- vss; .b -- vss; .orient=FlippedNorth; .pos=(10,0)
+        Nmos n1: .$w=1u; .$l=1u; .d -- x; .g -- iin; .s -- vss; .b -- vss; .pos=(18,0)
+        Nmos stacked: .$w=1u; .$l=1u; .d -- iout; .g -- vc; .s -- x; .b -- vss; .pos=(18,10)
+        Vdc vc_src: .$dc=self.vc; .p -- vc; .n -- vss; .pos=(12,6)
+        Vdc vout_src: .$dc=600m; .p -- iout; .n -- vss; .pos=(26,4)
+
+    viewgen sim_iv(self) -> Simulation:
+        .simulate().dc_sweep(self.schematic.vout_src, 0, 1.2, 121)
+
+cell Stacked:
+    viewgen report(self) -> Report:
+        x, [(_, single)] = mirror_series([('u1', '')])
+        vcs = ['600m', '700m', '800m', '1']
+        sims = [StackedTb(vc=R(vc)).sim_iv for vc in vcs]
+        v = np.array(sims[0].sweep)
+        labels = [f"VC = {float(R(vc)):.1f} V" for vc in vcs]
+        # The ratio-4 sweep of the simple mirror, per unit device.
+        single = np.interp(v, np.array(x), np.array(single) / 4)
+        group = . % PlotGroup()
+        .plot2d(v, ("no stacked transistor", single), *[(l, ua(sim.vout_src.p.current)) for l, sim in zip(labels, sims)],
+            xlabel="output voltage (V)", ylabel="output current (µA)", group=group)
+        .plot2d(v, ("no stacked transistor", v), *[(l, sim.x.voltage) for l, sim in zip(labels, sims)],
+            xlabel="output voltage (V)", ylabel="drain of n1 (V)", group=group, height=220)
+
 # Module 2: simple, cascode and low-voltage cascode.
 cell CascodeCurves:
+    viewgen report_cost(self) -> Report:
+        .markdown(mirror_table(('Device area', 'I(1.2 V) / I(0.6 V)', 'Holds ≥ 98 % from', 'V(iin)'),
+            [('u1', "simple, 1 µm × 1 µm units"), ('u4x10', "simple, 4 µm × 10 µm units"),
+            ('cascode1', "cascode, 1 µm × 1 µm units"), ('cascode', "cascode, 2 µm × 1 µm units")]))
+
+    COLUMNS = ('Device area', 'Copy error at 0.8 V', 'I(0.45 V) / I(1.2 V)', 'I(1.2 V) / I(0.6 V)', 'V(iin)')
+
+    viewgen report_headroom(self) -> Report:
+        .markdown(mirror_table(self.COLUMNS, [('cascode', "example design (stacked diodes, 2 µm × 1 µm)"),
+            ('lv', "low-voltage (rb = 30 kΩ, 1 µm × 1 µm)")]))
+
+    viewgen report_example(self) -> Report:
+        .markdown(mirror_table(self.COLUMNS, [('cascode', "example design")]))
+
     viewgen report(self) -> Report:
         x, series = mirror_series([('u1', 'simple, 1 µm × 1 µm'), ('cascode', 'cascode, stacked diodes'),
             ('lv', 'low-voltage cascode')])
         .plot2d(x, *series, xlabel="output voltage (V)", ylabel="output current (µA)")
 
-# Module 3: the amplifier with a resistor load, and the telescopic cascode
-# of the deep dive.
-cell AmpRes:
-    viewgen symbol(self) -> Symbol:
-        input vin
-        input ibias
-        input vcn
-        input vcp
-        output vout
-        inout vdd
-        inout vss
+# Module 2, deep dive: the faulty mirror of cascode_debug.ord and the correct
+# one of examples.ord.
+cell FaultyCascode:
+    viewgen report(self) -> Report:
+        rows = []
+        for n in 1, 2, 4:
+            faulty, fixed = [ua(tb(ratio=n).sim_op.vout_src.p.current)[0] for tb in (FaultyCascodeTb, CascodeMirrorTb)]
+            rows.append((str(n), f"{faulty:.2f} µA", f"{(faulty / n / 10 - 1) * 100:+.1f} %", f"{(fixed / n / 10 - 1) * 100:+.1f} %"))
+        .markdown(table(("ratio", "Output at 0.8 V", "Error", "Error once fixed"), *rows))
+
+# Module 3: a common-source amplifier with a resistor load.
+cell ResistorAmpTb:
+    r = Parameter(R, default=50k)
+    w = Parameter(R, default=1u)
 
     viewgen schematic(self) -> Schematic:
-        port vdd: .orient=East; .pos=(0,16)
-        port ibias: .pos=(0,10)
-        port vin: .pos=(0,3)
-        port vcn: .pos=(0,6)
-        port vcp: .pos=(8,13)
-        port vout: .pos=(18,8)
-        port vss: .orient=East; .pos=(0,-2)
+        net vss, vdd, vin, vout
+        Gnd gnd: .p -- vss; .pos=(0,-5)
+        Vdc vdd_src: .$dc=1.2; .p -- vdd; .n -- vss; .pos=(0,4)
+        Vdc vin_src: .$dc=500m; .p -- vin; .n -- vss; .pos=(6,0)
+        Res rl: .$r=self.r; .p -- vdd; .n -- vout; .pos=(12,9)
+        Nmos mn: .$w=self.w; .$l=1u; .d -- vout; .g -- vin; .s -- vss; .b -- vss; .pos=(12,2)
 
-        Pmos mp0: .pos=(6,11); .orient=FlippedNorth; .$w=2u; .$l=1u; .d -- ibias; .g -- ibias; .s -- vdd; .b -- vdd
-        Res rl: .pos=(10,12); .$r=50k; .p -- vdd; .n -- vout
-        Nmos mn: .pos=(10,3); .$w=1u; .$l=1u; .d -- vout; .g -- vin; .s -- vss; .b -- vss
+    viewgen sim_tf(self) -> Simulation:
+        .simulate().dc_sweep(self.schematic.vin_src, 0.3, 0.7, 201)
 
+cell ResistorAmp:
+    viewgen report(self) -> Report:
+        rs = ['20k', '50k', '100k', '200k']
+        sims = [ResistorAmpTb(r=R(r)).sim_tf for r in rs]
+        .plot2d(sims[0].sweep, *[(r + "Ω", sim.vout.voltage) for r, sim in zip(rs, sims)],
+            xlabel="input voltage (V)", ylabel="output voltage (V)")
+
+# Module 3: Amp of examples.ord with cascodes on the NMOS side, the PMOS side
+# or both (the telescopic cascode of the deep dive).
 cell AmpCasc:
+    nmos = Parameter(bool, default=True)
+    pmos = Parameter(bool, default=True)
+
     viewgen symbol(self) -> Symbol:
         input vin
         input ibias
@@ -177,25 +416,34 @@ cell AmpCasc:
         inout vss
 
     viewgen schematic(self) -> Schematic:
-        port vdd: .orient=East; .pos=(0,16)
+        port vdd: .orient=East; .pos=(0,22)
         port ibias: .pos=(0,10)
-        port vin: .pos=(0,3)
-        port vcn: .pos=(0,6)
+        port vin: .pos=(0,1)
+        port vcn: .pos=(0,7)
         port vcp: .pos=(8,13)
-        port vout: .pos=(18,8)
-        port vss: .orient=East; .pos=(0,-2)
+        port vout: .pos=(18,10)
+        port vss: .orient=East; .pos=(0,-4)
 
         net pc, nm
-        Pmos mp0: .pos=(6,11); .orient=FlippedNorth; .$w=2u; .$l=1u; .d -- ibias; .g -- ibias; .s -- vdd; .b -- vdd
-        Pmos mp1: .pos=(10,17); .$w=2u; .$l=1u; .d -- pc; .g -- ibias; .s -- vdd; .b -- vdd
-        Pmos mp1c: .pos=(10,11); .$w=2u; .$l=1u; .d -- vout; .g -- vcp; .s -- pc; .b -- vdd
-        Nmos mnc: .pos=(10,5); .$w=1u; .$l=1u; .d -- vout; .g -- vcn; .s -- nm; .b -- vss
-        Nmos mn: .pos=(10,-1); .$w=1u; .$l=1u; .d -- nm; .g -- vin; .s -- vss; .b -- vss
+        Pmos mp0: .pos=(6,17); .orient=FlippedNorth; .$w=2u; .$l=1u; .d -- ibias; .g -- ibias; .s -- vdd; .b -- vdd
+        Pmos mp1: .pos=(10,17); .$w=2u; .$l=1u; .g -- ibias; .s -- vdd; .b -- vdd
+        Nmos mn: .pos=(10,-1); .$w=1u; .$l=1u; .g -- vin; .s -- vss; .b -- vss
+        if self.pmos:
+            Pmos mp1c: .pos=(10,11); .$w=2u; .$l=1u; .d -- vout; .g -- vcp; .s -- pc; .b -- vdd
+            mp1.d -- pc
+        else:
+            mp1.d -- vout
+        if self.nmos:
+            Nmos mnc: .pos=(10,5); .$w=1u; .$l=1u; .d -- vout; .g -- vcn; .s -- nm; .b -- vss
+            mn.d -- nm
+        else:
+            mn.d -- vout
 
-# Input sweep of an amplifier. kind: 'res' (AmpRes), 'cs' (Amp of examples.ord),
-# 'casc' (AmpCasc). The cascode bias voltages are those of amp_cascode.ord.
+# Input sweep of AmpCasc. The cascode bias voltages are those of
+# amp_cascode.ord.
 cell AmpSweepTb:
-    kind = Parameter(str)
+    nmos = Parameter(bool, default=False)
+    pmos = Parameter(bool, default=False)
 
     viewgen schematic(self) -> Schematic:
         net vss, vdd, vin, vout, ibias, vcn, vcp
@@ -203,26 +451,51 @@ cell AmpSweepTb:
         Gnd gnd: .p -- vss; .pos=(0,0)
         Vdc vdd_src: .$dc=1.2; .n -- vss; .p -- vdd; .pos=(0,6)
         Idc iref: .$dc=10u; .p -- ibias; .n -- vss; .pos=(6,0)
-        Vdc vin_src: .$dc=0.5; .p -- vin; .n -- vss; .pos=(10,0)
+        Vdc vin_src: .$dc=0.5; .p -- vin; .n -- vss; .pos=(11,0)
         Vdc vcn_src: .$dc=0.8; .p -- vcn; .n -- vss; .pos=(20,0)
-        Vdc vcp_src: .$dc=0.4; .p -- vcp; .n -- vss; .pos=(24,0)
+        Vdc vcp_src: .$dc=0.4; .p -- vcp; .n -- vss; .pos=(25,0)
+        AmpCasc dut: .$nmos=self.nmos; .$pmos=self.pmos; .vin -- vin; .ibias -- ibias; .vcn -- vcn; .vcp -- vcp; .vout -- vout; .vdd -- vdd; .vss -- vss; .pos=(14,6)
 
-        if self.kind == 'cs':
-            Amp dut: .vin -- vin; .ibias -- ibias; .vout -- vout; .vdd -- vdd; .vss -- vss; .pos=(14,6)
-        elif self.kind == 'res':
-            AmpRes dut: .vin -- vin; .ibias -- ibias; .vcn -- vcn; .vcp -- vcp; .vout -- vout; .vdd -- vdd; .vss -- vss; .pos=(14,6)
-        else:
-            AmpCasc dut: .vin -- vin; .ibias -- ibias; .vcn -- vcn; .vcp -- vcp; .vout -- vout; .vdd -- vdd; .vss -- vss; .pos=(14,6)
+    viewgen sim_full(self) -> Simulation:
+        .simulate().dc_sweep(self.schematic.vin_src, 0, 1.2, 601)
 
-    viewgen sim_tf(self) -> Simulation:
-        .simulate().dc_sweep(self.schematic.vin_src, 0.3, 0.7, 201)
+    viewgen sim_fine(self) -> Simulation:
+        .simulate().dc_sweep(self.schematic.vin_src, 0.4, 0.55, 3001)
 
-# Module 3: transfer curves of the three loads.
 cell AmpCurves:
+    # Transfer curves of the three loads.
     viewgen report(self) -> Report:
-        kinds = [('res', '50 kΩ resistor'), ('cs', 'current source'),
-            ('casc', 'cascode (deep dive)')]
-        sims = [AmpSweepTb(kind).sim_tf for kind, _ in kinds]
-        .plot2d(sims[0].sweep,
-            *[(label, [float(v) for v in sim.vout.voltage]) for sim, (_, label) in zip(sims, kinds)],
+        x = np.array(ResistorAmpTb().sim_tf.sweep)
+        .plot2d(x, ("50 kΩ resistor", ResistorAmpTb().sim_tf.vout.voltage),
+            *[(label, np.interp(x, np.array(sim.sweep), np.array(sim.vout.voltage)))
+                for sim, label in ((AmpSweepTb().sim_full, "current source"),
+                (AmpSweepTb(True, True).sim_full, "cascode (deep dive)"))],
             xlabel="input voltage (V)", ylabel="output voltage (V)")
+
+    viewgen report_loads(self) -> Report:
+        rows = [("50 kΩ resistor", ResistorAmpTb()), ("100 kΩ resistor", ResistorAmpTb(r=100k)),
+            ("100 kΩ resistor, NMOS 4 µm wide", ResistorAmpTb(r=100k, w=4u)),
+            ("200 kΩ resistor, NMOS 4 µm wide", ResistorAmpTb(r=200k, w=4u)),
+            ("PMOS current source, 2 µm × 1 µm", AmpTb())]
+        .markdown(table(("Load", "Gain at 0.6 V", "Input voltage for 0.6 V"),
+            *[(label, f"{m['gain']:.1f} V/V", f"{m['vin'] * 1000:.0f} mV") for label, m in
+                [(label, amp_metrics(tb)) for label, tb in rows]]))
+
+    viewgen report_example(self) -> Report:
+        m = amp_metrics(AmpTb())
+        .markdown(table(("Amp", "Gain at 0.6 V", "Output range (≥ half gain)", "Supply current", "Device area"),
+            ("example design", f"{m['gain']:.1f} V/V", f"{m['range'][0]:.2f} V ... {m['range'][1]:.2f} V",
+            f"{m['idd'] * 1e6:.1f} µA", f"{device_area(Amp()) * 1e12:.1f} µm²")))
+
+    # Gain over the output voltage, by what is cascoded.
+    viewgen report_cascodes(self) -> Report:
+        x = np.linspace(0.1, 1.1, 201)
+        series = []
+        for label, nmos, pmos in (("nothing cascoded", False, False), ("PMOS side", False, True),
+            ("NMOS side", True, False), ("both sides", True, True)):
+            sim = AmpSweepTb(nmos, pmos).sim_fine
+            vout = np.array(sim.vout.voltage)
+            gain = -np.gradient(vout, np.array(sim.sweep))
+            # vout falls with vin, np.interp needs rising values.
+            series.append((label, np.interp(x, vout[::-1], gain[::-1], left=np.nan, right=np.nan)))
+        .plot2d(x, *series, xlabel="output voltage (V)", ylabel="gain (V/V)")

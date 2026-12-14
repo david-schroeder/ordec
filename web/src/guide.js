@@ -29,8 +29,10 @@
 //                                    no gates.
 //   <ordec-predict key=.. answer=..> prediction buttons (data-p, data-verdict)
 //   <ordec-quiz key=..>              .q blocks with data-answer, ol, .ex
-//   <ordec-demo fn=..>               in-page demo, a function of demos.js
-//   <ordec-view view=.. height=..>   static view, e.g. a schematic or a report
+//   <ordec-view view=.. height=..>   static view, e.g. a schematic or a report.
+//                                    All figures, curves and result tables are
+//                                    such views; pages contain no drawings or
+//                                    typed-in results.
 //   <a data-page="m2.html">          link to another page of the course
 //
 // Headings with data-step form the step list in the header; data-done names
@@ -55,7 +57,6 @@ import { schematicCss } from './schematic-css.js';
 import { STORAGE_VERSION, storageKey, lessonStem, readCourseState } from './course-state.js';
 import { InlineView } from './inline-view.js';
 import { Lab } from './guide-lab.js';
-import { plot } from './guide-plot.js';
 
 const MODE_KEY = 'ordecGuideMode';
 
@@ -165,7 +166,6 @@ function build(newMode) {
     all('ordec-reveal').forEach(setupReveal);
     all('ordec-predict').forEach(setupPredict);
     all('ordec-quiz').forEach(setupQuiz);
-    all('ordec-demo').forEach(el => demos[el.getAttribute('fn')](el, { plot }));
     all('a[data-page]').forEach(a => {
         a.href = '#' + new URLSearchParams({ course: course.name, page: a.dataset.page });
     });
@@ -491,16 +491,6 @@ for (const css of [await schematicCss, course.guide.css]) {
 }
 const notes = document.createElement('template').content;
 notes.append(element(`<div>${course.guide.notes}</div>`));
-
-// demos.js is part of the course package, as trusted as the frontend itself.
-const demosUrl = URL.createObjectURL(new Blob([course.guide.js], { type: 'text/javascript' }));
-const demos = await import(/* @vite-ignore */ demosUrl);
-URL.revokeObjectURL(demosUrl);
-
-// Redraw the demo plots when their size or the theme changes.
-const redraw = () => body.querySelectorAll('canvas').forEach(cv => cv._o && plot(cv, cv._o));
-new ResizeObserver(redraw).observe(body);
-new MutationObserver(redraw).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
 document.title = `${page.title} · ORDeC`;
 $('title').textContent = page.title;

@@ -8,9 +8,8 @@
     --bg: #eceff3; --panel: #ffffff; --panel2: #f5f7f9;
     --ink: #14202b; --ink2: #415366; --ink3: #76859a;
     --line: #c9d2dc; --line2: #e0e6ec;
-    --n: #1f62c4; --n-soft: #dbe8fa; --p: #b02a78; --p-soft: #f7dfed;
+    --n-soft: #dbe8fa; --p: #b02a78; --p-soft: #f7dfed;
     --tri: #9a5b06; --tri-soft: #f8e8cc; --sat: #17704f; --sat-soft: #d6eee3;
-    --cut: #667282; --cut-soft: #e4e8ed;
     --q: #d9480f; --accent: #17426b; --ord: #5b3fa0; --ord-soft: #ebe5f7;
     --serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
     --sans: var(--font-sans);
@@ -27,9 +26,8 @@ body.theme-dark .guide {
     --bg: #111921; --panel: #192530; --panel2: #15202a;
     --ink: #e7eef5; --ink2: #aab7c5; --ink3: #7c8b9b;
     --line: #304050; --line2: #263340;
-    --n: #62a6f5; --n-soft: #1c3453; --p: #ea72b5; --p-soft: #47243a;
+    --n-soft: #1c3453; --p: #ea72b5; --p-soft: #47243a;
     --tri: #e3ab52; --tri-soft: #3b3017; --sat: #52c9a0; --sat-soft: #163a2e;
-    --cut: #8f9baa; --cut-soft: #27323d;
     --q: #ff7d49; --accent: #8cc0f0; --ord: #b9a2f0; --ord-soft: #2d2545;
 }
 
@@ -227,63 +225,30 @@ body.theme-dark .guide {
 .guide .btn.small { padding: 3px 9px; font-size: 13px; }
 .guide .btn:disabled { opacity: .45; cursor: not-allowed; }
 
-/* Labs (ordec-lab) and in-page demos (.lab without ordlab). */
-ordec-lab, ordec-reveal, ordec-predict, ordec-quiz, ordec-demo, ordec-view { display: block; }
-.guide .lab, .guide ordec-lab { border: 1px solid var(--line); background: var(--panel); margin: 22px 0 26px; }
-.guide .lab > header, .guide ordec-lab > header {
+/* Labs (ordec-lab). */
+ordec-lab, ordec-reveal, ordec-predict, ordec-quiz, ordec-view { display: block; }
+.guide ordec-lab { border: 1px solid var(--ord); background: var(--panel); margin: 22px 0 26px; }
+.guide ordec-lab > header {
     padding: 9px 16px;
-    border-bottom: 1px solid var(--line2);
+    border-bottom: 1px solid var(--ord);
     font: 600 14.5px/1.4 var(--sans);
     display: flex;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 4px 12px;
     align-items: baseline;
-    background: var(--panel2);
+    background: var(--ord-soft);
+    color: var(--ord);
 }
-.guide .lab > header small, .guide ordec-lab > header small {
+.guide ordec-lab > header small {
     font-weight: 400;
     color: var(--ink3);
     font-size: 13px;
 }
-.guide ordec-lab { border-color: var(--ord); }
-.guide ordec-lab > header { background: var(--ord-soft); color: var(--ord); border-bottom-color: var(--ord); }
 .guide ordec-lab.lab-passed > header small { color: var(--sat); font-weight: 600; }
 .guide .lab-body { padding: 14px 16px; }
 .guide .lab-body > p { font-size: 15.5px; }
-.guide .ctls {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-    gap: 12px 26px;
-    margin-bottom: 12px;
-}
-.guide .ctl { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font: 14px var(--sans); align-items: baseline; }
-.guide .ctl span { color: var(--ink2); }
-.guide .ctl output { font-variant-numeric: tabular-nums; font-weight: 600; }
-.guide .ctl input { grid-column: 1/3; width: 100%; accent-color: var(--accent); }
-.guide .nudge { display: flex; gap: 6px; grid-column: 1/3; }
-.guide canvas.plot { display: block; width: 100%; height: 280px; background: var(--panel); border: 1px solid var(--line2); }
 .guide .cap { font: 13px/1.45 var(--sans); color: var(--ink3); margin: 6px 0 0; }
-.guide .readouts {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-    gap: 1px;
-    background: var(--line2);
-    border: 1px solid var(--line2);
-    margin: 12px 0 4px;
-}
-.guide .ro { background: var(--panel); padding: 8px 11px; font-family: var(--sans); min-width: 0; }
-.guide .ro b { display: block; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.guide .ro span { font-size: 12.5px; color: var(--ink3); }
-.guide .say {
-    margin: 12px 0 0;
-    padding: 10px 14px;
-    background: var(--panel2);
-    border-left: 3px solid var(--q);
-    font-size: 15px;
-    line-height: 1.5;
-    max-width: none;
-}
 .guide .specs { list-style: none; padding: 0; margin: 10px 0 14px; font: 14.5px/1.45 var(--sans); display: grid; gap: 4px; }
 .guide .specs li { position: relative; padding-left: 26px; color: var(--ink2); }
 .guide .specs li::before { content: "□"; position: absolute; left: 2px; top: 0; color: var(--ord); }
@@ -331,16 +296,6 @@ ordec-lab, ordec-reveal, ordec-predict, ordec-quiz, ordec-demo, ordec-view { dis
 @media (max-width: 800px) {
     .guide .lab-panes { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr 1fr; height: 820px; }
     .guide .lab-result { border-left: 0; border-top: 1px solid var(--line); }
-}
-.guide .toggles { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; font: 14px var(--sans); }
-.guide .toggles label {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-    border: 1px solid var(--line);
-    padding: 4px 10px;
-    cursor: pointer;
-    background: var(--panel);
 }
 
 /* Hints and derivations. */
@@ -403,16 +358,8 @@ ordec-lab, ordec-reveal, ordec-predict, ordec-quiz, ordec-demo, ordec-view { dis
 }
 
 /* Schematic figures. */
-.guide svg.sch { display: block; width: 100%; height: auto; max-width: 560px; background: var(--panel); border: 1px solid var(--line2); }
-.guide .sch .w { stroke: var(--ink2); stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.guide .sch .w.hi { stroke: var(--q); stroke-width: 2.4; }
-.guide .sch .f { fill: var(--ink2); }
-.guide .sch .bx { fill: var(--panel2); stroke: var(--ink3); stroke-width: 1.2; }
-.guide .sch text { font: 13px var(--sans); fill: var(--ink2); }
-.guide .sch text.b { fill: var(--ink); font-weight: 600; }
-.guide .sch text.q { fill: var(--q); font-weight: 600; }
 .guide .figrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; margin: 16px 0; }
-.guide .figrow figure, .guide figure { margin: 0; min-width: 0; }
+.guide figure { margin: 0 0 16px; min-width: 0; }
 .guide figcaption { font: 13px/1.45 var(--sans); color: var(--ink3); margin-top: 6px; }
 
 /* Predictions (ordec-predict). */
@@ -432,22 +379,12 @@ ordec-lab, ordec-reveal, ordec-predict, ordec-quiz, ordec-demo, ordec-view { dis
     color: var(--ink2);
 }
 .guide .pred b { color: var(--ink); }
-.guide .pred svg { display: block; width: 100%; height: auto; margin-bottom: 6px; }
-.guide .pred svg .ax { stroke: var(--ink3); stroke-width: 1.2; fill: none; }
-.guide .pred svg .cv { stroke: var(--n); stroke-width: 2.6; fill: none; }
 .guide .pred[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--n-soft); color: var(--ink); }
 .guide .pred.right { border-color: var(--sat); background: var(--sat-soft); }
 .guide .pred.wrong { opacity: .55; }
 
 /* Tables and cards. */
-.guide table.tbl { border-collapse: collapse; width: 100%; font: 14px/1.45 var(--sans); background: var(--panel); margin: 12px 0 18px; }
-.guide .tbl th, .guide .tbl td { border-bottom: 1px solid var(--line2); padding: 6px 9px; text-align: left; }
-.guide .tbl th { background: var(--panel2); font-weight: 600; }
-.guide .tbl td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.guide .tbl .bad { color: var(--p); font-weight: 600; }
-.guide .tbl .good { color: var(--sat); font-weight: 600; }
-.guide .tblwrap { overflow-x: auto; max-width: 100%; }
-.guide .card { border: 1px solid var(--line); background: var(--panel); max-width: 70ch; margin: 20px 0; }
+.guide .card { border: 1px solid var(--line); background: var(--panel); max-width: 90ch; margin: 20px 0; }
 .guide .card header {
     display: flex;
     justify-content: space-between;

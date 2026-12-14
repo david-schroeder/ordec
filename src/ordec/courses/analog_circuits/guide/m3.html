@@ -9,35 +9,20 @@
 
 <!-- ============ THINK IT THROUGH ============ -->
 <h2 data-step="Think it through"><span class="kind">Think it through</span>What sets the gain?</h2>
-<p>The transistor turns a gate voltage change Δ<i>V</i> into a current change <i>g</i><sub>m</sub>·Δ<i>V</i>. The load at the drain turns that current back into a voltage change: the larger its resistance, the larger the output change. So the gain is <i>g</i><sub>m</sub> times the resistance at the output. Try both kinds of load in the demo.</p>
+<p>The transistor turns a gate voltage change Δ<i>V</i> into a current change <i>g</i><sub>m</sub>·Δ<i>V</i>. The load at the drain turns that current back into a voltage change: the larger its resistance, the larger the output change. So the gain is <i>g</i><sub>m</sub> times the resistance at the output. So is a larger resistor the answer?</p>
 
-<ordec-demo fn="amplifier" class="lab">
-  <header><span>Demo: an amplifier with two kinds of load</span><small>approximate transistor model</small></header>
-  <div class="lab-body">
-    <p>An NMOS input transistor with its gate at <i>V</i><sub>in</sub> and one of two loads to the 1.2 V supply. The plot shows the output voltage against the input voltage; the marker is where you set the input.</p>
-    <div class="toggles" role="radiogroup" aria-label="Load">
-      <label><input type="radio" name="load3" value="res" checked> 60 kΩ resistor</label>
-      <label><input type="radio" name="load3" value="cs"> a copy of the 10 µA reference (current source)</label>
-    </div>
-    <div class="ctls">
-      <label class="ctl"><span><i>V</i><sub>in</sub></span><output></output><input class="vin" type="range" min="0.3" max="0.7" step="0.0005" value="0.48"><span class="nudge"><button class="btn small" type="button" data-nudge="-0.001">−1 mV</button><button class="btn small" type="button" data-nudge="0.001">+1 mV</button></span></label>
-    </div>
-    <canvas class="plot" aria-label="Output voltage against input voltage"></canvas>
-    <div class="readouts">
-      <div class="ro"><b class="r-out">-</b><span>Output voltage</span></div>
-      <div class="ro"><b class="r-gain">-</b><span>Gain here (ΔV<sub>out</sub> / ΔV<sub>in</sub>)</span></div>
-      <div class="ro"><b class="r-win">-</b><span>Input range for an output from 1.0 V to 0.2 V</span></div>
-    </div>
-    <p class="say"></p>
-  </div>
-</ordec-demo>
-
+<figure>
+<ordec-view view="ResistorAmpTb().schematic" height="340"></ordec-view>
+<figcaption>An NMOS transistor with a resistor as its load. <code>vin_src</code> carries the signal and sets the bias point.</figcaption>
+</figure>
+<ordec-view view="ResistorAmp().report"></ordec-view>
+<p class="cap">SG13G2 simulation: output against input voltage for four load resistors. The slope of a curve is the gain.</p>
+<p>It helps, but less than it should: ten times the resistance, from 20 kΩ to 200 kΩ, raises the gain at an output of 0.6 V only from 2.5 to 6.1.</p>
 <p>Questions to take into the lab:</p>
 <ol class="ask">
-  <li>With the resistor, why can't you simply make it ten times larger? Think about the bias current, which has to flow through it too.</li>
+  <li>Why does the gain not grow with the resistor? Think about the bias current, which has to flow through it too, and about what a smaller current does to <i>g</i><sub>m</sub>.</li>
   <li>The ideal load would carry the bias current but resist every <i>change</i> of current. Which circuit from modules 1 and 2 does exactly that?</li>
   <li>The load has to sit between the output and the supply, so it must source current rather than sink it. What does the NMOS mirror look like upside down?</li>
-  <li>With the current-source load, how precisely must you set <i>V</i><sub>in</sub> to keep the output away from both rails? What does that mean for a real circuit?</li>
 </ol>
 
 <!-- ============ BUILD IT ============ -->
@@ -76,16 +61,10 @@
 </div>
 </div>
 <div class="eq">A<sub>v</sub> = −g<sub>m</sub> · (r<sub>o,n</sub> ∥ r<sub>o,p</sub>)<small>the output resistance is both transistors' r<sub>o</sub> in parallel</small></div>
-<div class="tblwrap"><table class="tbl">
-  <tr><th>Load (NMOS 1 µm × 1 µm)</th><th>Gain at 0.6 V</th><th>Supply current</th></tr>
-  <tr><td>50 kΩ resistor</td><td class="n bad">3.7 V/V</td><td class="n">22.0 µA</td></tr>
-  <tr><td>100 kΩ resistor</td><td class="n bad">4.8 V/V</td><td class="n">16.0 µA</td></tr>
-  <tr><td>100 kΩ resistor, NMOS 4 µm wide</td><td class="n bad">7.4 V/V</td><td class="n">16.0 µA</td></tr>
-  <tr><td>PMOS current source, 2 µm × 1 µm</td><td class="n good">25.0 V/V</td><td class="n">19.9 µA</td></tr>
-</table></div>
-<p class="cap">SG13G2 simulation. The supply current includes the 10 µA reference branch.</p>
+<ordec-view view="AmpCurves().report_loads"></ordec-view>
+<p class="cap">SG13G2 simulation. The NMOS is 1 µm × 1 µm unless noted.</p>
 <p>The resistor can't win: whatever it drops at the bias point is taken from the output's room to move, and with 1.2 V there isn't much. Even 200 kΩ with a four times wider input transistor reaches only 8.7. The current source has no such limit.</p>
-<div class="box note"><b class="t">The catch</b><p>An amplifier this sensitive cannot be biased by setting its input voltage: a few millivolts of offset, or a few degrees of temperature, push its output into a rail. Real circuits set the bias point with <b>feedback</b>, which is module 7.</p></div>
+<div class="box note"><b class="t">The catch</b><p>An amplifier this sensitive cannot be biased by setting its input voltage: a few millivolts of offset, or a chip slightly faster than the last one, push its output into a rail. Real circuits set the bias point with <b>feedback</b>, which is module 7.</p></div>
 </ordec-reveal>
 
 <!-- ============ LOOK CLOSER ============ -->
@@ -94,11 +73,12 @@
 <ordec-note ref="reports"></ordec-note>
 <h3>Predict first</h3>
 <p>What does the output voltage of the current-source amplifier do as the input sweeps from 0 V to 1.2 V?</p>
+<ordec-view view="Predict().amp"></ordec-view>
 <ordec-predict key="pred3" answer="b" aria-label="Predicted transfer curves">
-  <button data-p="a" data-verdict="You picked A. That would be an amplifier with constant gain everywhere; real transistors leave saturation near both rails, and the curve flattens there."><svg viewBox="0 0 120 70"><path class="ax" d="M10 5V62H115"/><path class="cv" d="M10 10L112 60"/></svg>A · a straight line falling from 1.2 V to 0 V</button>
-  <button data-p="b" data-verdict="You picked B. That is what the simulation shows."><svg viewBox="0 0 120 70"><path class="ax" d="M10 5V62H115"/><path class="cv" d="M10 9H48C54 9 56 12 58 20L62 50C64 57 68 59 76 59H112"/></svg>B · flat at the top, a steep drop, flat at the bottom</button>
-  <button data-p="c" data-verdict="You picked C. The common-source amplifier inverts: more input voltage means more current through mn, which pulls the output down."><svg viewBox="0 0 120 70"><path class="ax" d="M10 5V62H115"/><path class="cv" d="M10 59H48C54 59 56 56 58 48L62 18C64 11 68 9 76 9H112"/></svg>C · flat at the bottom, a steep rise, flat at the top</button>
-  <button data-p="d" data-verdict="You picked D. Close for the cascode, but the drop always has a finite slope: that slope is the gain."><svg viewBox="0 0 120 70"><path class="ax" d="M10 5V62H115"/><path class="cv" d="M10 9H60V59H112"/></svg>D · a step: 1.2 V, then exactly 0 V</button>
+  <button data-p="a" data-verdict="You picked A. That would be an amplifier with constant gain everywhere; real transistors leave saturation near both rails, and the curve flattens there."><b>A</b> · a straight line falling from 1.2 V to 0 V</button>
+  <button data-p="b" data-verdict="You picked B. That is what the simulation shows."><b>B</b> · flat at the top, a steep drop, flat at the bottom</button>
+  <button data-p="c" data-verdict="You picked C. The common-source amplifier inverts: more input voltage means more current through mn, which pulls the output down."><b>C</b> · flat at the bottom, a steep rise, flat at the top</button>
+  <button data-p="d" data-verdict="You picked D. Close for the cascode, but the drop always has a finite slope: that slope is the gain."><b>D</b> · a step: 1.2 V, then exactly 0 V</button>
 </ordec-predict>
 <ordec-lab lesson="amp_transfer.ord" views="Amp().schematic; AmpTb().schematic; AmpTb().sim_op; AmpTb().report_tf?">
   <p>Add two views to <code>AmpTb</code>: a DC sweep <code>sim_tf</code> of <code>vin_src</code> from 0 V to 1.2 V, and a report <code>report_tf</code> that plots the output voltage, <code>sim.vout.voltage</code>, against the input voltage. Use at least 601 points: the interesting part is narrow.</p>
@@ -130,11 +110,8 @@
     <dl>
       <dt>Ports</dt><dd><code>vin</code>, <code>ibias</code>, <code>vout</code>, <code>vdd</code>, <code>vss</code></dd>
       <dt>Devices</dt><dd>NMOS input 1 µm × 1 µm, PMOS load 2 µm × 1 µm</dd>
-      <dt>Gain at 0.6 V</dt><dd>25.0 V/V</dd>
-      <dt>Output range (≥ half gain)</dt><dd>0.26 V ... 0.89 V</dd>
-      <dt>Supply current</dt><dd>19.9 µA (reference included)</dd>
-      <dt>Device area</dt><dd>5.0 µm²</dd>
     </dl>
+    <ordec-view view="AmpCurves().report_example"></ordec-view>
     <p>Small and in spec, but the sizes are the first ones that came to mind. The table in <ordec-labref file="amp_transfer.ord"></ordec-labref> puts your <code>Amp</code> next to it with ✓ marks. Gain comes from <i>g</i><sub>m</sub> and from <i>r</i><sub>o</sub>: which device sizes raise which, and what does each cost?</p>
   </div>
 </div>
@@ -167,18 +144,12 @@
 <figcaption>The telescopic cascode amplifier: a cascode on each side of the output.</figcaption>
 </figure>
 <div>
-<p>Cascoding one side multiplies its resistance by <i>g</i><sub>m</sub><i>r</i><sub>o</sub>, but the output sees both sides in parallel, and a parallel connection is dominated by the smaller resistance. Only cascoding both sides lifts the whole output resistance:</p>
-<div class="tblwrap"><table class="tbl">
-  <tr><th>Cascoded</th><th>Gain at 0.6 V</th><th>Output range</th></tr>
-  <tr><td>nothing</td><td class="n">25 V/V</td><td class="n">0.26 ... 0.89 V</td></tr>
-  <tr><td>PMOS side only</td><td class="n">29 V/V</td><td class="n">0.23 ... 0.84 V</td></tr>
-  <tr><td>NMOS side only</td><td class="n">81 V/V</td><td class="n">0.43 ... 0.80 V</td></tr>
-  <tr><td>both sides</td><td class="n good">154 V/V</td><td class="n">0.45 ... 0.74 V</td></tr>
-</table></div>
-<p class="cap">SG13G2 simulation with the lab's bias voltages. Output range: where the gain stays at least half its value at 0.6 V.</p>
+<p>Cascoding one side multiplies its resistance by <i>g</i><sub>m</sub><i>r</i><sub>o</sub>, but the output sees both sides in parallel, and a parallel connection is dominated by the smaller resistance. Only cascoding both sides lifts the whole output resistance.</p>
 </div>
 </div>
-<p>In SG13G2, the NMOS side has the lower resistance at this current, so cascoding it helps three times more than cascoding the PMOS side. The price is the one from module 2: four transistors stacked between the rails, and an output range that shrinks to about 0.3 V. Getting gain <i>and</i> range at once takes a second stage, which is module 9.</p>
+<ordec-view view="AmpCurves().report_cascodes"></ordec-view>
+<p class="cap">SG13G2 simulation with the lab's bias voltages: the gain at every output voltage, depending on which side is cascoded.</p>
+<p>At 0.6 V, the gain is 25 without cascodes, 29 with the PMOS side cascoded, 81 with the NMOS side and 154 with both. In SG13G2, the NMOS side has the lower resistance at this current, so cascoding it helps three times more than cascoding the PMOS side. The price is the one from module 2: four transistors stacked between the rails, and an output range that shrinks to about 0.3 V. Getting gain <i>and</i> range at once takes a second stage, which is module 9.</p>
 </ordec-reveal>
 
 <!-- ============ QUIZ ============ -->

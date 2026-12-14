@@ -717,9 +717,9 @@ courses_testdata = {
         LessonTestdata(passfails=2, skeleton_passed=[False, True], solution=[
             InsertSolution("""
             # EDIT HERE: the gate voltage
-            Vdc vg_src: .$dc=400m; .p -- vg; .n -- vss; .pos=(4,2)
+            Vdc vg_src: .$dc=400m; .p -- vg; .n -- vss; .pos=(5,2)
             """, """
-            Vdc vg_src: .$dc=497m; .p -- vg; .n -- vss; .pos=(4,2)
+            Vdc vg_src: .$dc=497m; .p -- vg; .n -- vss; .pos=(5,2)
             """),
         ]),
         # Your first sweep: gate sweep and log-scale report.
@@ -940,14 +940,13 @@ def test_course_competition_flag():
 
 @pytest.mark.ihp130
 def test_course_guide():
-    # Every reference of the module pages (lessons, pages, notes, demos,
-    # views) must resolve; the views are evaluated the way the pages'
-    # connection does, in the namespace of guide['src']. A page with a
-    # textbook mode needs the solution of each of its labs.
+    # Every reference of the module pages (lessons, pages, notes, views) must
+    # resolve; the views are evaluated the way the pages' connection does, in
+    # the namespace of guide['src']. A page with a textbook mode needs the
+    # solution of each of its labs.
     data = course_data('analog_circuits')
     guide = data['guide']
     solutions = {l['file']: l['solution'] for l in data['lessons']}
-    demos = set(re.findall(r'^export function (\w+)', guide['js'], re.M))
     notes = set(re.findall(r'data-note="(\w+)"', guide['notes']))
     pages = {p['file'] for p in guide['pages']}
     ns = {}
@@ -962,7 +961,8 @@ def test_course_guide():
             assert all(solutions[l] for l in page_labs)
         assert set(re.findall(r'data-page="([^"]+)"', html)) <= pages
         assert set(re.findall(r'<ordec-note ref="(\w+)"', html)) <= notes
-        assert set(re.findall(r'<ordec-demo fn="(\w+)"', html)) <= demos
+        # Figures, curves and results are views, not drawings or typed-in.
+        assert not re.search(r'<(svg|canvas|img|table)\b', html)
         for view in re.findall(r'<ordec-view view="([^"]+)"', html):
             assert eval(view, ns) is not None, view
     assert labs == list(solutions)

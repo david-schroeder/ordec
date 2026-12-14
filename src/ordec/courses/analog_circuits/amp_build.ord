@@ -33,7 +33,7 @@ cell AmpTb:
         Gnd gnd: .p -- vss; .pos=(0,0)
         Vdc vdd_src: .$dc=1.2; .n -- vss; .p -- vdd; .pos=(0,6)
         Idc iref: .$dc=10u; .p -- ibias; .n -- vss; .pos=(6,0)
-        Vdc vin_src: .$dc=self.vin; .p -- vin; .n -- vss; .pos=(10,0)
+        Vdc vin_src: .$dc=self.vin; .p -- vin; .n -- vss; .pos=(11,0)
 
         Amp dut: .vin -- vin; .ibias -- ibias; .vout -- vout; .vdd -- vdd; .vss -- vss; .pos=(14,6)
 

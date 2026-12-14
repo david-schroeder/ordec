@@ -9,31 +9,20 @@
 
 <!-- ============ THINK IT THROUGH ============ -->
 <h2 data-step="Think it through"><span class="kind">Think it through</span>What makes the current drift?</h2>
-<p>The output transistor's current depends on two voltages: its <i>V</i><sub>GS</sub>, which the mirror holds fixed, and its <i>V</i><sub>DS</sub>, which is the output voltage. If something held <i>V</i><sub>DS</sub> still while the output moves, the drift would vanish. The demo tries one candidate: a second transistor stacked on top, with its gate at a fixed voltage <i>V</i><sub>C</sub> that you set.</p>
+<p>The output transistor's current depends on two voltages: its <i>V</i><sub>GS</sub>, which the mirror holds fixed, and its <i>V</i><sub>DS</sub>, which is the output voltage. If something held <i>V</i><sub>DS</sub> still while the output moves, the drift would vanish. One candidate is a second transistor stacked on top, with its gate at a fixed voltage <i>V</i><sub>C</sub>:</p>
 
-<ordec-demo fn="stacked" class="lab">
-  <header><span>Demo: stack a transistor on the output</span><small>approximate transistor model</small></header>
-  <div class="lab-body">
-    <p>The lower transistor gets the mirror's <i>V</i><sub>GS</sub> for 10 µA. Switch the stacked transistor on, then move its gate voltage and watch three things: how flat the curve gets, where it collapses, and the voltage at the drain of the lower transistor.</p>
-    <div class="ctls">
-      <label class="ctl"><span>Stacked transistor</span><output class="o-stack"></output><input class="stack" type="checkbox" style="grid-column:1/3;width:auto;justify-self:start"></label>
-      <label class="ctl"><span>Its gate voltage <i>V</i><sub>C</sub></span><output class="o-vc"></output><input class="vc" type="range" min="0.5" max="1.2" step="0.01" value="1.0"></label>
-    </div>
-    <canvas class="plot" aria-label="Output current against output voltage, with and without the stacked transistor"></canvas>
-    <div class="readouts">
-      <div class="ro"><b class="r-flat">-</b><span>I(1.2 V) / I(0.6 V)</span></div>
-      <div class="ro"><b class="r-hold">-</b><span>Holds ≥ 98 % from</span></div>
-      <div class="ro"><b class="r-x">-</b><span>Lower drain at 0.6 V → 1.2 V output</span></div>
-    </div>
-    <p class="say"></p>
-  </div>
-</ordec-demo>
-
-<p>The stacked transistor works, but you set <i>V</i><sub>C</sub> by hand, and module 1 taught you what happens to a hand-set gate voltage when the temperature changes. Questions to take into the lab:</p>
+<figure>
+<ordec-view view="StackedTb().schematic" height="340"></ordec-view>
+<figcaption>A 1:1 mirror, <code>n0</code> and <code>n1</code>, with <code>stacked</code> between <code>n1</code> and the output. <code>vc_src</code> sets <i>V</i><sub>C</sub>.</figcaption>
+</figure>
+<p>Compare three things between the curves: how flat the current is, how low the output can go before it collapses, and what the drain of <code>n1</code> does meanwhile.</p>
+<ordec-view view="Stacked().report"></ordec-view>
+<p class="cap">SG13G2 simulation: the output current and the voltage at the drain of <code>n1</code>, without the stacked transistor and with it for four values of <i>V</i><sub>C</sub>.</p>
+<p>The stacked transistor works, but here somebody picked <i>V</i><sub>C</sub> by hand, and module 1 showed that no hand-set gate voltage suits every chip. Questions to take into the lab:</p>
 <ol class="ask">
-  <li>In the demo, the lower drain barely moves while the output swings by 0.6 V. Why does the stacked transistor's source stay put when its drain moves?</li>
+  <li>With the stacked transistor, the drain of <code>n1</code> barely moves while the output swings by 0.6 V. Why does the stacked transistor's source stay put when its drain moves?</li>
   <li>Module 1 found the right <i>V</i><sub>GS</sub> with a diode connection. <i>V</i><sub>C</sub> needs to be one <i>V</i><sub>GS</sub> for the stacked transistor plus some drain voltage for the lower one. Which arrangement of diode-connected transistors produces roughly two <i>V</i><sub>GS</sub>?</li>
-  <li>The copy is exact when both branches see the same voltages. Does the reference branch need the stacked transistor too?</li>
+  <li>The flat curves sit below 10 µA, although the copy should be exact when both branches see the same voltages. Does the reference branch need the stacked transistor too?</li>
 </ol>
 
 <!-- ============ BUILD IT ============ -->
@@ -71,20 +60,14 @@
 </div>
 </div>
 <div class="eq">R<sub>out</sub> ≈ g<sub>m</sub> r<sub>o</sub> · r<sub>o</sub><small>the cascode multiplies the output resistance of the simple mirror (r<sub>o</sub>) by its intrinsic gain g<sub>m</sub> r<sub>o</sub></small></div>
-<div class="tblwrap"><table class="tbl">
-  <tr><th>Ratio-4 mirror</th><th>Device area</th><th>I(1.2 V) / I(0.6 V)</th><th>Holds ≥ 98 % from</th><th>V(iin)</th></tr>
-  <tr><td>simple, 1 µm × 1 µm units</td><td class="n">5 µm²</td><td class="n bad">1.113</td><td class="n">1.07 V</td><td class="n">0.50 V</td></tr>
-  <tr><td>simple, 4 µm × 10 µm units</td><td class="n">200 µm²</td><td class="n bad">1.042</td><td class="n">0.87 V</td><td class="n">0.57 V</td></tr>
-  <tr><td>cascode, 1 µm × 1 µm units</td><td class="n">10 µm²</td><td class="n good">1.012</td><td class="n">0.55 V</td><td class="n">1.06 V</td></tr>
-  <tr><td>cascode, 2 µm × 1 µm units</td><td class="n">20 µm²</td><td class="n good">1.008</td><td class="n">0.47 V</td><td class="n">0.89 V</td></tr>
-</table></div>
+<ordec-view view="CascodeCurves().report_cost"></ordec-view>
 <p class="cap">SG13G2 simulation, I<sub>ref</sub> = 10 µA. "Holds from" is the lowest output voltage above which the current stays within 2 % of its value at 1.2 V.</p>
 <p>The cascode wins on flatness by an order of magnitude, with a twentieth of the area of the long simple mirror. It pays in <b>headroom</b>: the output now needs room for two transistors, and the reference input climbs to two <i>V</i><sub>GS</sub>. With a 1.2 V supply, that matters, and it's the next section.</p>
 </ordec-reveal>
 
 <!-- ============ LOOK CLOSER ============ -->
 <h2 data-step="Look closer" data-done="reveal5"><span class="kind">Look closer</span>Lab 2.2: a cascode for low voltages</h2>
-<p>The cascode mirror with stacked diodes collapses below about 0.47 V. The block designer now needs the 40 µA to hold down to 0.45 V, without spending more than 25 µm² of transistor area. Widening every device lowers the collapse voltage too, but the area limit rules that out. Go back to the demo above: what is the lowest <i>V</i><sub>C</sub> at which the copy still holds?</p>
+<p>The cascode mirror with stacked diodes collapses below about 0.47 V. The block designer now needs the 40 µA to hold down to 0.45 V, without spending more than 25 µm² of transistor area. Widening every device lowers the collapse voltage too, but the area limit rules that out. Go back to the curves above: which <i>V</i><sub>C</sub> lets the output go lowest, and what goes wrong below and above it?</p>
 <p>A table below the checks puts your mirror next to the one you start from, both measured by the same sweep. It is computed again on every change you make: try a value, read the table, try another.</p>
 
 <h3>Predict first</h3>
@@ -126,11 +109,7 @@
 <p>The resistor lowers the cascode gate to <i>V</i><sub>GS</sub> + 0.3 V. In simulation, <code>b</code> drops from 0.42 V to 0.28 V, and the output holds down to 0.40 V instead of 0.47 V.</p>
 </div>
 </div>
-<div class="tblwrap"><table class="tbl">
-  <tr><th>CascodeMirror(ratio=4)</th><th>Device area</th><th>Copy error at 0.8 V</th><th>I(0.45 V) / I(1.2 V)</th><th>I(1.2 V) / I(0.6 V)</th><th>V(iin)</th></tr>
-  <tr><td>example design (stacked diodes, 2 µm × 1 µm)</td><td class="n">20.0 µm²</td><td class="n">−0.1 %</td><td class="n bad">0.976</td><td class="n">1.0078</td><td class="n">0.886 V</td></tr>
-  <tr><td>low-voltage (rb = 30 kΩ, 1 µm × 1 µm)</td><td class="n">10.0 µm²</td><td class="n">+0.5 %</td><td class="n good">0.987</td><td class="n">1.0074</td><td class="n">0.811 V</td></tr>
-</table></div>
+<ordec-view view="CascodeCurves().report_headroom"></ordec-view>
 <div class="box note"><b class="t">The catch</b><p>A resistor is not a transistor: its value varies with process differently than <i>V</i><sub>GS</sub> does, so the 0.3 V step does not track the saturation voltage it is meant to cover. Production designs bias the cascode gate from a separate small branch built from transistors (the <b>wide-swing</b> cascode). You'll build such bias branches in module 10.</p></div>
 </ordec-reveal>
 
@@ -142,12 +121,8 @@
     <dl>
       <dt>Ports</dt><dd><code>iin</code>, <code>iout</code>, <code>vss</code> (a drop-in replacement for <code>Mirror</code>)</dd>
       <dt>Topology</dt><dd>stacked diodes, NMOS units W = 2 µm, L = 1 µm</dd>
-      <dt>Device area (ratio = 4)</dt><dd>20.0 µm²</dd>
-      <dt>Copy error at 0.8 V</dt><dd>−0.1 %</dd>
-      <dt>I(0.45 V) / I(1.2 V)</dt><dd>0.976</dd>
-      <dt>I(1.2 V) / I(0.6 V)</dt><dd>1.0078</dd>
-      <dt>V(iin)</dt><dd>0.886 V</dd>
     </dl>
+    <ordec-view view="CascodeCurves().report_example"></ordec-view>
     <p>Flat and accurate, but generous with headroom and area. The table in <ordec-labref file="cascode_headroom.ord"></ordec-labref> shows your version next to it, with ✓ marks wherever yours is better. The low-voltage cascode above takes four of the five ✓s; getting the fifth as well is up to you.</p>
   </div>
 </div>
@@ -176,12 +151,7 @@
 <ordec-reveal key="reveal6" lesson="cascode_debug.ord" tag="Solution" open-label="Show the solution">
 <p slot="gate"><b>The solution comes next.</b></p>
 <p>The output cascode <code>n1c</code> lacks <code>$m=self.ratio</code>. At ratio 4 it pushes 40 µA through one unit device, which needs a larger <i>V</i><sub>GS</sub> than its partner <code>n0c</code> with 10 µA. Its gate is shared, so its source drops instead: node <code>b</code> sits at 0.265 V while <code>a</code> sits at 0.419 V. <code>n1</code> then has 150 mV less <i>V</i><sub>DS</sub> than <code>n0</code>, and channel-length modulation turns that into a short copy:</p>
-<div class="tblwrap"><table class="tbl">
-  <tr><th>ratio</th><th>Output at 0.8 V</th><th>Error</th><th>Fixed</th></tr>
-  <tr><td>1</td><td class="n">9.99 µA</td><td class="n">−0.1 %</td><td class="n good">−0.1 %</td></tr>
-  <tr><td>2</td><td class="n">19.46 µA</td><td class="n bad">−2.7 %</td><td class="n good">−0.1 %</td></tr>
-  <tr><td>4</td><td class="n">37.44 µA</td><td class="n bad">−6.4 %</td><td class="n good">−0.1 %</td></tr>
-</table></div>
+<ordec-view view="FaultyCascode().report"></ordec-view>
 <p>The output stays flat because the cascode still does its job, holding <code>b</code> still; it just holds it at the wrong voltage. That's why the fault hides at ratio 1 and in a flatness check: only comparing the two branches node by node shows it. The rule from module 1 holds for every device of a branch: <b>a branch that carries n times the current is n copies of the reference branch</b>, cascodes included.</p>
 </ordec-reveal>
 
