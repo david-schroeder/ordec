@@ -6,7 +6,7 @@
 from ordec.core import *
 from ordec.lib import Vdc, Idc, Gnd, Res
 from ordec.lib.ihp130 import Nmos, Pmos
-from ordec.courses.analog_circuits.library import Mirror, CascodeMirror, Amp
+from ordec.courses.analog_circuits.examples import Mirror, CascodeMirror, Amp
 
 def ua(currents):
     """Currents out of a source's p pin, as positive values in µA."""
@@ -96,7 +96,7 @@ cell LvCascodeMirror:
 
 # Output sweep of a ratio-4 mirror. kind selects the mirror: 'u1' (1u x 1u
 # units), 'u2' (2u x 2u units), 'w4' (one 4u wide output device), 'cascode'
-# (library CascodeMirror), 'lv' (LvCascodeMirror).
+# (CascodeMirror of examples.ord), 'lv' (LvCascodeMirror).
 cell MirrorSweepTb:
     kind = Parameter(str)
 
@@ -137,7 +137,7 @@ cell MirrorCurves:
 # Reveal of lesson 7 (module 2): simple, cascode and low-voltage cascode.
 cell CascodeCurves:
     viewgen report(self) -> Report:
-        x, series = mirror_series([('u1', 'simple, 1 µm × 1 µm'), ('cascode', 'cascode (library)'),
+        x, series = mirror_series([('u1', 'simple, 1 µm × 1 µm'), ('cascode', 'cascode, stacked diodes'),
             ('lv', 'low-voltage cascode')])
         .plot2d(x, *series, xlabel="output voltage (V)", ylabel="output current (µA)")
 
@@ -192,7 +192,7 @@ cell AmpCasc:
         Nmos mnc: .pos=(10,5); .$w=1u; .$l=1u; .d -- vout; .g -- vcn; .s -- nm; .b -- vss
         Nmos mn: .pos=(10,-1); .$w=1u; .$l=1u; .d -- nm; .g -- vin; .s -- vss; .b -- vss
 
-# Input sweep of an amplifier. kind: 'res' (AmpRes), 'cs' (library Amp),
+# Input sweep of an amplifier. kind: 'res' (AmpRes), 'cs' (Amp of examples.ord),
 # 'casc' (AmpCasc). The cascode bias voltages are those of lesson 11.
 cell AmpSweepTb:
     kind = Parameter(str)
@@ -220,7 +220,7 @@ cell AmpSweepTb:
 # Reveal of lesson 10 (module 3): transfer curves of the three loads.
 cell AmpCurves:
     viewgen report(self) -> Report:
-        kinds = [('res', '50 kΩ resistor'), ('cs', 'current source (library)'),
+        kinds = [('res', '50 kΩ resistor'), ('cs', 'current source'),
             ('casc', 'cascode (deep dive)')]
         sims = [AmpSweepTb(kind).sim_tf for kind, _ in kinds]
         .plot2d(sims[0].sweep,

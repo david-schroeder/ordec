@@ -741,7 +741,7 @@ courses_testdata = {
             Nmos n4: .pos=(14,3); .$w=1u; .$l=1u; .$m=4; .d -- iout4; .g -- iin; .s -- vss; .b -- vss
             """),
         ]),
-        # The mirror as a library cell: ratio parameter, then the I-V
+        # A mirror with any ratio: ratio parameter, then the I-V
         # sweep and report.
         LessonTestdata(passfails=3, solution=[
             InsertSolution("""
@@ -815,7 +815,7 @@ courses_testdata = {
             Nmos n1: .pos=(10,1); .$w=1u; .$l=1u; .$m=self.ratio; .d -- b; .g -- a; .s -- vss; .b -- vss
             """),
         ]),
-        # A cascode for low voltages: the library cascode fails headroom
+        # A cascode for low voltages: the stacked-diode cascode fails headroom
         # only; the solution biases the cascode gate one resistor drop
         # (30k x 10 uA) above the bottom gate.
         LessonTestdata(passfails=4, skeleton_passed=[True, True, False, True],

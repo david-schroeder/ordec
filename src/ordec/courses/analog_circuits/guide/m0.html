@@ -9,9 +9,10 @@
   <li><b>The question</b> and <b>Think it through</b> pose a problem and give you a small demo that runs in this page.</li>
   <li><b>Build it</b> is a lab. <i>Start lab</i> loads it into the workspace. Its checks measure only what your circuit does, never how it is drawn, so any circuit that meets the spec passes.</li>
   <li><b>The reveal</b> stays closed until you open it. Try the lab first.</li>
-  <li><b>Look closer</b> measures the circuit properly, and <b>Library card</b> describes the cell the module adds to your analog library. Later modules use your cells, or a default if you skip one.</li>
+  <li><b>Look closer</b> measures the circuit properly. In the optional <b>Challenge</b>, you try to beat an example design.</li>
   <li><b>Deep dives</b> are optional; <b>Check your intuition</b> ends each module.</li>
 </ul>
+<p>Every module stands on its own: its labs bring all the circuits they need, so you can skip a lab, or a module, and lose nothing later.</p>
 <p>Labs run on IHP's open SG13G2 130 nm process with a 1.2 V supply, simulated with ngspice. The demos in this guide use a rough transistor model instead, good for intuition and not for design numbers. The curves the reveals show are simulated live, like your labs.</p>
 
 <!-- ============ THE QUESTION ============ -->
@@ -85,7 +86,7 @@
 </table></div>
 <p class="cap">SG13G2 simulation, W = L = 1 µm, source and bulk at 0 V.</p>
 <p>The transistor is a <b>voltage-controlled current source</b>, and a sensitive one. Below about 0.3 V, every ~80 to 100 mV of gate voltage multiplies the current by ten (<b>weak inversion</b>). Well above, the current grows roughly with the square of the voltage above a threshold (<b>strong inversion</b>). The 10 µA of this course sit in between.</p>
-<div class="box note"><b class="t">Why this matters</b><p>497 mV holds only for this transistor, at this temperature, on this wafer. A few degrees or a slightly different process shift it by more than your 8 mV window. Setting a gate voltage by hand is therefore no way to make a current. Module 1 solves that with the first circuit of your library.</p></div>
+<div class="box note"><b class="t">Why this matters</b><p>497 mV holds only for this transistor, at this temperature, on this wafer. A few degrees or a slightly different process shift it by more than your 8 mV window. Setting a gate voltage by hand is therefore no way to make a current. Module 1 shows a circuit that finds the right voltage by itself.</p></div>
 </ordec-reveal>
 
 <!-- ============ LOOK CLOSER ============ -->

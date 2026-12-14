@@ -98,9 +98,9 @@
 </ordec-reveal>
 
 <!-- ============ LOOK CLOSER ============ -->
-<h2 data-step="Look closer" data-done="reveal2"><span class="kind">Look closer</span>Lab 1.2: the mirror as a library cell</h2>
-<p>Your mirror has hard-wired outputs. A library cell needs one output and a ratio you choose when you use it: <code>Mirror(ratio=4)</code>. <ordec-lesson file="mirror_library.ord" cap></ordec-lesson> asks you to turn the cell into exactly that, then measure it properly: sweep the output voltage from 0 V to 1.2 V and plot the output current.</p>
-<div class="box ordnote"><b class="t">ORDeC note · parameters</b><p>A cell declares parameters at its top, e.g. <code>ratio = Parameter(int, default=1)</code>, and its view generators read them as <code>self.ratio</code>. <code>Mirror(ratio=4)</code> and <code>Mirror(ratio=1)</code> are then two different cells with their own schematics, generated from the same code. Every cell in your library will work this way.</p></div>
+<h2 data-step="Look closer" data-done="reveal2"><span class="kind">Look closer</span>Lab 1.2: a mirror with any ratio</h2>
+<p>The mirror of lab 1.1 has two hard-wired outputs. It is more useful with one output and a ratio you choose when you use it: <code>Mirror(ratio=4)</code>. <ordec-lesson file="mirror_ratio.ord" cap></ordec-lesson> asks you to turn the cell into exactly that, then measure it properly: sweep the output voltage from 0 V to 1.2 V and plot the output current.</p>
+<div class="box ordnote"><b class="t">ORDeC note · parameters</b><p>A cell declares parameters at its top, e.g. <code>ratio = Parameter(int, default=1)</code>, and its view generators read them as <code>self.ratio</code>. <code>Mirror(ratio=4)</code> and <code>Mirror(ratio=1)</code> are then two different cells with their own schematics, generated from the same code.</p></div>
 <div class="box ordnote"><b class="t">ORDeC note · sweeps and reports</b><p>A <code>viewgen</code> returning a <code>Simulation</code> runs an analysis, here <code>.simulate().dc_sweep(self.schematic.vout_src, 0, 1.2, 61)</code>. A <code>viewgen</code> returning a <code>Report</code> turns results into plots and text: <code>.plot2d(sim.sweep, …)</code>. Reports are where your measurements live; the lesson's checks read them like you do.</p></div>
 
 <h3>Predict first</h3>
@@ -111,16 +111,16 @@
   <button data-p="c" data-verdict="You picked C. That is what the simulation shows."><svg viewBox="0 0 120 70"><path class="ax" d="M10 5V62H115"/><path class="cv" d="M10 62C16 32 22 26 34 24L112 17"/></svg>C · steep rise, then a gently sloped plateau</button>
   <button data-p="d" data-verdict="You picked D. Nothing in the mirror makes the current fall again; it only keeps rising slowly."><svg viewBox="0 0 120 70"><path class="ax" d="M10 5V62H115"/><path class="cv" d="M10 62C20 20 34 16 46 18C70 24 90 36 112 46"/></svg>D · a peak, then it falls</button>
 </ordec-predict>
-<ordec-lab lesson="mirror_library.ord">
+<ordec-lab lesson="mirror_ratio.ord">
   <ul class="specs">
     <li><code>Mirror(ratio=n)</code> copies n × 10 µA (±5 %) for n = 1, 2, 4</li>
     <li><code>report_iv</code> sweeps the output from 0 V to 1.2 V</li>
     <li><code>report_iv</code> plots the output current</li>
   </ul>
-  <p>Once the copy is right, the report also compares your mirror against the library default (see the library card below).</p>
+  <p>Once the copy is right, the report also compares your mirror with an example design (see the challenge below).</p>
 </ordec-lab>
 
-<ordec-reveal key="reveal2" pred="pred1" lesson="mirror_library.ord" open-label="Show the real curves" pred-hint="Pick a shape above first.">
+<ordec-reveal key="reveal2" pred="pred1" lesson="mirror_ratio.ord" open-label="Show the real curves" pred-hint="Pick a shape above first.">
 <p slot="gate"><b>Compare with the real curves</b> once you have picked a shape and seen your own plot.</p>
 <h3>Shape C, and what each part of it means</h3>
 <p class="verdict"></p>
@@ -142,10 +142,10 @@
 <p>How do you make the plateau truly flat? Module 2 answers that.</p>
 </ordec-reveal>
 
-<!-- ============ LIBRARY CARD ============ -->
-<h2 data-step="Library card"><span class="kind">Library card</span><code style="font-size:inherit;border:0;background:none;padding:0">Mirror(ratio)</code></h2>
+<!-- ============ CHALLENGE ============ -->
+<h2 data-step="Challenge" data-optional><span class="kind">Challenge · optional</span>Beat the example design</h2>
 <div class="card">
-  <header><span>Library default · <code>Mirror(ratio)</code></span><span style="font-weight:400;color:var(--ink3)">module 1</span></header>
+  <header><span>Example design · <code>Mirror(ratio)</code></span></header>
   <div class="cb">
     <dl>
       <dt>Ports</dt><dd><code>iin</code>, <code>iout</code>, <code>vss</code></dd>
@@ -155,8 +155,8 @@
       <dt>I(0.3 V) / I(0.6 V)</dt><dd>0.929</dd>
       <dt>I(1.2 V) / I(0.6 V)</dt><dd>1.094</dd>
     </dl>
-    <p>Later modules build on this cell. If you don't build your own, they use this default. It meets every spec, but it is sized for safety rather than efficiently: square units, chosen without much thought.</p>
-    <p><b>Your challenge:</b> there is a mirror that is <b>smaller, more accurate and flatter at the same time</b>. The report of <ordec-lesson file="mirror_library.ord"></ordec-lesson> shows your version next to the default, with ✓ marks wherever yours is better. Getting four ✓s is possible.</p>
+    <p>This mirror meets every spec, but it is sized for safety rather than efficiently: square units, chosen without much thought.</p>
+    <p><b>The challenge:</b> there is a mirror that is <b>smaller, more accurate and flatter at the same time</b>. The report of <ordec-lesson file="mirror_ratio.ord"></ordec-lesson> shows your version next to the example, with ✓ marks wherever yours is better. Getting four ✓s is possible.</p>
   </div>
 </div>
 <div class="box key"><b class="t">Key takeaways</b><ul>
@@ -206,7 +206,7 @@
     <p class="ex">Only there do both transistors see the same V<sub>DS</sub> as well as the same V<sub>GS</sub>. Everywhere else, channel-length modulation adds an error.</p></div>
   <div class="q" data-answer="0"><p>You make every transistor of the mirror twice as long and twice as wide. What gets better?</p>
     <ol><li>The copy depends less on the output voltage</li><li>The mirror needs less area</li><li>The ratio becomes adjustable</li><li>The reference current gets more accurate</li></ol>
-    <p class="ex">Channel-length modulation shrinks roughly as 1/L, so the plateau gets flatter. The price is four times the area, which is why the library default is beatable.</p></div>
+    <p class="ex">Channel-length modulation shrinks roughly as 1/L, so the plateau gets flatter. The price is four times the area, which is why the example design is beatable.</p></div>
 </ordec-quiz>
 
-<div class="next"><b>Next: module 2, a better copy.</b> Your mirror's current still drifts by about 10 % between 0.6 V and 1.2 V. A block whose voltage moves around changes its own bias current. Module 2 asks how to make the copy ignore the output voltage, and what that costs in headroom. <a href="#" data-module="2">Go to module 2</a>.</div>
+<div class="next"><b>Next: module 2, a better copy.</b> The simple mirror's current still drifts by about 10 % between 0.6 V and 1.2 V. A block whose voltage moves around changes its own bias current. Module 2 asks how to make the copy ignore the output voltage, and what that costs in headroom. <a href="#" data-module="2">Go to module 2</a>.</div>

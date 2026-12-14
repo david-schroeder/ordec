@@ -1,6 +1,6 @@
 <span class="badge">Module 2 · prototype</span>
 <h1>A better copy: cascodes</h1>
-<p class="lede">Your mirror copies a current, but the copy drifts when the output voltage moves. This module makes it hold still, and shows what that costs.</p>
+<p class="lede">A simple mirror copies a current, but the copy drifts when the output voltage moves. This module makes it hold still, and shows what that costs.</p>
 
 <!-- ============ THE QUESTION ============ -->
 <h2 data-step="The question"><span class="kind">The question</span>A copy that ignores its output</h2>
@@ -82,8 +82,8 @@
 
 <!-- ============ LOOK CLOSER ============ -->
 <h2 data-step="Look closer" data-done="reveal5"><span class="kind">Look closer</span>Lab 2.2: a cascode for low voltages</h2>
-<p>The cascode mirror of the course library collapses below about 0.47 V. The block designer now needs the 40 µA to hold down to 0.45 V, without spending more than 25 µm² of transistor area. Widening every device lowers the collapse voltage too, but the area limit rules that out. Go back to the demo above: what is the lowest <i>V</i><sub>C</sub> at which the copy still holds?</p>
-<div class="box ordnote"><b class="t">ORDeC note · comparing designs</b><p>The lesson report puts your mirror next to the library default, both measured by the same sweep. Both cells come from code, so the comparison runs again on every change you make: try a value, read the table, try another.</p></div>
+<p>The cascode mirror with stacked diodes collapses below about 0.47 V. The block designer now needs the 40 µA to hold down to 0.45 V, without spending more than 25 µm² of transistor area. Widening every device lowers the collapse voltage too, but the area limit rules that out. Go back to the demo above: what is the lowest <i>V</i><sub>C</sub> at which the copy still holds?</p>
+<div class="box ordnote"><b class="t">ORDeC note · comparing designs</b><p>The lesson report puts your mirror next to the one you start from, both measured by the same sweep. Both cells come from code, so the comparison runs again on every change you make: try a value, read the table, try another.</p></div>
 
 <h3>Predict first</h3>
 <p>Where should the cascode gate sit to give the output the most room?</p>
@@ -94,7 +94,7 @@
   <button data-p="d" data-verdict="You picked D. Then the lower transistor gets no drain voltage at all and leaves saturation: the copy collapses everywhere."><b>D</b> · at one <i>V</i><sub>GS</sub>, the same as the lower gate</button>
 </ordec-predict>
 <ordec-lab lesson="cascode_headroom.ord">
-  <p>The lesson gives you the library's <code>CascodeMirror(ratio)</code>. <code>Res</code> is imported for you.</p>
+  <p>The lesson starts from a working <code>CascodeMirror(ratio)</code> with stacked diodes. <code>Res</code> is imported for you.</p>
   <ul class="specs">
     <li>the output sinks 40 µA (±3 %) at 0.8 V</li>
     <li>I(1.2 V) / I(0.6 V) ≤ 1.01</li>
@@ -126,16 +126,16 @@
 </div>
 <div class="tblwrap"><table class="tbl">
   <tr><th>CascodeMirror(ratio=4)</th><th>Device area</th><th>Copy error at 0.8 V</th><th>I(0.45 V) / I(1.2 V)</th><th>I(1.2 V) / I(0.6 V)</th><th>V(iin)</th></tr>
-  <tr><td>library default (stacked diodes, 2 µm × 1 µm)</td><td class="n">20.0 µm²</td><td class="n">−0.1 %</td><td class="n bad">0.976</td><td class="n">1.0078</td><td class="n">0.886 V</td></tr>
+  <tr><td>example design (stacked diodes, 2 µm × 1 µm)</td><td class="n">20.0 µm²</td><td class="n">−0.1 %</td><td class="n bad">0.976</td><td class="n">1.0078</td><td class="n">0.886 V</td></tr>
   <tr><td>low-voltage (rb = 30 kΩ, 1 µm × 1 µm)</td><td class="n">10.0 µm²</td><td class="n">+0.5 %</td><td class="n good">0.987</td><td class="n">1.0074</td><td class="n">0.811 V</td></tr>
 </table></div>
 <div class="box note"><b class="t">The catch</b><p>A resistor is not a transistor: its value varies with process differently than <i>V</i><sub>GS</sub> does, so the 0.3 V step does not track the saturation voltage it is meant to cover. Production designs bias the cascode gate from a separate small branch built from transistors (the <b>wide-swing</b> cascode). You'll build such bias branches in module 10.</p></div>
 </ordec-reveal>
 
-<!-- ============ LIBRARY CARD ============ -->
-<h2 data-step="Library card"><span class="kind">Library card</span><code style="font-size:inherit;border:0;background:none;padding:0">CascodeMirror(ratio)</code></h2>
+<!-- ============ CHALLENGE ============ -->
+<h2 data-step="Challenge" data-optional><span class="kind">Challenge · optional</span>Beat the example design</h2>
 <div class="card">
-  <header><span>Library default · <code>CascodeMirror(ratio)</code></span><span style="font-weight:400;color:var(--ink3)">module 2</span></header>
+  <header><span>Example design · <code>CascodeMirror(ratio)</code></span></header>
   <div class="cb">
     <dl>
       <dt>Ports</dt><dd><code>iin</code>, <code>iout</code>, <code>vss</code> (a drop-in replacement for <code>Mirror</code>)</dd>

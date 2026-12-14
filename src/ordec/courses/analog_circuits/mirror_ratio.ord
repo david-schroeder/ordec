@@ -2,8 +2,7 @@ from ordec.core import *
 from ordec.lib import Vdc, Idc, Gnd
 from ordec.lib.ihp130 import Nmos
 
-# The mirror from the previous lesson, as the library default builds it.
-# (Prototype: your own version is not carried over yet.)
+# A mirror with two fixed outputs, built from square 2u x 2u units.
 cell Mirror:
     # EDIT HERE (parameter)
 

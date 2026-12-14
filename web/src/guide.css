@@ -397,7 +397,7 @@ ordec-lab, ordec-reveal, ordec-predict, ordec-quiz, ordec-demo, ordec-view { dis
 .guide .pred.right { border-color: var(--sat); background: var(--sat-soft); }
 .guide .pred.wrong { opacity: .55; }
 
-/* Tables and library cards. */
+/* Tables and cards. */
 .guide table.tbl { border-collapse: collapse; width: 100%; font: 14px/1.45 var(--sans); background: var(--panel); margin: 12px 0 18px; }
 .guide .tbl th, .guide .tbl td { border-bottom: 1px solid var(--line2); padding: 6px 9px; text-align: left; }
 .guide .tbl th { background: var(--panel2); font-weight: 600; }

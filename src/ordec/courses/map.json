@@ -32,7 +32,7 @@
     {"id": "A1", "track": "analog", "at": [2, 3], "title": "Copying a current",
       "summary": "The current mirror: one reference current, as many copies as you need.",
       "requires": ["A0", "F4"],
-      "lessons": ["analog_circuits/mirror_build.ord", "analog_circuits/mirror_library.ord"],
+      "lessons": ["analog_circuits/mirror_build.ord", "analog_circuits/mirror_ratio.ord"],
       "extra": ["analog_circuits/mirror_wire.ord", "cmos_circuits/lesson2.ord"]},
     {"id": "A2", "track": "analog", "at": [2, 4], "title": "A better copy: cascodes",
       "summary": "Make the copy ignore its output voltage, and pay for it in headroom.",

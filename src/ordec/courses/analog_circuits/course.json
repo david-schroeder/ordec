@@ -20,10 +20,10 @@
       "lesson_gen": "gen_mirror_build"
     },
     {
-      "file": "mirror_library.ord",
-      "title": "The mirror as a library cell",
+      "file": "mirror_ratio.ord",
+      "title": "A mirror with any ratio",
       "description": "Module 1: turn the mirror into a cell with a ratio parameter and plot its output current.",
-      "lesson_gen": "gen_mirror_library"
+      "lesson_gen": "gen_mirror_ratio"
     },
     {
       "file": "mirror_wire.ord",
@@ -40,7 +40,7 @@
     {
       "file": "cascode_headroom.ord",
       "title": "A cascode for low voltages",
-      "description": "Module 2: make the library cascode hold its current down to 0.45 V within a small area.",
+      "description": "Module 2: make a cascode mirror hold its current down to 0.45 V within a small area.",
       "lesson_gen": "gen_cascode_headroom"
     },
     {
@@ -58,7 +58,7 @@
     {
       "file": "amp_transfer.ord",
       "title": "The transfer curve",
-      "description": "Module 3: sweep the amplifier's input, plot its transfer curve and compare it with the library default.",
+      "description": "Module 3: sweep the amplifier's input, plot its transfer curve and compare it with an example design.",
       "lesson_gen": "gen_amp_transfer"
     },
     {

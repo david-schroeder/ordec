@@ -16,10 +16,10 @@ Each lesson emits a fixed number of PassFail elements in every state, and
 a simulation failing on an unfinished circuit explains itself instead of
 showing a traceback, as in the other courses (see common.py).
 
-Every cell of the course library (library.ord) is a conservative default:
-within spec, but beatable. Lessons that produce a library cell compare the
-student's version against the default in a table, without making it a
-pass/fail criterion.
+Every lesson is self-contained: it brings all the cells it needs and never
+depends on the student's work in another lesson. Some lessons compare the
+student's version against an example design (examples.ord: within spec, but
+beatable) in a table, without making it a pass/fail criterion.
 
 All lessons use the IHP SG13G2 130nm technology (sg13_lv devices) with a
 nominal supply of 1.2 V.
@@ -254,8 +254,8 @@ def gen_mirror_build(g):
     return lesson
 
 
-# Module 1, lesson 2: The mirror as a library cell
-# ------------------------------------------------
+# Module 1, lesson 2: A mirror with any ratio
+# --------------------------------------------
 
 def mirror_metrics(tb_cell):
     """
@@ -283,8 +283,8 @@ def mirror_metrics(tb_cell):
     }
 
 
-def comparison_table(own, default):
-    """Markdown table comparing the student's mirror with the default."""
+def comparison_table(own, example):
+    """Markdown table comparing the student's mirror with the example."""
     rows = [
         ("Device area", 'area', lambda x: f"{x*1e12:.1f} µm²",
             lambda m: m['area']),
@@ -295,25 +295,25 @@ def comparison_table(own, default):
         ("I(1.2 V) / I(0.6 V)", 'flatness', lambda x: f"{x:.3f}",
             lambda m: m['flatness'] - 1),
     ]
-    lines = ["| Mirror(ratio=4) | Yours | Library default |",
+    lines = ["| Mirror(ratio=4) | Yours | Example design |",
         "|---|---|---|"]
     for label, key, fmt, cost in rows:
         # Mark the better value; a difference below 1 % counts as a tie.
-        a, b = cost(own), cost(default)
+        a, b = cost(own), cost(example)
         mark_own = " ✓" if a < b - 0.01 * abs(b) else ""
         mark_def = " ✓" if b < a - 0.01 * abs(a) else ""
         lines.append(f"| {label} | {fmt(own[key])}{mark_own} "
-            f"| {fmt(default[key])}{mark_def} |")
+            f"| {fmt(example[key])}{mark_def} |")
     return "\n".join(lines)
 
 
-def gen_mirror_library(g):
+def gen_mirror_ratio(g):
     @viewgen_noctx
     def lesson() -> Report:
         report = Report()
         report.markdown("""
-            A library cell should not hard-wire its ratio. **Turn `Mirror`
-            into a cell with an integer parameter `ratio` and a single
+            A mirror is more useful if its ratio is not hard-wired. **Turn
+            `Mirror` into a cell with an integer parameter `ratio` and a single
             output `iout`** that copies `ratio` times the current into
             `iin`. `MirrorTb` already instantiates it as
             `Mirror(ratio=...)`, so its schematic shows an error until
@@ -391,15 +391,15 @@ def gen_mirror_library(g):
                 "current (a few to a few tens of µA).")
 
         if copy_ok:
-            from . import library
+            from . import examples
             try:
                 table = comparison_table(mirror_metrics(g['MirrorTb']),
-                    mirror_metrics(library.MirrorTb))
+                    mirror_metrics(examples.MirrorTb))
             except Exception:
                 table = exception_text()
             report.markdown("""
-                **Your mirror against the library default.** Both meet
-                the specs. ✓ marks the better value. The default is
+                **Your mirror against the example design.** Both meet
+                the specs. ✓ marks the better value. The example is
                 built from square 2 µm × 2 µm units; there is a design
                 that is smaller and more accurate at the same time.
             """)
@@ -607,7 +607,7 @@ def gen_cascode_headroom(g):
     def lesson() -> Report:
         report = Report()
         report.markdown("""
-            Below is the cascoded mirror of the course library: flat, but
+            Below is a cascoded mirror biased by two stacked diodes: flat, but
             its output collapses below about 0.5 V, half the supply. The
             block designer now needs the 40 µA to hold down to 0.45 V.
 
@@ -653,10 +653,10 @@ def gen_cascode_headroom(g):
         report.passfail(labels[3], own['area'] <= 25.001e-12, hint=hints[3],
             instructions=f"Area: {own['area']*1e12:.1f} µm².")
 
-        from . import library
+        from . import examples
         try:
-            default = cascode_metrics(library.CascodeMirrorTb,
-                library.CascodeMirror)
+            example = cascode_metrics(examples.CascodeMirrorTb,
+                examples.CascodeMirror)
         except Exception:
             report.markdown(exception_text())
             return report
@@ -671,16 +671,16 @@ def gen_cascode_headroom(g):
                 lambda x: x - 1),
             ("V(iin)", 'v_iin', lambda x: f"{x:.3f} V", lambda x: x),
         ]
-        lines = ["| CascodeMirror(ratio=4) | Yours | Library default |",
+        lines = ["| CascodeMirror(ratio=4) | Yours | Example design |",
             "|---|---|---|"]
         for label, key, fmt, cost in rows:
             # Mark the better value; a difference below 1 % is a tie.
-            a, b = cost(own[key]), cost(default[key])
+            a, b = cost(own[key]), cost(example[key])
             mark_own = " ✓" if a < b - 0.01 * abs(b) else ""
             mark_def = " ✓" if b < a - 0.01 * abs(a) else ""
             lines.append(f"| {label} | {fmt(own[key])}{mark_own} "
-                f"| {fmt(default[key])}{mark_def} |")
-        report.markdown("**Your mirror against the library default.** "
+                f"| {fmt(example[key])}{mark_def} |")
+        report.markdown("**Your mirror against the example design.** "
             "✓ marks the better value. A lower V(iin) leaves more voltage "
             "for the reference current source.")
         report.markdown("\n".join(lines))
@@ -847,8 +847,8 @@ def gen_amp_build(g):
     return lesson
 
 
-def amp_table(own, default):
-    """Markdown table comparing the student's amplifier with the default."""
+def amp_table(own, example):
+    """Markdown table comparing the student's amplifier with the example."""
     rows = [
         ("Gain at 0.6 V", lambda m: f"{m['gain']:.1f} V/V",
             lambda m: -m['gain']),
@@ -860,14 +860,14 @@ def amp_table(own, default):
         ("Device area", lambda m: f"{m['area']*1e12:.1f} µm²",
             lambda m: m['area']),
     ]
-    lines = ["| Amp | Yours | Library default |", "|---|---|---|"]
+    lines = ["| Amp | Yours | Example design |", "|---|---|---|"]
     for label, fmt, cost in rows:
         # Mark the better value; a difference below 1 % is a tie.
-        a, b = cost(own), cost(default)
+        a, b = cost(own), cost(example)
         mark_own = " ✓" if a < b - 0.01 * abs(b) else ""
         mark_def = " ✓" if b < a - 0.01 * abs(a) else ""
         lines.append(f"| {label} | {fmt(own)}{mark_own} "
-            f"| {fmt(default)}{mark_def} |")
+            f"| {fmt(example)}{mark_def} |")
     return "\n".join(lines)
 
 
@@ -876,7 +876,7 @@ def gen_amp_transfer(g):
     def lesson() -> Report:
         report = Report()
         report.markdown("""
-            The amplifier below is the one of the course library. Its gain
+            The amplifier below has a current-source load. Its gain
             depends on where it is biased, so measure all of it: **add a
             DC sweep `sim_tf` of `vin_src` from 0 V to 1.2 V to `AmpTb`,
             and a report `report_tf` plotting the output voltage against
@@ -886,7 +886,7 @@ def gen_amp_transfer(g):
             The output voltage of a sweep is `sim.vout.voltage`. Use at
             least 601 points: the interesting part is narrow.
 
-            Then try to beat the library default: the table below compares
+            Then try to beat the example design: the table below compares
             your `Amp` with it.
         """)
 
@@ -924,19 +924,19 @@ def gen_amp_transfer(g):
                 hint=hints[1], instructions="No series in the plot looks "
                 "like the output voltage (from near 1.2 V to near 0 V).")
 
-        from . import library
+        from . import examples
         try:
             own = amp_metrics(g['AmpTb']())
-            default = amp_metrics(library.AmpTb())
+            example = amp_metrics(examples.AmpTb())
             if own is None:
                 raise ValueError("The output of your Amp never crosses 0.6 V.")
             own['area'] = device_area(g['Amp']())
-            default['area'] = device_area(library.Amp())
-            table = amp_table(own, default)
+            example['area'] = device_area(examples.Amp())
+            table = amp_table(own, example)
         except Exception:
             table = exception_text()
         report.markdown("""
-            **Your amplifier against the library default.** ✓ marks the
+            **Your amplifier against the example design.** ✓ marks the
             better value. Gain and output range are measured at the input
             voltage that puts the output at 0.6 V.
         """)

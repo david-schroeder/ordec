@@ -4,7 +4,7 @@
 
 <!-- ============ THE QUESTION ============ -->
 <h2 data-step="The question"><span class="kind">The question</span>Make a small voltage big</h2>
-<p>A sensor delivers its signal as a voltage that changes by a few millivolts. The block that reads it needs changes at least 20 times larger. You have the transistor, which turns a change of its <i>V</i><sub>GS</sub> into a change of its current, and you have the 10 µA reference from module 1. The supply is 1.2 V, as always.</p>
+<p>A sensor delivers its signal as a voltage that changes by a few millivolts. The block that reads it needs changes at least 20 times larger. You have the transistor, which turns a change of its <i>V</i><sub>GS</sub> into a change of its current, and you have a 10 µA reference. The supply is 1.2 V, as always.</p>
 <p>The lesson starts you with the textbook first try: an NMOS transistor whose drain current flows through a 50 kΩ resistor. A change at its gate changes the current, and the resistor turns that into a change of the output voltage. It works, with a gain of 3.7. You need 20.</p>
 
 <!-- ============ THINK IT THROUGH ============ -->
@@ -88,7 +88,7 @@
 
 <!-- ============ LOOK CLOSER ============ -->
 <h2 data-step="Look closer" data-done="reveal8"><span class="kind">Look closer</span>Lab 3.2: the transfer curve</h2>
-<p>The gain only exists near the bias point. <ordec-lesson file="amp_transfer.ord" cap></ordec-lesson> asks you to measure all of it: sweep the input from 0 V to 1.2 V and plot the output, the amplifier's <b>transfer curve</b>. Then the report compares your <code>Amp</code> with the library default.</p>
+<p>The gain only exists near the bias point. <ordec-lesson file="amp_transfer.ord" cap></ordec-lesson> asks you to measure all of it: sweep the input from 0 V to 1.2 V and plot the output, the amplifier's <b>transfer curve</b>. Then the report compares your <code>Amp</code> with an example design.</p>
 <h3>Predict first</h3>
 <p>What does the output voltage of the current-source amplifier do as the input sweeps from 0 V to 1.2 V?</p>
 <ordec-predict key="pred3" answer="b" aria-label="Predicted transfer curves">
@@ -102,7 +102,7 @@
     <li><code>report_tf</code> sweeps the input from 0 V to 1.2 V</li>
     <li><code>report_tf</code> plots the output voltage</li>
   </ul>
-  <p>The report also compares your <code>Amp</code> with the library default (see the library card below): gain, output range, supply current and area.</p>
+  <p>The report also compares your <code>Amp</code> with an example design (see the challenge below): gain, output range, supply current and area.</p>
 </ordec-lab>
 <ordec-reveal key="reveal8" pred="pred3" lesson="amp_transfer.ord" open-label="Show the real curves" pred-hint="Pick a shape above first.">
 <p slot="gate"><b>Compare with the real curves</b> once you have picked a shape and seen your own plot.</p>
@@ -118,10 +118,10 @@
 </ul>
 </ordec-reveal>
 
-<!-- ============ LIBRARY CARD ============ -->
-<h2 data-step="Library card"><span class="kind">Library card</span><code style="font-size:inherit;border:0;background:none;padding:0">Amp</code></h2>
+<!-- ============ CHALLENGE ============ -->
+<h2 data-step="Challenge" data-optional><span class="kind">Challenge · optional</span>Beat the example design</h2>
 <div class="card">
-  <header><span>Library default · <code>Amp</code></span><span style="font-weight:400;color:var(--ink3)">module 3</span></header>
+  <header><span>Example design · <code>Amp</code></span></header>
   <div class="cb">
     <dl>
       <dt>Ports</dt><dd><code>vin</code>, <code>ibias</code>, <code>vout</code>, <code>vdd</code>, <code>vss</code></dd>

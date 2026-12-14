@@ -1,7 +1,7 @@
-# Library defaults of the Analog Circuit Explorer course: one working,
-# deliberately conservative version of each cell the course builds. Later
-# lessons start from these cells; the lesson reports compare the student's
-# own versions against them.
+# Example designs of the Analog Circuit Explorer course: one working,
+# deliberately conservative version of each cell the course builds. The
+# lesson reports compare the student's versions against them. The lessons do
+# not import them: every lesson brings all the cells it needs.
 
 from ordec.core import *
 from ordec.lib import Vdc, Idc, Gnd
