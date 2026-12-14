@@ -53,6 +53,27 @@ cell MirrorUnits:
         else:
             Nmos nout: .pos=(8,3); .$w=self.w; .$l=self.l; .$m=4; .d -- iout; .g -- iin; .s -- vss; .b -- vss
 
+# Module 1: the mirror of lab 1.1 with its reference source, for the
+# reveal's figure.
+cell MirrorFig:
+    viewgen symbol(self) -> Symbol:
+        inout vdd
+        output iout1
+        output iout4
+        inout vss
+
+    viewgen schematic(self) -> Schematic:
+        port vdd: .orient=East; .pos=(0,16)
+        port iout1: .pos=(16,10)
+        port iout4: .pos=(22,10)
+        port vss: .orient=East; .pos=(0,-2)
+
+        net iin
+        Idc iref: .$dc=10u; .p -- vdd; .n -- iin; .pos=(4,10)
+        Nmos n0: .pos=(6,3); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- iin; .g -- iin; .s -- vss; .b -- vss
+        Nmos n1: .pos=(12,3); .$w=1u; .$l=1u; .d -- iout1; .g -- iin; .s -- vss; .b -- vss
+        Nmos n4: .pos=(18,3); .$w=1u; .$l=1u; .$m=4; .d -- iout4; .g -- iin; .s -- vss; .b -- vss
+
 # Module 2: the low-voltage cascode mirror of the reveal (rb = 30k, 1u x 1u
 # units), ratio 4.
 cell LvCascodeMirror:
@@ -62,16 +83,16 @@ cell LvCascodeMirror:
         inout vss
 
     viewgen schematic(self) -> Schematic:
-        port iin: .pos=(0,14)
-        port iout: .pos=(16,14)
+        port iin: .pos=(0,15)
+        port iout: .pos=(20,14)
         port vss: .orient=East; .pos=(0,-2)
 
         net a, b, x
-        Res rb: .$r=30k; .p -- iin; .n -- x; .pos=(2,8)
-        Nmos n0c: .pos=(6,8); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- x; .g -- iin; .s -- a; .b -- vss
-        Nmos n0: .pos=(6,1); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- a; .g -- x; .s -- vss; .b -- vss
-        Nmos n1c: .pos=(10,8); .$w=1u; .$l=1u; .$m=4; .d -- iout; .g -- iin; .s -- b; .b -- vss
-        Nmos n1: .pos=(10,1); .$w=1u; .$l=1u; .$m=4; .d -- b; .g -- x; .s -- vss; .b -- vss
+        Res rb: .$r=30k; .p -- iin; .n -- x; .pos=(0,9)
+        Nmos n0c: .pos=(10,8); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- x; .g -- iin; .s -- a; .b -- vss
+        Nmos n0: .pos=(10,1); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- a; .g -- x; .s -- vss; .b -- vss
+        Nmos n1c: .pos=(14,8); .$w=1u; .$l=1u; .$m=4; .d -- iout; .g -- iin; .s -- b; .b -- vss
+        Nmos n1: .pos=(14,1); .$w=1u; .$l=1u; .$m=4; .d -- b; .g -- x; .s -- vss; .b -- vss
 
 # Output sweep of a ratio-4 mirror. kind selects the mirror: 'u1' (1u x 1u
 # units), 'u2' (2u x 2u units), 'w4' (one 4u wide output device), 'cascode'

@@ -6,7 +6,7 @@ import { OrdecClient } from './client.js';
 // Pub/sub channel between the view layer and the app shell: views emit, the
 // shell (and sibling views) react. setPending/getPending carry a selection made
 // before its target view exists, applied once that view opens.
-class ViewEventBus {
+export class ViewEventBus {
     constructor() {
         this.listeners = new Map();
         this.pending = new Map();

@@ -63,23 +63,8 @@
 <h2>The common-source amplifier with a current-source load</h2>
 <div class="figrow">
 <figure>
-<svg class="sch" viewBox="0 0 470 300" role="img" aria-label="Common-source amplifier: NMOS input transistor mn, PMOS load mp1 copying the reference current of the diode mp0">
-<path class="w" d="M60 20H360"/><text x="60" y="14">vdd</text>
-<path class="w" d="M110,50V100"/><path class="w" d="M122,55V95"/><path class="w" d="M110,57H90M110,93H90"/><path class="f" d="M96,52L104,57L96,62Z"/><circle class="w" cx="126" cy="75" r="3.5"/>
-<path class="w" d="M310,50V100"/><path class="w" d="M298,55V95"/><path class="w" d="M310,57H330M310,93H330"/><path class="f" d="M324,52L316,57L324,62Z"/><circle class="w" cx="294" cy="75" r="3.5"/>
-<path class="w" d="M310,175V225"/><path class="w" d="M298,180V220"/><path class="w" d="M310,182H330M310,218H330"/><path class="f" d="M316,213L324,218L316,223Z"/>
-<path class="w" d="M90 20V57M330 20V57M90 93V170M330 93V182M330 218V262"/>
-<path class="w" d="M90 170V202M90 230V262"/><circle class="w" cx="90" cy="216" r="14"/><path class="w" d="M90 208V222"/><path class="f" d="M85 218L90 226L95 218Z"/><text x="112" y="212" class="b">I<tspan dy="4" font-size="10">ref</tspan></text><text x="112" y="231">10 µA</text>
-<path class="w hi" d="M130 75H140V120H274V75H290M90 120H140"/>
-<circle class="f" cx="90" cy="120" r="3.5"/>
-<circle class="f" cx="140" cy="120" r="3.5"/>
-<text x="200" y="112" class="q" text-anchor="middle">ibias</text>
-<path class="w" d="M230 200H298"/><circle class="bx" cx="226" cy="200" r="3.5"/><text x="218" y="204" class="b" text-anchor="end">vin</text>
-<path class="w" d="M330 140H380"/><circle class="bx" cx="384" cy="140" r="3.5"/><text x="394" y="144" class="b">vout</text>
-<circle class="f" cx="330" cy="140" r="3.5"/>
-<text x="80" y="79" class="b" text-anchor="end">mp0</text><text x="340" y="79" class="b">mp1</text><text x="340" y="204" class="b">mn</text>
-<path class="w" d="M60 262H360"/><text x="60" y="284">vss</text></svg>
-<figcaption>mp0 turns the reference current into a gate voltage (orange); mp1 copies the current and serves as the load of the input transistor mn.</figcaption>
+<ordec-view view="Amp().schematic" height="320"></ordec-view>
+<figcaption>mp0 turns the reference current into a gate voltage; mp1 copies the current and serves as the load of the input transistor mn.</figcaption>
 </figure>
 <div>
 <h3 style="margin-top:0">The load is a mirror</h3>
@@ -174,30 +159,7 @@
 <p slot="gate"><b>The solution comes next.</b></p>
 <div class="figrow">
 <figure>
-<svg class="sch" viewBox="0 0 470 380" role="img" aria-label="Telescopic cascode amplifier: cascode transistors mp1c and mnc between the load mp1, the input mn and the output">
-<path class="w" d="M60 20H360"/><text x="60" y="14">vdd</text>
-<path class="w" d="M110,50V100"/><path class="w" d="M122,55V95"/><path class="w" d="M110,57H90M110,93H90"/><path class="f" d="M96,52L104,57L96,62Z"/><circle class="w" cx="126" cy="75" r="3.5"/>
-<path class="w" d="M310,50V100"/><path class="w" d="M298,55V95"/><path class="w" d="M310,57H330M310,93H330"/><path class="f" d="M324,52L316,57L324,62Z"/><circle class="w" cx="294" cy="75" r="3.5"/>
-<path class="w" d="M310,130V180"/><path class="w" d="M298,135V175"/><path class="w" d="M310,137H330M310,173H330"/><path class="f" d="M324,132L316,137L324,142Z"/><circle class="w" cx="294" cy="155" r="3.5"/>
-<path class="w" d="M310,210V260"/><path class="w" d="M298,215V255"/><path class="w" d="M310,217H330M310,253H330"/><path class="f" d="M316,248L324,253L316,258Z"/>
-<path class="w" d="M310,290V340"/><path class="w" d="M298,295V335"/><path class="w" d="M310,297H330M310,333H330"/><path class="f" d="M316,328L324,333L316,338Z"/>
-<path class="w" d="M90 20V57M330 20V57M90 93V250M330 93V137M330 173V217M330 253V297M330 333V352"/>
-<path class="w" d="M90 250V287M90 315V352"/><circle class="w" cx="90" cy="301" r="14"/><path class="w" d="M90 293V307"/><path class="f" d="M85 303L90 311L95 303Z"/><text x="112" y="297" class="b">I<tspan dy="4" font-size="10">ref</tspan></text><text x="112" y="316">10 µA</text>
-<path class="w hi" d="M130 75H140V112H274V75H290M90 112H140"/>
-<circle class="f" cx="90" cy="112" r="3.5"/>
-<circle class="f" cx="140" cy="112" r="3.5"/>
-<text x="200" y="104" class="q" text-anchor="middle">ibias</text>
-<path class="w" d="M240 155H290"/><circle class="bx" cx="236" cy="155" r="3.5"/><text x="228" y="159" class="b" text-anchor="end">vcp</text>
-<path class="w" d="M240 235H298"/><circle class="bx" cx="236" cy="235" r="3.5"/><text x="228" y="239" class="b" text-anchor="end">vcn</text>
-<path class="w" d="M240 315H298"/><circle class="bx" cx="236" cy="315" r="3.5"/><text x="228" y="319" class="b" text-anchor="end">vin</text>
-<path class="w" d="M330 195H380"/><circle class="bx" cx="384" cy="195" r="3.5"/><text x="394" y="199" class="b">vout</text>
-<circle class="f" cx="330" cy="195" r="3.5"/>
-<text x="80" y="79" class="b" text-anchor="end">mp0</text>
-<text x="340" y="79" class="b">mp1</text>
-<text x="340" y="159" class="b">mp1c</text>
-<text x="340" y="239" class="b">mnc</text>
-<text x="340" y="319" class="b">mn</text>
-<path class="w" d="M60 352H360"/><text x="60" y="372">vss</text></svg>
+<ordec-view view="AmpCasc().schematic" height="320"></ordec-view>
 <figcaption>The telescopic cascode amplifier: a cascode on each side of the output.</figcaption>
 </figure>
 <div>

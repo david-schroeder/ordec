@@ -76,24 +76,8 @@
 <h2>The current mirror</h2>
 <div class="figrow">
 <figure>
-<svg class="sch" viewBox="0 0 500 262" role="img" aria-label="Current mirror: diode-connected reference transistor n0 and two output transistors n1 and n4 sharing its gate voltage">
-  <path class="w" d="M70 12H110"/><text x="116" y="16">VDD</text>
-  <path class="w" d="M90 12V41M90 69V100"/><circle class="w" cx="90" cy="55" r="14"/><path class="w" d="M90 47V61"/><path class="f" d="M85 57L90 65L95 57Z"/>
-  <text x="112" y="51" class="b">I<tspan dy="4" font-size="10">ref</tspan></text><text x="112" y="70">10 µA</text>
-  <path class="w" d="M110,145V195"/><path class="w" d="M122,150V190"/><path class="w" d="M110,152H90M110,188H90V230"/><path class="f" d="M104,183L96,188L104,193Z"/><path class="w" d="M90 100V152"/>
-  <path class="w" d="M250,145V195"/><path class="w" d="M238,150V190"/><path class="w" d="M250,152H270M250,188H270V230"/><path class="f" d="M256,183L264,188L256,193Z"/><path class="w" d="M270 152V122"/><circle class="bx" cx="270" cy="119" r="3.5"/>
-  <path class="w" d="M410,145V195"/><path class="w" d="M398,150V190"/><path class="w" d="M410,152H430M410,188H430V230"/><path class="f" d="M416,183L424,188L416,193Z"/><path class="w" d="M430 152V122"/><circle class="bx" cx="430" cy="119" r="3.5"/>
-  <path class="w hi" d="M90 100H380M122 170H140V100M238 170H220V100M398 170H380V100"/>
-  <circle class="f" cx="90" cy="100" r="3.5"/><circle class="f" cx="140" cy="100" r="3.5"/><circle class="f" cx="220" cy="100" r="3.5"/>
-  <text x="300" y="93" class="q" text-anchor="middle">shared V<tspan dy="4" font-size="10">GS</tspan></text>
-  <text x="280" y="124" class="b">iout1</text><text x="280" y="141">10 µA</text>
-  <text x="440" y="124" class="b">iout4</text><text x="440" y="141">40 µA</text>
-  <text x="80" y="176" class="b" text-anchor="end">n0</text>
-  <text x="280" y="176" class="b">n1</text>
-  <text x="440" y="176" class="b">n4</text><text x="440" y="208">m = 4</text>
-  <path class="w" d="M70 230H470"/><text x="70" y="252">vss</text>
-</svg>
-<figcaption>n0 is diode-connected and finds its own <i>V</i><sub>GS</sub>. n1 and n4 share it (orange).</figcaption>
+<ordec-view view="MirrorFig().schematic" height="320"></ordec-view>
+<figcaption>n0 is diode-connected and finds its own <i>V</i><sub>GS</sub>. n1 and n4 share it.</figcaption>
 </figure>
 <div>
 <h3 style="margin-top:0">The diode connection finds V<sub>GS</sub> by itself</h3>

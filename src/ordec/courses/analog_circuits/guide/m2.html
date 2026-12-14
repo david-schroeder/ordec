@@ -58,28 +58,7 @@
 <h2>The cascode current mirror</h2>
 <div class="figrow">
 <figure>
-<svg class="sch" viewBox="0 0 470 300" role="img" aria-label="Cascode current mirror: two stacked diode-connected transistors n0c and n0 in the reference branch bias the stacked output transistors n1c and n1">
-<path class="w" d="M60 12H120"/><text x="126" y="16">VDD</text>
-<path class="w" d="M90 12V28M90 56V72"/><circle class="w" cx="90" cy="42" r="14"/><path class="w" d="M90 34V48"/><path class="f" d="M85 44L90 52L95 44Z"/><text x="112" y="38" class="b">I<tspan dy="4" font-size="10">ref</tspan></text><text x="112" y="57">10 µA</text>
-<path class="w" d="M110,95V145"/><path class="w" d="M122,100V140"/><path class="w" d="M110,102H90M110,138H90"/><path class="f" d="M104,133L96,138L104,143Z"/>
-<path class="w" d="M110,185V235"/><path class="w" d="M122,190V230"/><path class="w" d="M110,192H90M110,228H90"/><path class="f" d="M104,223L96,228L104,233Z"/>
-<path class="w" d="M310,95V145"/><path class="w" d="M298,100V140"/><path class="w" d="M310,102H330M310,138H330"/><path class="f" d="M316,133L324,138L316,143Z"/>
-<path class="w" d="M310,185V235"/><path class="w" d="M298,190V230"/><path class="w" d="M310,192H330M310,228H330"/><path class="f" d="M316,223L324,228L316,233Z"/>
-<path class="w" d="M90 72V102M90 138V192M90 228V262M330 102V68M330 138V192M330 228V262"/>
-<circle class="bx" cx="330" cy="64" r="3.5"/><text x="340" y="62" class="b">iout</text><text x="340" y="80">40 µA</text>
-<path class="w hi" d="M90 80H282V120H298M122 120H140V80"/>
-<path class="w hi" d="M90 165H270V210H298M122 210H150V165"/>
-<circle class="f" cx="90" cy="80" r="3.5"/>
-<circle class="f" cx="140" cy="80" r="3.5"/>
-<circle class="f" cx="90" cy="165" r="3.5"/>
-<circle class="f" cx="150" cy="165" r="3.5"/>
-<text x="200" y="73" class="q" text-anchor="middle">2 V<tspan dy="4" font-size="10">GS</tspan></text>
-<text x="200" y="158" class="q" text-anchor="middle">V<tspan dy="4" font-size="10">GS</tspan></text>
-<text x="80" y="124" class="b" text-anchor="end">n0c</text><text x="80" y="214" class="b" text-anchor="end">n0</text>
-<text x="80" y="169" text-anchor="end">a</text><text x="340" y="169">b</text>
-<text x="340" y="124" class="b">n1c</text><text x="340" y="141">m = 4</text>
-<text x="340" y="214" class="b">n1</text><text x="340" y="231">m = 4</text>
-<path class="w" d="M60 262H400"/><text x="60" y="284">vss</text></svg>
+<ordec-view view="CascodeMirror(ratio=4).schematic" height="320"></ordec-view>
 <figcaption>Stacked diodes bias the stacked output transistors. The cascodes n0c and n1c hold the nodes a and b at the same voltage.</figcaption>
 </figure>
 <div>
@@ -137,29 +116,7 @@
 <p class="cap">SG13G2 simulation: I<sub>out</sub> of three ratio-4 mirrors against V<sub>out</sub>, I<sub>ref</sub> = 10 µA. The spec asks for 98 % of the current at 1.2 V from 0.45 V on.</p>
 <div class="figrow">
 <figure>
-<svg class="sch" viewBox="0 0 470 320" role="img" aria-label="Low-voltage cascode mirror: a resistor rb between iin and the reference cascode lifts the cascode gates one resistor drop above the lower gates">
-<path class="w" d="M60 12H120"/><text x="126" y="16">VDD</text>
-<path class="w" d="M90 12V25M90 53V66"/><circle class="w" cx="90" cy="39" r="14"/><path class="w" d="M90 31V45"/><path class="f" d="M85 41L90 49L95 41Z"/><text x="112" y="35" class="b">I<tspan dy="4" font-size="10">ref</tspan></text><text x="112" y="54">10 µA</text>
-<path class="w" d="M70,125V175"/><path class="w" d="M58,130V170"/><path class="w" d="M70,132H90M70,168H90"/><path class="f" d="M76,163L84,168L76,173Z"/>
-<path class="w" d="M110,210V260"/><path class="w" d="M122,215V255"/><path class="w" d="M110,217H90M110,253H90"/><path class="f" d="M104,248L96,253L104,258Z"/>
-<path class="w" d="M310,125V175"/><path class="w" d="M298,130V170"/><path class="w" d="M310,132H330M310,168H330"/><path class="f" d="M316,163L324,168L316,173Z"/>
-<path class="w" d="M310,210V260"/><path class="w" d="M298,215V255"/><path class="w" d="M310,217H330M310,253H330"/><path class="f" d="M316,248L324,253L316,258Z"/>
-<path class="w" d="M90 76V80L97 82.3L83 87.0L97 91.7L83 96.3L97 101.0L83 105.7L90 108V112"/>
-<path class="w" d="M90 66V76M90 112V132M90 168V217M90 253V285M330 132V68M330 168V217M330 253V285"/>
-<circle class="bx" cx="330" cy="64" r="3.5"/><text x="340" y="62" class="b">iout</text><text x="340" y="80">40 µA</text>
-<path class="w hi" d="M58 150H40V70H282V150H298"/>
-<path class="w hi" d="M90 120H270V235H298M122 235H150V120"/>
-<circle class="f" cx="90" cy="70" r="3.5"/>
-<circle class="f" cx="90" cy="120" r="3.5"/>
-<circle class="f" cx="150" cy="120" r="3.5"/>
-<text x="222" y="63" class="q" text-anchor="middle">V<tspan dy="4" font-size="10">GS</tspan> + R·I<tspan dy="4" font-size="10">ref</tspan></text>
-<text x="200" y="113" class="q" text-anchor="middle">V<tspan dy="4" font-size="10">GS</tspan></text>
-<text x="104" y="98" class="b">rb</text><text x="104" y="115" font-size="12">30 kΩ</text>
-<text x="20" y="190" class="b">n0c</text><text x="80" y="239" class="b" text-anchor="end">n0</text>
-<text x="80" y="198" text-anchor="end">a</text><text x="340" y="198">b</text>
-<text x="340" y="154" class="b">n1c</text><text x="340" y="171">m = 4</text>
-<text x="340" y="239" class="b">n1</text><text x="340" y="256">m = 4</text>
-<path class="w" d="M30 285H400"/><text x="30" y="306">vss</text></svg>
+<ordec-view view="LvCascodeMirror().schematic" height="320"></ordec-view>
 <figcaption>The low-voltage cascode: rb lifts the cascode gates 30 kΩ × 10 µA = 0.3 V above the lower gates, instead of a whole V<sub>GS</sub>.</figcaption>
 </figure>
 <div>

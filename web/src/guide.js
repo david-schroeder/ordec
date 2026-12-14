@@ -2,11 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Course guide: the module pages of a course (course.json "guide", served by
-// server.py course_guide), shown in a pane left of the workspace. A page is
-// an HTML fragment that uses a few custom elements to reach into the course:
+// server.py course_guide), shown as one scrolling notebook page. The
+// workspace (editor, lesson report, views) is not shown beside it but inside
+// the lab of the current lesson; elsewhere, figures and curves are static
+// views. A page is an HTML fragment that uses a few custom elements to reach
+// into the course:
 //
 //   <ordec-lab lesson="f.ord">       lab box with the lesson's state and a
-//                                    "Start lab" button
+//                                    "Start lab" button; holds the workspace
+//                                    while its lesson is the current one
 //   <ordec-lesson file="f.ord" cap>  "lesson N" (number from the manifest)
 //   <ordec-reveal key=.. [lesson=..] [pred=..]>
 //                                    section behind a gate; the slot="gate"
@@ -14,7 +18,8 @@
 //   <ordec-predict key=.. answer=..> prediction buttons (data-p, data-verdict)
 //   <ordec-quiz key=..>              .q blocks with data-answer, ol, .ex
 //   <ordec-demo fn=..>               in-page demo, a function of demos.js
-//   <ordec-view view=.. height=..>   inline view of the guide's connection
+//   <ordec-view view=.. height=..>   static view of the guide's connection,
+//                                    e.g. a schematic or a report
 //   <ordec-open view=.. lesson=..>   opens a view of the lesson in the
 //                                    workspace
 //
@@ -30,8 +35,7 @@
 import './guide.css';
 import { OrdecClient } from './client.js';
 import { viewClassOf } from './view/index.js';
-
-const WIDTH_KEY = 'ordecGuideWidth';
+import { ViewEventBus } from './app.js';
 
 // -- Canvas plotter for the demos ------------------------------------------
 
@@ -171,7 +175,7 @@ class InlineView {
         this.resContent.className = 'guide-view-content';
         const height = el.getAttribute('height');
         if (height) {
-            this.resContent.style.minHeight = height + 'px';
+            this.resContent.style.height = height + 'px';
         }
         el.replaceChildren(this.status, this.resContent);
         this.setStatus('Simulated when shown.');
@@ -266,19 +270,19 @@ export class Guide {
         return i;
     }
 
-    // Wraps the workspace into a row: guide pane, splitter, workspace.
+    // Replaces the workspace by the notebook page. The workspace moves into
+    // the lab of the current lesson (placeWorkspace), or waits hidden in
+    // this.park while the shown module has no such lab.
     async mount(workspace) {
-        const row = document.createElement('div');
-        row.id = 'coursemain';
-        workspace.parentElement.insertBefore(row, workspace);
         const pane = document.createElement('div');
         pane.className = 'guide';
-        const splitter = document.createElement('div');
-        splitter.className = 'guide-splitter';
-        row.append(pane, splitter, workspace);
-        const width = parseFloat(localStorage.getItem(WIDTH_KEY));
-        pane.style.width = (width > 10 && width < 90 ? width : 45) + '%';
-        this.setupSplitter(row, pane, splitter);
+        pane.id = 'coursemain';
+        workspace.parentElement.insertBefore(pane, workspace);
+        this.workspace = workspace;
+        this.park = document.createElement('div');
+        this.park.hidden = true;
+        this.park.appendChild(workspace);
+        document.body.appendChild(this.park);
 
         if (this.data.css) {
             const style = document.createElement('style');
@@ -344,27 +348,6 @@ export class Guide {
         this.render();
     }
 
-    setupSplitter(row, pane, splitter) {
-        splitter.addEventListener('pointerdown', (ev) => {
-            ev.preventDefault();
-            splitter.setPointerCapture(ev.pointerId);
-            row.classList.add('guide-resizing');
-            const move = (e) => {
-                const rect = row.getBoundingClientRect();
-                const pct = (e.clientX - rect.left) / rect.width * 100;
-                pane.style.width = Math.min(80, Math.max(20, pct)) + '%';
-            };
-            const up = () => {
-                splitter.removeEventListener('pointermove', move);
-                splitter.removeEventListener('pointerup', up);
-                row.classList.remove('guide-resizing');
-                localStorage.setItem(WIDTH_KEY, parseFloat(pane.style.width));
-            };
-            splitter.addEventListener('pointermove', move);
-            splitter.addEventListener('pointerup', up);
-        });
-    }
-
     moduleOfLesson(i) {
         const file = this.course.lessons[i]?.file;
         const k = this.articles.findIndex(a =>
@@ -395,6 +378,9 @@ export class Guide {
             });
         }
         this.renderSteps();
+        if (this.workspace) {
+            this.placeWorkspace();
+        }
     }
 
     // -- Element setup (once per page) --------------------------------------
@@ -434,7 +420,10 @@ export class Guide {
         row.innerHTML = `<button class="btn pri" type="button">Start lab</button><span></span>`;
         row.querySelector('button').onclick = () => this.controller.activateLesson(i);
         body.appendChild(row);
-        el.append(header, body);
+        const slot = document.createElement('div');
+        slot.className = 'lab-workspace';
+        slot.hidden = true;
+        el.append(header, body, slot);
         el.labIndex = i;
     }
 
@@ -548,6 +537,7 @@ export class Guide {
             }
         }
         this.body.querySelectorAll('ordec-lab').forEach(el => this.renderLab(el));
+        this.placeWorkspace();
         this.body.querySelectorAll('ordec-reveal').forEach(el => this.renderReveal(el));
         this.body.querySelectorAll('ordec-predict').forEach(el => this.renderPredict(el));
         this.body.querySelectorAll('ordec-quiz').forEach(el => this.renderQuiz(el));
@@ -559,6 +549,19 @@ export class Guide {
             b.title = b.disabled ? `Start lesson ${i + 1} to open this view.` : '';
         });
         this.renderSteps();
+    }
+
+    // Moves the workspace into the lab of the current lesson, if the shown
+    // module has it. Golden Layout follows the size of its new container.
+    placeWorkspace() {
+        const article = this.articles[this.st.module];
+        const lab = article && [...article.querySelectorAll('ordec-lab')]
+            .find(el => el.labIndex === this.controller.currentLesson);
+        const target = lab ? lab.querySelector('.lab-workspace') : this.park;
+        this.body.querySelectorAll('.lab-workspace').forEach(s => s.hidden = (s !== target));
+        if (this.workspace.parentElement !== target) {
+            target.appendChild(this.workspace);
+        }
     }
 
     renderLab(el) {
@@ -577,7 +580,7 @@ export class Guide {
         button.disabled = !c.lessonUnlocked(i);
         button.textContent = passed ? 'Open lab again' : 'Start lab';
         note.textContent = current
-            ? 'This lab is open in the workspace on the right.'
+            ? ''
             : c.lessonUnlocked(i) ? ''
             : `Unlocks once lesson ${i} passes.`;
     }
@@ -688,7 +691,9 @@ export class Guide {
     requestViews() {
         if (!this.client) {
             this.client = new OrdecClient('python', this.views, () => {}, null);
-            this.client.app = this.app;
+            // A bus of its own: the static views must not reach the
+            // workspace (e.g. "Open schematic" of an instance).
+            this.client.app = { eventBus: new ViewEventBus() };
             this.client.src = this.data.src;
             this.client.connect();
         } else {

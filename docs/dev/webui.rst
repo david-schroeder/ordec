@@ -33,7 +33,7 @@ Frontend module map
 ``course.js``
     ``CourseController``: course mode (``app.html#course=<name>``), with the lesson navigator, the Course panel and the progress in localStorage.
 ``guide.js``
-    ``Guide``: the guide pane of a course, left of the workspace (see below).
+    ``Guide``: the guide of a course, a notebook page holding the workspace (see below).
 ``theme.js``, ``ace-ord-mode.js``
     Helpers: colors, ORD syntax highlighting.
 
@@ -123,14 +123,14 @@ Keeping the links href-less makes ``doc_url()`` the single source of truth for t
 Course guide
 ------------
 
-A course can come with a guide: module pages shown in a pane left of the Golden Layout workspace (``web/src/guide.js``), which explain the circuits and lead through the lessons. The ``guide`` entry of ``course.json`` names the reference module and lists the modules; a module without ``page`` is shown as planned::
+A course can come with a guide: module pages shown as one scrolling notebook page in place of the Golden Layout workspace (``web/src/guide.js``), which explain the circuits and lead through the lessons. The workspace (editor, Course panel, result panels) moves into the ``<ordec-lab>`` of the current lesson; all other figures and curves are static views. The ``guide`` entry of ``course.json`` names the reference module and lists the modules; a module without ``page`` is shown as planned::
 
     "guide": {"module": "reveals", "modules": [
         {"title": "Orientation", "page": "m0.html"}, {"title": "Feedback"}]}
 
 The pages live in the course's ``guide/`` directory, next to an optional ``guide.css`` and ``demos.js``. ``/api/course`` delivers them inline with the lessons (``course_guide`` in ``src/ordec/server.py``). A page is an HTML fragment; custom elements reach into the course: ``<ordec-lab>`` shows a lesson's state and starts it, ``<ordec-reveal>``, ``<ordec-predict>`` and ``<ordec-quiz>`` hold the page's own progress (kept in the course state, exported with it), ``<ordec-demo fn>`` runs an export of ``demos.js``, and ``<ordec-view>`` shows a view inline. The header comment of ``guide.js`` lists all elements and attributes.
 
-The pane lives outside Golden Layout because ``CourseController.activateLesson`` reloads the whole layout on every lesson switch. Inline views run on a connection of their own, whose source imports the reference module (e.g. ``reveals.ord``), and are requested only once they come into sight: they do not depend on the lesson source, and the server's module purge on every lesson rebuild does not discard them. Their result is shown by the same view classes as in result panels.
+The page lives outside Golden Layout because ``CourseController.activateLesson`` reloads the whole layout on every lesson switch; Golden Layout only follows the size of the lab it is moved into. Static views run on a connection and event bus of their own (so that, e.g., "Open schematic" does not reach the workspace), whose source imports the reference module (e.g. ``reveals.ord``), and are requested only once they come into sight: they do not depend on the lesson source, and the server's module purge on every lesson rebuild does not discard them. Their result is shown by the same view classes as in result panels.
 
 The view event bus
 ------------------

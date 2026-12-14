@@ -531,8 +531,12 @@ def test_course_guide(web):
     web.wait_for_ready()
     assert web.driver.execute_script(
         "return window.courseController.currentLesson;") == 1
+    # The workspace moved into the lab of lesson 2.
+    assert web.driver.execute_script(
+        "return document.querySelector('#workspace').closest('ordec-lab')"
+        ".getAttribute('lesson');") == 'orient_sweep.ord'
     web.wait_until("""
-        const v = document.querySelector('ordec-view');
+        const v = document.querySelector('ordec-reveal[key=reveal0b] ordec-view');
         return v.querySelector('.guide-view-status').hidden
             && v.querySelector('.guide-view-content').childElementCount > 0;
     """)
