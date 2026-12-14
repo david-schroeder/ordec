@@ -714,27 +714,9 @@ courses_testdata = {
     'analog_circuits': CourseTestdata('Analog Circuit Explorer', ihp130=True, lessons=[
         # Meet the transistor: 1u x 1u at 0.6 V drain carries 10 uA at
         # about 497 mV gate voltage.
-        LessonTestdata(passfails=2, skeleton_passed=[False, True], solution=[
-            InsertSolution("""
-            # EDIT HERE: the gate voltage
-            Vdc vg_src: .$dc=400m; .p -- vg; .n -- vss; .pos=(5,2)
-            """, """
-            Vdc vg_src: .$dc=497m; .p -- vg; .n -- vss; .pos=(5,2)
-            """),
-        ]),
+        LessonTestdata(passfails=2, skeleton_passed=[False, True], solution=SHIPPED),
         # Your first sweep: gate sweep and log-scale report.
-        LessonTestdata(passfails=3, solution=[
-            InsertSolution("""
-            # EDIT HERE
-            """, """
-            viewgen sim_id(self) -> Simulation:
-                .simulate().dc_sweep(self.schematic.vg_src, 0, 1.2, 121)
-
-            viewgen report_id(self) -> Report:
-                sim = self.sim_id
-                .plot2d(sim.sweep, ("id", [-i for i in sim.vd_src.p.current]), yscale='log')
-            """),
-        ]),
+        LessonTestdata(passfails=3, solution=SHIPPED),
         # Copying a current: the topology is the user's choice, the checks
         # measure currents only.
         LessonTestdata(passfails=4, solution=SHIPPED),
@@ -748,90 +730,25 @@ courses_testdata = {
         # A flatter copy: the simple skeleton is biased but neither accurate
         # nor flat; the solution is the standard cascode with unit devices.
         LessonTestdata(passfails=3, skeleton_passed=[True, False, False],
-            solution=[
-            InsertSolution("""
-            # EDIT HERE
-            Nmos n0: .pos=(6,3); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- iin; .g -- iin; .s -- vss; .b -- vss
-            Nmos n1: .pos=(10,3); .$w=1u; .$l=1u; .$m=self.ratio; .d -- iout; .g -- iin; .s -- vss; .b -- vss
-            """, """
-            net a, b
-            Nmos n0c: .pos=(6,8); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- iin; .g -- iin; .s -- a; .b -- vss
-            Nmos n0: .pos=(6,1); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- a; .g -- a; .s -- vss; .b -- vss
-            Nmos n1c: .pos=(10,8); .$w=1u; .$l=1u; .$m=self.ratio; .d -- iout; .g -- iin; .s -- b; .b -- vss
-            Nmos n1: .pos=(10,1); .$w=1u; .$l=1u; .$m=self.ratio; .d -- b; .g -- a; .s -- vss; .b -- vss
-            """),
-        ]),
+            solution=SHIPPED),
         # A cascode for low voltages: the stacked-diode cascode fails headroom
         # only; the solution biases the cascode gate one resistor drop
         # (30k x 10 uA) above the bottom gate.
         LessonTestdata(passfails=4, skeleton_passed=[True, True, False, True],
-            solution=[
-            InsertSolution("""
-            # EDIT HERE
-            net a, b
-            Nmos n0c: .pos=(6,8); .orient=FlippedNorth; .$w=2u; .$l=1u; .d -- iin; .g -- iin; .s -- a; .b -- vss
-            Nmos n0: .pos=(6,1); .orient=FlippedNorth; .$w=2u; .$l=1u; .d -- a; .g -- a; .s -- vss; .b -- vss
-            Nmos n1c: .pos=(10,8); .$w=2u; .$l=1u; .$m=self.ratio; .d -- iout; .g -- iin; .s -- b; .b -- vss
-            Nmos n1: .pos=(10,1); .$w=2u; .$l=1u; .$m=self.ratio; .d -- b; .g -- a; .s -- vss; .b -- vss
-            """, """
-            net a, b, x
-            Res rb: .$r=30k; .p -- iin; .n -- x; .pos=(2,8)
-            Nmos n0c: .pos=(6,8); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- x; .g -- iin; .s -- a; .b -- vss
-            Nmos n0: .pos=(6,1); .orient=FlippedNorth; .$w=1u; .$l=1u; .d -- a; .g -- x; .s -- vss; .b -- vss
-            Nmos n1c: .pos=(10,8); .$w=1u; .$l=1u; .$m=self.ratio; .d -- iout; .g -- iin; .s -- b; .b -- vss
-            Nmos n1: .pos=(10,1); .$w=1u; .$l=1u; .$m=self.ratio; .d -- b; .g -- x; .s -- vss; .b -- vss
-            """),
-        ]),
+            solution=SHIPPED),
         # Debugging: the output cascode lacks the ratio multiplier, so it
         # is exact at ratio 1 and flat, but 7 % low at ratio 4.
-        LessonTestdata(passfails=2, skeleton_passed=[False, True],
-            solution=[
-            InsertSolution("""
-            Nmos n1c: .pos=(10,8); .$w=2u; .$l=1u; .d -- iout; .g -- iin; .s -- b; .b -- vss
-            """, """
-            Nmos n1c: .pos=(10,8); .$w=2u; .$l=1u; .$m=self.ratio; .d -- iout; .g -- iin; .s -- b; .b -- vss
-            """),
-        ]),
+        LessonTestdata(passfails=2, skeleton_passed=[False, True], solution=SHIPPED),
         # Turning a voltage into gain: the resistor load reaches about 4 V/V;
         # a PMOS copy of the reference as load reaches 25 V/V.
         LessonTestdata(passfails=3, skeleton_passed=[True, False, True],
-            solution=[
-            InsertSolution("""
-            # EDIT HERE
-            Res rl: .pos=(10,12); .$r=50k; .p -- vdd; .n -- vout
-            """, """
-            Pmos mp1: .pos=(10,11); .$w=2u; .$l=1u; .d -- vout; .g -- ibias; .s -- vdd; .b -- vdd
-            """),
-        ]),
+            solution=SHIPPED),
         # The transfer curve: sweep and report.
-        LessonTestdata(passfails=2, solution=[
-            InsertSolution("""
-            # EDIT HERE
-            """, """
-            viewgen sim_tf(self) -> Simulation:
-                .simulate().dc_sweep(self.schematic.vin_src, 0, 1.2, 601)
-
-            viewgen report_tf(self) -> Report:
-                sim = self.sim_tf
-                .plot2d(sim.sweep, ("vout", sim.vout.voltage))
-            """),
-        ]),
+        LessonTestdata(passfails=2, solution=SHIPPED),
         # A gain of 120: cascoding one side alone stays below 90 V/V; both
         # sides (telescopic) reach about 150 V/V.
         LessonTestdata(passfails=3, skeleton_passed=[True, False, True],
-            solution=[
-            InsertSolution("""
-            # EDIT HERE
-            Pmos mp1: .pos=(10,11); .$w=2u; .$l=1u; .d -- vout; .g -- ibias; .s -- vdd; .b -- vdd
-            Nmos mn: .pos=(10,3); .$w=1u; .$l=1u; .d -- vout; .g -- vin; .s -- vss; .b -- vss
-            """, """
-            net pc, nm
-            Pmos mp1: .pos=(10,17); .$w=2u; .$l=1u; .d -- pc; .g -- ibias; .s -- vdd; .b -- vdd
-            Pmos mp1c: .pos=(10,11); .$w=2u; .$l=1u; .d -- vout; .g -- vcp; .s -- pc; .b -- vdd
-            Nmos mnc: .pos=(10,5); .$w=1u; .$l=1u; .d -- vout; .g -- vcn; .s -- nm; .b -- vss
-            Nmos mn: .pos=(10,-1); .$w=1u; .$l=1u; .d -- nm; .g -- vin; .s -- vss; .b -- vss
-            """),
-        ]),
+            solution=SHIPPED),
     ]),
     # Simulation-free stand-in for amp_competition, used by the competition
     # web tests (see its checks.py). The empty skeleton passes the "only
@@ -971,15 +888,20 @@ def test_course_guide():
 
 def test_course_map():
     # Every lesson of every course (but the competitions) has its place in
-    # exactly one module of the course map; prerequisites exist and sit
-    # above (or, side by side, in the same row as) the modules needing them.
+    # exactly one module of the course map, except for the lessons that the
+    # module pages replace: the introduction to ORDeC (now the ORDeC notes)
+    # and three lessons on the circuits of modules A0, A1 and A3.
+    # Prerequisites exist and sit above (or, side by side, in the same row
+    # as) the modules needing them.
+    replaced = {('cmos_circuits', f'lesson{i}.ord') for i in (1, 2, 3)}
     cmap = json.loads(StaticHandler().process_request_coursemap().body)
     modules = {m['id']: m for m in cmap['modules']}
     placed = [(l['course'], l['file']) for m in cmap['modules']
         for l in m['lessons'] + m['extra']]
     expected = [(name, l['file']) for name in courses_testdata
-        if not course_data(name)['competition']
-        for l in course_data(name)['lessons']]
+        if name != 'getting_started' and not course_data(name)['competition']
+        for l in course_data(name)['lessons']
+        if (name, l['file']) not in replaced]
     assert sorted(placed) == sorted(expected)
     for m in cmap['modules']:
         for r in m['requires']:

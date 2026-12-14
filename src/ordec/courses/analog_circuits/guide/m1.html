@@ -39,6 +39,7 @@
 <!-- ============ BUILD IT ============ -->
 <h2 data-step="Build it" data-done="reveal1" data-mode="interactive"><span class="kind">Build it</span>Lab 1.1: copying a current</h2>
 <ordec-note ref="lab" data-mode="interactive"></ordec-note>
+<ordec-note ref="cells" data-mode="interactive"></ordec-note>
 <ordec-note ref="ord" data-mode="interactive"></ordec-note>
 <ordec-lab lesson="mirror_build.ord" views="Mirror().schematic; MirrorTb().schematic; MirrorTb().sim_op">
   <div data-mode="textbook">
@@ -57,7 +58,7 @@
 <div data-mode="interactive">
 <p>Stuck? Open the hints one at a time. Each one gives away a little more.</p>
 <div class="folds">
-  <details class="fold"><summary><span class="k">Hint 1</span>Which terminal corrects the current?</summary><div class="b"><p>In the demo, the drain voltage rises when the transistor carries too little current. Which terminal would make the transistor carry <i>more</i> current if its voltage rose? What happens if you simply connect the two?</p></div></details>
+  <details class="fold"><summary><span class="k">Hint 1</span>Which terminal corrects the current?</summary><div class="b"><p>In the curves above, the drain voltage rises when the transistor carries too little current. Which terminal would make the transistor carry <i>more</i> current if its voltage rose? What happens if you simply connect the two?</p></div></details>
   <details class="fold"><summary><span class="k">Hint 2</span>The circuit has a name</summary><div class="b"><p>A transistor with its gate tied to its drain is called <b>diode-connected</b>. It settles at exactly the <i>V</i><sub>GS</sub> that carries the current pushed into it. Output transistors that share its gate copy that current. The whole circuit is a <b>current mirror</b>.</p></div></details>
   <details class="fold"><summary><span class="k">Hint 3</span>The wiring</summary><div class="b"><p><code>n0</code>: drain and gate on <code>iin</code>, source and bulk on <code>vss</code>. <code>n1</code> and <code>n4</code>: gates on <code>iin</code>, sources and bulks on <code>vss</code>, drains on <code>iout1</code> and <code>iout4</code>. Give all three the same <code>$w</code> and <code>$l</code>, and give <code>n4</code> <code>$m=4</code>.</p></div></details>
 </div>
@@ -89,6 +90,7 @@
 <h3>Four copies, not one wide transistor</h3>
 <p>The ratio formula says that <code>$w=4u</code> and <code>$m=4</code> are the same thing. Silicon disagrees. In the SG13G2 simulation, a single 4 µm wide transistor sinks <b>46.5 µA</b> instead of 40 µA; four 1 µm devices in parallel sink <b>41.0 µA</b>. The edges of a transistor behave differently from its middle, so a wide device is not four narrow ones glued together. Four copies of the unit device are exactly four times the reference, edges included, and they stay four times when temperature or process shift both alike. Building ratios from <b>unit elements</b> is one of the habits that separate analog layout from digital.</p>
 <ordec-note ref="lab" data-mode="textbook"></ordec-note>
+<ordec-note ref="cells" data-mode="textbook"></ordec-note>
 <ordec-note ref="ord" data-mode="textbook"></ordec-note>
 <ordec-lab-place lesson="mirror_build.ord"></ordec-lab-place>
 <p>And the remaining 2.5 % in <i>I</i><sub>out4</sub>? That's the next section.</p>
@@ -206,7 +208,7 @@
 <p slot="gate"><b>The solution comes next.</b></p>
 <p>The wire carries <code>n4</code>'s 40 µA and lifts its source by 40 µA × 500 Ω = 20 mV. The mirror copies <i>V</i><sub>GS</sub>, so <code>n4</code> gets 20 mV less of it than <code>n0</code>, and <code>n4</code> falls short. Since the drop is proportional to the current, the error grows with it:</p>
 <ordec-view view="WireMirror().report"></ordec-view>
-<p class="cap">SG13G2 simulation of the lab's circuit: the ratio of the 4× output to the 1× output. Trimmed means five units in <code>n4</code> instead of four.</p>
+<p class="cap">SG13G2 simulation of this circuit: the ratio of the 4× output to the 1× output. Trimmed means five units in <code>n4</code> instead of four.</p>
 <p>Trimming moves the error around: right at one current, wrong at the others. The fix that holds everywhere goes back to <b>unit elements</b>. Think of <code>n4</code> as four unit transistors, each carrying 10 µA through its own share of the wire: four times 2 kΩ in parallel is the 500 Ω you're given. Now give every other unit transistor the same 2 kΩ in its source. Each unit carries the same current through the same resistance, every source sits 20 mV up, every <i>V</i><sub>GS</sub> is identical again, and the ratio is exactly 4 at any current.</p>
 <p>This is <b>source degeneration</b>, scaled like the devices themselves. It also makes the copy less sensitive to random <i>V</i><sub>TH</sub> differences between the transistors; you'll come back to that in module 11.</p>
 <ordec-lab-place lesson="mirror_wire.ord"></ordec-lab-place>

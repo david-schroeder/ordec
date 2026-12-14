@@ -3,11 +3,15 @@
      readers take the modules in their own order. -->
 
 <div data-note="lab" data-title="How a lab works">
-<p>The <b>editor</b> on the left holds the lab's ORD code; <code># EDIT HERE</code> marks where to start. The tabs on the right show <b>views</b> of your cells, such as a schematic or a simulation result. About half a second after you stop typing, the views and the <b>checks</b> below are computed again. The checks measure what the circuit does, not how you drew it. Click into a view to zoom with the mouse wheel.</p>
+<p>The <b>editor</b> on the left holds the ORD code; in the interactive mode, <code># EDIT HERE</code> marks where to start. The tabs on the right show <b>views</b> of your cells, such as a schematic or a simulation result. About half a second after you stop typing, the views and the <b>checks</b> below are computed again. The checks measure what the circuit does, not how you drew it. Click into a view to zoom with the mouse wheel.</p>
 </div>
 
 <div data-note="ord" data-title="ORD code">
-<p>ORD is Python with circuit syntax. <code>Nmos m1: .$w=1u; .$l=1u; .d -- out; .pos=(6,3)</code> places a transistor named <code>m1</code>, sets its width and length to 1 µm, connects its pin <code>d</code> (drain) to the net <code>out</code>, and puts its symbol at (6, 3) in the schematic. The pins of a transistor are <code>d</code>, <code>g</code>, <code>s</code> and <code>b</code>; the bulk <code>b</code> of an NMOS goes to ground. <code>$m=4</code> makes it four identical devices in parallel. Values take SI suffixes: <code>m</code>, <code>u</code>, <code>n</code>, <code>k</code>.</p>
+<p>ORD is Python with circuit syntax. <code>Nmos m1: .$w=1u; .$l=1u; .d -- out; .pos=(6,3)</code> places a transistor named <code>m1</code>, sets its width and length to 1 µm, connects its pin <code>d</code> (drain) to the net <code>out</code>, and puts its symbol at (6, 3) in the schematic. The pins of a transistor are <code>d</code>, <code>g</code>, <code>s</code> and <code>b</code>; the bulk <code>b</code> of an NMOS goes to ground. <code>$m=4</code> makes it four identical devices in parallel, and <code>.orient=FlippedNorth</code> mirrors the symbol. Values take SI suffixes: <code>m</code>, <code>u</code>, <code>n</code>, <code>k</code>.</p>
+</div>
+
+<div data-note="cells" data-title="Cells and testbenches">
+<p>A <code>cell</code> is a reusable block. Its <code>symbol</code> declares the pins, its <code>schematic</code> holds the circuit: a <code>port</code> for each pin, internal nets declared with <code>net a, b</code>, and the devices, connected to both with <code>--</code>. A <b>testbench</b> is a cell that uses another one, here as <code>dut</code> (device under test), and adds the sources around it.</p>
 </div>
 
 <div data-note="sim_op" data-title="Operating points">

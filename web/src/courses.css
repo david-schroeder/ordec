@@ -9,7 +9,6 @@ body {
     --ink: #14202b; --ink2: #415366; --ink3: #76859a;
     --line: #c9d2dc; --line2: #e0e6ec;
     --accent: #17426b; --accent-soft: #dbe8fa; --good: #17704f; --good-soft: #d6eee3;
-    --t-foundations: #667282; --t-foundations-soft: #e4e8ed;
     --t-analog: #1f62c4; --t-analog-soft: #dbe8fa;
     --t-digital: #17704f; --t-digital-soft: #d6eee3;
     --t-layout: #9a5b06; --t-layout-soft: #f8e8cc;
@@ -25,7 +24,6 @@ body.theme-dark {
     --ink: #e7eef5; --ink2: #aab7c5; --ink3: #7c8b9b;
     --line: #304050; --line2: #263340;
     --accent: #8cc0f0; --accent-soft: #1c3453; --good: #52c9a0; --good-soft: #163a2e;
-    --t-foundations: #8f9baa; --t-foundations-soft: #27323d;
     --t-analog: #62a6f5; --t-analog-soft: #1c3453;
     --t-digital: #52c9a0; --t-digital-soft: #163a2e;
     --t-layout: #e3ab52; --t-layout-soft: #3b3017;
@@ -100,7 +98,6 @@ body.theme-dark {
 .cm-list .row.opt .id { outline: 1px dashed var(--ink3); outline-offset: -1px; }
 
 /* Track colors (list badges, graph boxes, legend swatches, detail kind) */
-.track-foundations { --t: var(--t-foundations); --ts: var(--t-foundations-soft); }
 .track-analog { --t: var(--t-analog); --ts: var(--t-analog-soft); }
 .track-digital { --t: var(--t-digital); --ts: var(--t-digital-soft); }
 .track-layout { --t: var(--t-layout); --ts: var(--t-layout-soft); }

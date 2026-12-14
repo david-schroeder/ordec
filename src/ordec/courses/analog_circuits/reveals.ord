@@ -405,6 +405,9 @@ cell ResistorAmp:
 cell AmpCasc:
     nmos = Parameter(bool, default=True)
     pmos = Parameter(bool, default=True)
+    wn = Parameter(R, default=1u) # size of mn
+    ln = Parameter(R, default=1u)
+    lp = Parameter(R, default=1u) # length of mp0 and mp1
 
     viewgen symbol(self) -> Symbol:
         input vin
@@ -425,9 +428,9 @@ cell AmpCasc:
         port vss: .orient=East; .pos=(0,-4)
 
         net pc, nm
-        Pmos mp0: .pos=(6,17); .orient=FlippedNorth; .$w=2u; .$l=1u; .d -- ibias; .g -- ibias; .s -- vdd; .b -- vdd
-        Pmos mp1: .pos=(10,17); .$w=2u; .$l=1u; .g -- ibias; .s -- vdd; .b -- vdd
-        Nmos mn: .pos=(10,-1); .$w=1u; .$l=1u; .g -- vin; .s -- vss; .b -- vss
+        Pmos mp0: .pos=(6,17); .orient=FlippedNorth; .$w=2u; .$l=self.lp; .d -- ibias; .g -- ibias; .s -- vdd; .b -- vdd
+        Pmos mp1: .pos=(10,17); .$w=2u; .$l=self.lp; .g -- ibias; .s -- vdd; .b -- vdd
+        Nmos mn: .pos=(10,-1); .$w=self.wn; .$l=self.ln; .g -- vin; .s -- vss; .b -- vss
         if self.pmos:
             Pmos mp1c: .pos=(10,11); .$w=2u; .$l=1u; .d -- vout; .g -- vcp; .s -- pc; .b -- vdd
             mp1.d -- pc
@@ -444,6 +447,9 @@ cell AmpCasc:
 cell AmpSweepTb:
     nmos = Parameter(bool, default=False)
     pmos = Parameter(bool, default=False)
+    wn = Parameter(R, default=1u)
+    ln = Parameter(R, default=1u)
+    lp = Parameter(R, default=1u)
 
     viewgen schematic(self) -> Schematic:
         net vss, vdd, vin, vout, ibias, vcn, vcp
@@ -454,13 +460,22 @@ cell AmpSweepTb:
         Vdc vin_src: .$dc=0.5; .p -- vin; .n -- vss; .pos=(11,0)
         Vdc vcn_src: .$dc=0.8; .p -- vcn; .n -- vss; .pos=(20,0)
         Vdc vcp_src: .$dc=0.4; .p -- vcp; .n -- vss; .pos=(25,0)
-        AmpCasc dut: .$nmos=self.nmos; .$pmos=self.pmos; .vin -- vin; .ibias -- ibias; .vcn -- vcn; .vcp -- vcp; .vout -- vout; .vdd -- vdd; .vss -- vss; .pos=(14,6)
+        AmpCasc dut: .$nmos=self.nmos; .$pmos=self.pmos; .$wn=self.wn; .$ln=self.ln; .$lp=self.lp; .vin -- vin; .ibias -- ibias; .vcn -- vcn; .vcp -- vcp; .vout -- vout; .vdd -- vdd; .vss -- vss; .pos=(14,6)
 
     viewgen sim_full(self) -> Simulation:
         .simulate().dc_sweep(self.schematic.vin_src, 0, 1.2, 601)
 
     viewgen sim_fine(self) -> Simulation:
         .simulate().dc_sweep(self.schematic.vin_src, 0.4, 0.55, 3001)
+
+def amp_table(*rows):
+    """Markdown table of measurements, one row per (label, testbench)."""
+    lines = []
+    for label, tb in rows:
+        m = amp_metrics(tb)
+        lines.append((label, f"{m['gain']:.1f} V/V", f"{m['range'][0]:.2f} V ... {m['range'][1]:.2f} V",
+            f"{m['idd'] * 1e6:.1f} µA", f"{device_area(tb.schematic.dut.symbol.cell) * 1e12:.1f} µm²"))
+    return table(("Amp", "Gain at 0.6 V", "Output range (≥ half gain)", "Supply current", "Device area"), *lines)
 
 cell AmpCurves:
     # Transfer curves of the three loads.
@@ -482,10 +497,14 @@ cell AmpCurves:
                 [(label, amp_metrics(tb)) for label, tb in rows]]))
 
     viewgen report_example(self) -> Report:
-        m = amp_metrics(AmpTb())
-        .markdown(table(("Amp", "Gain at 0.6 V", "Output range (≥ half gain)", "Supply current", "Device area"),
-            ("example design", f"{m['gain']:.1f} V/V", f"{m['range'][0]:.2f} V ... {m['range'][1]:.2f} V",
-            f"{m['idd'] * 1e6:.1f} µA", f"{device_area(Amp()) * 1e12:.1f} µm²")))
+        .markdown(amp_table(("example design", AmpTb())))
+
+    viewgen report_sizes(self) -> Report:
+        .markdown(amp_table(("NMOS 1 µm × 1 µm, PMOS 2 µm × 1 µm", AmpSweepTb()),
+            ("PMOS twice as long", AmpSweepTb(lp=2u)),
+            ("NMOS twice as long", AmpSweepTb(ln=2u)),
+            ("NMOS four times as wide", AmpSweepTb(wn=4u)),
+            ("NMOS four times as wide, twice as long", AmpSweepTb(wn=4u, ln=2u))))
 
     # Gain over the output voltage, by what is cascoded.
     viewgen report_cascodes(self) -> Report:
