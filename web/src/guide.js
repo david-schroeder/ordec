@@ -34,14 +34,15 @@
 //                                    such views; pages contain no drawings or
 //                                    typed-in results.
 //   <a data-page="m2.html">          link to another page of the course
+//   <div class="next">               end of the page, leads to the next module
 //
 // Headings with data-step start a section and form the step list in the
 // header. data-key names the section for the stored progress; the headings of
 // the two modes for the same section share it. data-lesson is the lab that the
 // section is about, if any.
 //
-// A section is read once its end has been in sight for a moment or, if it has
-// a reveal, once that is open. It is done once its lab is solved or its quiz
+// A section is read once its end has been in sight for READ_MS or, if it has a
+// reveal, once that is open. It is done once its lab is solved or its quiz
 // answered; a section with neither can only be read. A page is read once no
 // section but the optional ones is left untouched.
 //
@@ -66,7 +67,7 @@ import { InlineView } from './inline-view.js';
 import { Lab } from './guide-lab.js';
 
 const MODE_KEY = 'ordecGuideMode';
-const READ_MS = 1000; // time that the end of a section must be in sight
+const READ_MS = 5000; // time that the end of a section must be in sight
 
 initTheme();
 await initSession();
@@ -74,7 +75,11 @@ await initSession();
 const $ = id => document.getElementById(id);
 const body = $('body');
 const params = new URLSearchParams(window.location.hash.substring(1));
-window.addEventListener('hashchange', () => window.location.reload());
+window.addEventListener('hashchange', () => {
+    // Firefox restores the scroll position of body on a reload.
+    body.scrollTop = 0;
+    window.location.reload();
+});
 // A page restored from the back/forward cache has lost its connections.
 window.addEventListener('pageshow', e => e.persisted && window.location.reload());
 

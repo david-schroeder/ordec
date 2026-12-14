@@ -425,14 +425,23 @@ ordec-lab, ordec-reveal, ordec-predict, ordec-quiz, ordec-view { display: block;
 .guide ordec-quiz button.no { border-color: var(--p); background: var(--p-soft); }
 .guide ordec-quiz .ex { font: 14.5px/1.5 var(--sans); color: var(--ink2); margin: 10px 0 0; }
 .guide .next {
-    margin-top: 52px;
-    border-top: 1px solid var(--line);
-    padding-top: 18px;
-    font: 15px/1.5 var(--sans);
-    color: var(--ink2);
-    max-width: 70ch;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px 40px;
+    margin-top: 56px;
+    padding: 24px 28px;
+    border: 1px solid var(--accent);
+    border-left-width: 6px;
+    background: var(--panel);
 }
-.guide .next b { color: var(--ink); }
+.guide .next > div { flex: 1 1 380px; }
+.guide .next .kind { display: block; font: 600 12px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink3); }
+.guide .next h3 { font-size: 24px; margin: 6px 0 8px; }
+.guide .next p { margin: 0; }
+.guide .next .btn { padding: 13px 26px; font: 600 17px var(--sans); text-decoration: none; }
+.guide .next .btn:hover { filter: brightness(1.15); }
 
 /* Inline views (ordec-view): rendered by the result view classes, in the
    workspace's colors. */
