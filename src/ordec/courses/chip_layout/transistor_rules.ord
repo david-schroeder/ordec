@@ -1,0 +1,24 @@
+from ordec.core import *
+from ordec.lib.ihp130 import SG13G2, Ptap, run_drc
+
+# A colleague's NMOS, W = 1 um and L = 130 nm. The check does not
+# let it pass.
+cell MyNmos:
+    viewgen layout(self) -> Layout:
+        .ref_layers = SG13G2().layers
+        layers = .ref_layers
+
+        LayoutRect activ: .layer=layers.Activ; .rect=(0, 0, 810, 1000)
+        LayoutRect gate: .layer=layers.GatPoly; .rect=(280, -50, 410, 1050)
+        LayoutRect source: .layer=layers.Metal1; .rect=(70, 0, 230, 1000)
+        LayoutRect drain: .layer=layers.Metal1; .rect=(610, 0, 710, 1000)
+
+        for y in (70, 420, 770):
+            . % LayoutRect(layer=layers.Cont, rect=(70, y, 230, y + 160))
+            . % LayoutRect(layer=layers.Cont, rect=(580, y, 740, y + 160))
+
+        # The bulk contact: every transistor needs one nearby.
+        Ptap tap: .$l=400n; .$w=810n; .pos=(0, -1200)
+
+    viewgen drc(self) -> DrcReport:
+        . = run_drc(self.layout)

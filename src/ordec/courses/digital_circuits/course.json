@@ -1,0 +1,33 @@
+{
+  "title": "Digital Circuit Explorer",
+  "lessons": [
+    {
+      "file": "inverter_build.ord",
+      "title": "A gate that says no",
+      "description": "Module D1: build an inverter that reaches both supply rails and draws no current at rest.",
+      "lesson_gen": "gen_inverter_build"
+    },
+    {
+      "file": "inverter_threshold.ord",
+      "title": "Switching in the middle",
+      "description": "Module D1: plot the inverter's transfer curve and center its switching threshold.",
+      "lesson_gen": "gen_inverter_threshold"
+    },
+    {
+      "file": "inverter_driver.ord",
+      "title": "Deep dive: driving a bond pad",
+      "description": "Module D1 (optional): drive a 2 pF load within 400 ps.",
+      "lesson_gen": "gen_inverter_driver"
+    }
+  ],
+  "guide": {
+    "module": "reveals",
+    "pages": [
+      {
+        "file": "d1.html",
+        "number": "D1",
+        "title": "The CMOS inverter"
+      }
+    ]
+  }
+}

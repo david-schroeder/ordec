@@ -988,13 +988,15 @@ def course_guide(course_name, course_dir, entry):
     """Module pages of a course for the frontend (web/src/guide.js), or None.
 
     ``entry`` is the ``guide`` object of course.json: ``pages`` lists the
-    pages in order, each with a ``title`` and the name of its ``file`` in the
-    course's guide/ directory (an HTML fragment). That directory also holds
-    the ORDeC notes shown by the pages (``notes.html``) and, optionally,
-    ``guide.css``. ``module`` names the course module whose names the pages'
+    pages in order, each with the ``number`` and ``title`` of the module and
+    the name of its ``file`` in the course's guide/ directory (an HTML
+    fragment). That directory can also hold a ``guide.css``. The ORDeC notes
+    shown by the pages (``courses/notes.html``) are common to all courses.
+    ``module`` names the course module whose names the pages'
     static views are evaluated in: they run on a connection of their own with
     ``src`` as source, independent of the labs.
     """
+    from . import courses
     if entry is None:
         return None
     guide_dir = course_dir / 'guide'
@@ -1010,7 +1012,7 @@ def course_guide(course_name, course_dir, entry):
     return {
         'src': f"from ordec.courses.{course_name}.{module} import *\n",
         'css': read('guide.css') if (guide_dir / 'guide.css').is_file() else '',
-        'notes': read('notes.html'),
+        'notes': (importlib.resources.files(courses) / 'notes.html').read_text(),
         'pages': [{**p, 'html': read(p['file'])} for p in entry['pages']],
     }
 

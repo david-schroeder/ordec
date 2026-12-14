@@ -750,6 +750,26 @@ courses_testdata = {
         LessonTestdata(passfails=3, skeleton_passed=[True, False, True],
             solution=SHIPPED),
     ]),
+    'digital_circuits': CourseTestdata('Digital Circuit Explorer', ihp130=True, lessons=[
+        # A gate that says no: both levels and no current at rest.
+        LessonTestdata(passfails=3, solution=SHIPPED),
+        # Switching in the middle: sweep, report and PMOS width. Equal widths
+        # switch at 582 mV.
+        LessonTestdata(passfails=3, solution=SHIPPED),
+        # Driving a bond pad: a single inverter of any size misses 400 ps.
+        LessonTestdata(passfails=3, skeleton_passed=[True, False, True],
+            solution=SHIPPED),
+    ]),
+    'chip_layout': CourseTestdata('Layout Explorer', ihp130=True, lessons=[
+        # A transistor from rectangles: measured from the drawn shapes.
+        LessonTestdata(passfails=4, solution=SHIPPED),
+        # Ready for the fab: the right W and L, but DRC violations.
+        LessonTestdata(passfails=3, skeleton_passed=[True, True, False],
+            solution=SHIPPED),
+        # Folding a wide transistor: DRC and LVS clean, but too long.
+        LessonTestdata(passfails=3, skeleton_passed=[True, False, True],
+            solution=SHIPPED),
+    ]),
     # Simulation-free stand-in for amp_competition, used by the competition
     # web tests (see its checks.py). The empty skeleton passes the "only
     # resistors" check.
@@ -856,12 +876,13 @@ def test_course_competition_flag():
 
 
 @pytest.mark.ihp130
-def test_course_guide():
+@pytest.mark.parametrize('name', ['analog_circuits', 'digital_circuits', 'chip_layout'])
+def test_course_guide(name):
     # Every reference of the module pages (lessons, pages, notes, views) must
     # resolve; the views are evaluated the way the pages' connection does, in
     # the namespace of guide['src']. A page with a textbook mode needs the
     # solution of each of its labs.
-    data = course_data('analog_circuits')
+    data = course_data(name)
     guide = data['guide']
     solutions = {l['file']: l['solution'] for l in data['lessons']}
     notes = set(re.findall(r'data-note="(\w+)"', guide['notes']))
@@ -892,17 +913,17 @@ def test_course_guide():
         for view in re.findall(r'<ordec-view view="([^"]+)"', html):
             assert eval(view, ns) is not None, view
     assert labs == list(solutions)
-    assert course_data()['guide'] is None
 
 
 def test_course_map():
     # Every lesson of every course (but the competitions) has its place in
     # exactly one module of the course map, except for the lessons that the
     # module pages replace: the introduction to ORDeC (now the ORDeC notes)
-    # and three lessons on the circuits of modules A0, A1 and A3.
+    # and the lessons on the subjects of modules A0, A1, A3, D1 and L1.
     # Prerequisites exist and sit above (or, side by side, in the same row
     # as) the modules needing them.
-    replaced = {('cmos_circuits', f'lesson{i}.ord') for i in (1, 2, 3)}
+    replaced = {('cmos_circuits', f'lesson{i}.ord') for i in (1, 2, 3, 6)}
+    replaced |= {('layout_tutorial', f'lesson{i}.ord') for i in (1, 2)}
     cmap = json.loads(StaticHandler().process_request_coursemap().body)
     modules = {m['id']: m for m in cmap['modules']}
     placed = [(l['course'], l['file']) for m in cmap['modules']

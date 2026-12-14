@@ -1,0 +1,97 @@
+# All figures and tables of the module pages (guide/*.html). Not part of any
+# lesson; the pages request them as views of a connection of their own (see
+# course_guide in server.py).
+
+from ordec.core import *
+from ordec.lib.ihp130 import SG13G2, Nmos, Ptap
+from ordec.courses.common import table
+from ordec.courses.chip_layout.checks import rule_text
+from ordec.courses.chip_layout.transistor_rules import MyNmos as FlawedNmos
+
+# Module L1, the question: one transistor in a schematic.
+cell OneNmos:
+    viewgen symbol(self) -> Symbol:
+        inout d: .orient=North
+        input g
+        inout s: .orient=South
+        inout b: .orient=East
+
+    viewgen schematic(self) -> Schematic:
+        port d: .pos=(6,8); .orient=South
+        port g: .pos=(0,4)
+        port s: .pos=(6,0); .orient=North
+        port b: .pos=(12,4); .orient=West
+        Nmos m1: .$w=1u; .$l=130n; .d -- d; .g -- g; .s -- s; .b -- b; .pos=(4,2)
+
+# Module L1: the transistor of lab L1.1, one layer more in each step.
+cell Steps:
+    viewgen layout(self) -> Layout:
+        .ref_layers = SG13G2().layers
+        layers = .ref_layers
+        for step, name in enumerate(("1: Activ", "2: GatPoly", "3: Cont", "4: Metal1")):
+            x = 1600 * step
+            . % LayoutLabel(layer=layers.TEXT, pos=(x + 405, -500), text=name)
+            . % LayoutRect(layer=layers.Activ, rect=(x, 0, x + 810, 1000))
+            if step >= 1:
+                . % LayoutRect(layer=layers.GatPoly, rect=(x + 340, -180, x + 470, 1180))
+            for x_cont in (x + 70, x + 580):
+                for y in (70, 420, 770):
+                    if step >= 2:
+                        . % LayoutRect(layer=layers.Cont, rect=(x_cont, y, x_cont + 160, y + 160))
+                if step >= 3:
+                    . % LayoutRect(layer=layers.Metal1, rect=(x_cont, 0, x_cont + 160, 1000))
+
+# The prediction question: four ways to put a gate on an Activ of 810 nm x
+# 1 um. Only C is an NMOS with W = 1 um and L = 130 nm.
+cell Predict:
+    viewgen gates(self) -> Layout:
+        .ref_layers = SG13G2().layers
+        layers = .ref_layers
+        gates = {'A': (-180, 435, 990, 565), 'B': (340, 300, 470, 1180),
+            'C': (340, -180, 470, 1180), 'D': (155, -180, 655, 1180)}
+        for i, (name, (lx, ly, ux, uy)) in enumerate(gates.items()):
+            x = 1800 * i
+            . % LayoutLabel(layer=layers.TEXT, pos=(x + 405, -500), text=name)
+            . % LayoutRect(layer=layers.Activ, rect=(x, 0, x + 810, 1000))
+            . % LayoutRect(layer=layers.GatPoly, rect=(x + lx, ly, x + ux, uy))
+
+# Module L1: the design rules that the labs meet, as the DRC deck states them.
+cell Rules:
+    viewgen report(self) -> Report:
+        reasons = {
+            'Gat.a': "A thinner line may break or come out uneven.",
+            'Gat.c': "Line ends come out shorter than drawn. A gate ending on the Activ leaves a path around it.",
+            'Cnt.a': "All contacts are etched together, so all have the same size.",
+            'Cnt.b': "Contacts closer than this may merge.",
+            'Cnt.c': "The masks never align perfectly; the contact still has to hit the Activ.",
+            'Cnt.f': "A contact touching the gate shorts it to the source or drain.",
+            'M1.a': "A thinner wire may break.",
+            'M1.b': "Wires closer than this may touch.",
+            'M1.c1': "Where a wire ends, it has to reach beyond the contact, as line ends come out shorter.",
+        }
+        rules = {c.name: rule_text(c) for c in FlawedNmos().drc.all(DrcCategory)}
+        .markdown(table(("Rule", "What it demands (in µm)", "Why"), *[(name, rules[name], why) for name, why in reasons.items()]))
+
+# Module L1, deep dive: an NMOS with W = 4 um from n gates side by side,
+# without the wiring that joins them.
+cell Folded:
+    n = Parameter(int)
+
+    viewgen layout(self) -> Layout:
+        .ref_layers = SG13G2().layers
+        Nmos m: .$w=4u; .$l=130n; .$ng=self.n; .pos=(0,0)
+
+cell FoldedSizes:
+    viewgen report(self) -> Report:
+        rows = []
+        for n in (1, 2, 4):
+            layout = Nmos(w=R('4u'), l=R('130n'), ng=n).layout
+            activ = layout.activ.rect
+            gates = [layout.poly[i].rect for i in range(n)]
+            # The Activ regions between the gates: source, drain, source, ...
+            edges = [activ.lx] + [x for g in gates for x in (g.lx, g.ux)] + [activ.ux]
+            widths = [b - a for a, b in zip(edges[::2], edges[1::2])]
+            height = activ.uy - activ.ly
+            rows.append((str(n), f"{(activ.ux - activ.lx)/1e3:.2f} µm × {height/1e3:.2f} µm",
+                f"{sum(widths[1::2])*height/1e6:.2f} µm²", f"{sum(widths[::2])*height/1e6:.2f} µm²"))
+        .markdown(table(("Gates", "Activ", "Drain area", "Source area"), *rows))

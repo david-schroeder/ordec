@@ -73,18 +73,22 @@
     "pages": [
       {
         "file": "m0.html",
+        "number": "0",
         "title": "Meet the transistor"
       },
       {
         "file": "m1.html",
+        "number": "1",
         "title": "Copying a current"
       },
       {
         "file": "m2.html",
+        "number": "2",
         "title": "A better copy: cascodes"
       },
       {
         "file": "m3.html",
+        "number": "3",
         "title": "Turning a voltage into gain"
       }
     ]

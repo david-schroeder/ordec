@@ -1,0 +1,220 @@
+<span class="badge">Module D1</span>
+<h1>The CMOS inverter</h1>
+<p class="lede">Every digital chip is made of gates, and the simplest gate just says the opposite of what it hears. This module is about building it so that a million of them can sit on a chip without melting it.</p>
+
+<!-- ============ THE QUESTION ============ -->
+<h2 data-key="question" data-step="The question"><span class="kind">The question</span>A gate that says no</h2>
+<p>Digital circuits know two voltages: near 0 V means <b>0</b>, near the supply of 1.2 V means <b>1</b>. An inverter has one input <code>a</code> and one output <code>y</code>, and <code>y</code> is always the opposite of <code>a</code>.</p>
+<p>One inverter is easy. But its output is the input of the next gate, and there are millions of them. So it has to do three things well: reach both voltages cleanly, so that errors don't add up from gate to gate; switch fast; and draw <b>no current while nothing changes</b>, which is most of the time.</p>
+<figure>
+<ordec-view view="NotQuestion().schematic" height="340"></ordec-view>
+<figcaption data-mode="interactive">What goes into <code>NotGate</code>? The capacitor <code>wire</code> stands for the wire and the gates that the output has to charge and discharge.</figcaption>
+<figcaption data-mode="textbook">This module fills <code>NotGate</code> with two transistors. The capacitor <code>wire</code> stands for the wire and the gates that the output has to charge and discharge.</figcaption>
+</figure>
+
+<!-- ============ THINK IT THROUGH ============ -->
+<h2 data-key="idea" data-step="Think it through" data-mode="interactive"><span class="kind">Think it through</span>One transistor and a resistor</h2>
+<h2 data-key="idea" data-step="A resistor wastes power" data-mode="textbook"><span class="kind">The obvious attempt</span>One transistor and a resistor</h2>
+<p>Half of the job is easy. An NMOS transistor conducts when its gate is high, so with its source at ground it pulls the output down whenever the input is 1. When the input is 0, the NMOS is off and something else has to pull the output up. The obvious attempt is a resistor to the supply:</p>
+<figure>
+<ordec-view view="ResInverter(r=R('20k')).schematic" height="340"></ordec-view>
+<figcaption>The resistor <code>rl</code> pulls up all the time, the NMOS <code>mn</code> pulls down while <code>a</code> is high.</figcaption>
+</figure>
+<p>It inverts, but how well depends on the resistor. Here is the output voltage against the input voltage, the <b>transfer curve</b>, for three values. The delays are measured with 10 fF at the output.</p>
+<ordec-view view="ResLoads().report"></ordec-view>
+<p class="cap">SG13G2 simulation with a 1 µm × 130 nm NMOS. Delays are from half the supply at the input to half the supply at the output.</p>
+<p>A small resistor is fast, but the NMOS has to fight it: the low output does not get down to 0 V, and a large current flows the whole time the output is low. A large resistor saves current, but takes ages to pull the output up. And even 100 kΩ is not enough: with a million gates, half of them low, 12 µA each add up to <b>6 A</b>, just for standing still. <b>No resistor is right</b>, because it can't know when it is needed.</p>
+<div data-mode="interactive">
+<p>Questions to take into the lab:</p>
+<ol class="ask">
+  <li>When should the path from <code>vdd</code> to <code>y</code> conduct, and when should it be open? Which signal tells the two cases apart?</li>
+  <li>Which device conducts exactly when its gate is low?</li>
+  <li>If only one of the two paths is ever closed, how much current flows from the supply to ground?</li>
+</ol>
+</div>
+<p data-mode="textbook">The pull-up should conduct while the input is low and be open while it is high: the exact opposite of the NMOS. There is a transistor that does that. A <b>PMOS</b> conducts when its gate is pulled below its source, so with its source at the supply, it is on at 0 V and off at 1.2 V.</p>
+
+<!-- ============ BUILD IT ============ -->
+<h2 data-key="build" data-lesson="inverter_build.ord" data-step="Build it" data-mode="interactive"><span class="kind">Build it</span>Lab D1.1: a gate that says no</h2>
+<ordec-note ref="lab" data-mode="interactive"></ordec-note>
+<ordec-note ref="ord" data-mode="interactive"></ordec-note>
+<ordec-note ref="cells" data-mode="interactive"></ordec-note>
+<ordec-note ref="pmos" data-mode="interactive"></ordec-note>
+<ordec-lab lesson="inverter_build.ord" views="Inv().schematic; InvTb().schematic; InvTb(a=0).sim_op; InvTb(a=1).sim_op">
+  <p data-mode="textbook">This is the code of the inverter and of its testbench <code>InvTb</code>. The parameter <code>a</code> of the testbench sets the input level: <code>InvTb(a=0).sim_op</code> is the operating point with the input at 0 V, <code>InvTb(a=1).sim_op</code> the one at 1.2 V. Compare the voltage at <code>y</code> and the current of <code>vdd_src</code> in both.</p>
+  <div data-mode="interactive">
+  <p>The lab gives you the cell <code>Inv</code> with its ports and a testbench that applies 0 V (<code>InvTb(a=0)</code>) or 1.2 V (<code>InvTb(a=1)</code>). Fill in the circuit. Transistors with <code>$l=130n</code>, the shortest this process allows, and <code>$w=1u</code> are a good start.</p>
+  <ul class="specs">
+    <li>with the input low, the output is high: at least 1.15 V</li>
+    <li>with the input high, the output is low: at most 0.05 V</li>
+    <li>at rest, the supply delivers at most 10 nA in both states</li>
+  </ul>
+  </div>
+</ordec-lab>
+<div data-mode="interactive">
+<p>Stuck? Open the hints one at a time.</p>
+<div class="folds">
+  <details class="fold"><summary><span class="k">Hint 1</span>Two switches</summary><div class="b"><p>Think of the output as connected to two switches, one to <code>vdd</code> and one to <code>vss</code>. Exactly one of them should be closed at any time, and the input decides which.</p></div></details>
+  <details class="fold"><summary><span class="k">Hint 2</span>The upper switch</summary><div class="b"><p>A PMOS with its source on <code>vdd</code> conducts when its gate is at 0 V and is off when its gate is at 1.2 V. So both transistors can share the same gate signal.</p></div></details>
+  <details class="fold"><summary><span class="k">Hint 3</span>The wiring</summary><div class="b"><p>NMOS: gate on <code>a</code>, drain on <code>y</code>, source and bulk on <code>vss</code>, at <code>.pos=(5,2)</code>. PMOS: gate on <code>a</code>, drain on <code>y</code>, source and bulk on <code>vdd</code>, at <code>.pos=(5,8)</code>.</p></div></details>
+</div>
+</div>
+
+<!-- ============ REVEAL 1 ============ -->
+<ordec-reveal key="revealD1a" lesson="inverter_build.ord">
+<p slot="gate"><b>The reveal comes next.</b> It shows the standard circuit. Try the lab first: it takes only two transistors.</p>
+<h2 data-mode="interactive">The CMOS inverter</h2>
+<h2 data-key="build" data-lesson="inverter_build.ord" data-step="The CMOS inverter" data-mode="textbook"><span class="kind">The circuit</span>The CMOS inverter</h2>
+<div class="figrow">
+<figure>
+<ordec-view view="Inverter(wp=R('1u')).schematic" height="360"></ordec-view>
+<figcaption>Both gates on the input, both drains on the output. mn pulls down, mp pulls up.</figcaption>
+</figure>
+<div>
+<h3 style="margin-top:0">Two switches that never close together</h3>
+<p>The input drives both gates. At 0 V, the PMOS conducts and the NMOS is off; at 1.2 V, it is the other way round. The output is always connected to exactly one supply rail, so it reaches that rail <b>completely</b>: there is nothing pulling the other way.</p>
+<h3>No path, no current</h3>
+<p>For the same reason, there is no path from the supply to ground in either state. This is the idea of <b>CMOS</b> (complementary MOS): every gate has a pull-up network of PMOS and a pull-down network of NMOS transistors, and for every input exactly one of them conducts.</p>
+</div>
+</div>
+<ordec-view view="InverterStates().report"></ordec-view>
+<p class="cap">SG13G2 simulation, both transistors 1 µm × 130 nm. What remains of the supply current is leakage: a transistor that is off still passes a little.</p>
+<p>A million of these inverters at rest draw about 50 µA in total, instead of amperes. What a CMOS chip uses beyond that, it uses for <b>switching</b>: every time an output goes up, the supply has to charge the capacitance behind it.</p>
+<ordec-note ref="lab" data-mode="textbook"></ordec-note>
+<ordec-note ref="ord" data-mode="textbook"></ordec-note>
+<ordec-note ref="cells" data-mode="textbook"></ordec-note>
+<ordec-note ref="pmos" data-mode="textbook"></ordec-note>
+<ordec-lab-place lesson="inverter_build.ord"></ordec-lab-place>
+</ordec-reveal>
+
+<!-- ============ LOOK CLOSER ============ -->
+<h2 data-key="closer" data-lesson="inverter_threshold.ord" data-step="Look closer" data-mode="interactive"><span class="kind">Look closer</span>Lab D1.2: switching in the middle</h2>
+<h2 data-key="closer" data-lesson="inverter_threshold.ord" data-step="The transfer curve" data-mode="textbook"><span class="kind">Look closer</span>The transfer curve</h2>
+<p>On a real chip, the input is never exactly 0 V or 1.2 V: wires pick up noise from their neighbors, and the supply is not perfectly quiet. So it matters what the inverter does with the voltages <b>in between</b>, and where it changes its mind.</p>
+
+<div data-mode="interactive">
+<h3>Predict first</h3>
+<p>The input rises slowly from 0 V to 1.2 V. Both transistors are 1 µm wide. Which curve does the output follow?</p>
+<ordec-view view="Predict().vtc"></ordec-view>
+<ordec-predict key="predD1" answer="c" aria-label="Predicted transfer curves">
+  <button data-p="a" data-verdict="You picked A, a straight line. That is what a resistive divider would do. Two transistors fighting each other have gain: a small change of the input flips the output almost completely."><b>A</b> · falls in proportion to the input</button>
+  <button data-p="b" data-verdict="You picked B. At 0.3 V the NMOS does begin to conduct, but the PMOS is still almost fully on and wins easily."><b>B</b> · drops as soon as the NMOS begins to conduct</button>
+  <button data-p="c" data-verdict="You picked C. That is what the simulation shows."><b>C</b> · drops steeply near the middle</button>
+  <button data-p="d" data-verdict="You picked D. At 0.9 V the PMOS does stop conducting, but the NMOS has won long before that."><b>D</b> · drops only when the PMOS stops conducting</button>
+</ordec-predict>
+</div>
+<ordec-note ref="reports" data-mode="interactive"></ordec-note>
+<ordec-lab lesson="inverter_threshold.ord" views="Inv().schematic; InvTb().schematic; InvTb().report_vtc?">
+  <p data-mode="textbook"><code>sim_vtc</code> sweeps the input from 0 V to 1.2 V, and <code>report_vtc</code> plots the output together with the line <code>y = a</code>. Where the two cross is the switching threshold. The PMOS is 1.5 µm wide here; try <code>1u</code> or <code>3u</code> and watch the crossing move.</p>
+  <div data-mode="interactive">
+  <p>The lab starts with an inverter of two 1 µm wide transistors. First plot its transfer curve: add a DC sweep <code>sim_vtc</code> of <code>a_src</code> from 0 V to 1.2 V and a report <code>report_vtc</code> that plots the output voltage against the input voltage. Then look at the input voltage at which the output <b>equals</b> the input. That is the <b>switching threshold</b>, and it should sit at half the supply. Change the width of the PMOS until it does.</p>
+  <ul class="specs">
+    <li><code>report_vtc</code> sweeps the input from 0 V to 1.2 V</li>
+    <li><code>report_vtc</code> plots the output voltage</li>
+    <li>the switching threshold is 0.6 V (±10 mV)</li>
+  </ul>
+  </div>
+</ordec-lab>
+<div class="folds" data-mode="interactive">
+  <details class="fold"><summary><span class="k">Hint 1</span>Reading the threshold</summary><div class="b"><p>Plot the line <code>y = a</code> as a second series. The threshold is where the two curves cross:</p><pre>viewgen sim_vtc(self) -&gt; Simulation:
+    .simulate().dc_sweep(self.schematic.a_src, 0, 1.2, 121)
+
+viewgen report_vtc(self) -&gt; Report:
+    sim = self.sim_vtc
+    .plot2d(sim.sweep, ("y", sim.y.voltage), ("y = a", sim.sweep))</pre></div></details>
+  <details class="fold"><summary><span class="k">Hint 2</span>Who wins?</summary><div class="b"><p>At the threshold, both transistors conduct, and neither wins: they carry the same current. If the threshold is too low, the NMOS is too strong for the PMOS. What makes a PMOS stronger?</p></div></details>
+</div>
+
+<!-- ============ REVEAL 2 ============ -->
+<ordec-reveal key="revealD1b" pred="predD1" lesson="inverter_threshold.ord" open-label="Show the real curves" pred-hint="Pick a curve above first.">
+<p slot="gate"><b>Compare with the real curves</b> once you have picked one and centered the threshold.</p>
+<h3 data-mode="interactive">Curve C, and what decides where it drops</h3>
+<p class="verdict" data-mode="interactive"></p>
+<ordec-view view="TransferCurves().report" height="340"></ordec-view>
+<p class="cap">SG13G2 simulation with a 1 µm wide NMOS and three PMOS widths.</p>
+<ul>
+  <li><b>On the left and on the right</b> the curve is flat: the output stays at the rail even if the input is off by a few hundred millivolts. Each gate <b>cleans up</b> the signal it gets. That is why digital circuits can be millions of gates deep and analog ones can't.</li>
+  <li><b>In the middle</b> both transistors conduct and work against each other. The inverter has a gain of about −17 there: 10 mV at the input move the output by 170 mV.</li>
+  <li><b>The threshold</b> is the point where both carry the same current. A wider PMOS is a stronger one, and moves it to the right.</li>
+</ul>
+<h3>Why the PMOS is wider</h3>
+<p>A PMOS conducts with holes, which move more slowly through silicon than the electrons of an NMOS. At the same width, it is therefore the weaker transistor. How much weaker depends on the gate voltage:</p>
+<ordec-view view="Strength().report"></ordec-view>
+<p class="cap">SG13G2 simulation: drain current of a 1 µm × 130 nm NMOS and PMOS, with 0.6 V between drain and source.</p>
+<p>At the threshold, both gates see 0.6 V. The NMOS is 1.4 times as strong there, so a PMOS of about <b>1.5 times</b> the width balances it.</p>
+<h3>What the threshold is good for</h3>
+<p>The <b>noise margin</b> is how far an input may be off before the inverter stops treating it as a clean 0 or 1. Moving the threshold up leaves more room for a disturbed 0 and less for a disturbed 1:</p>
+<ordec-view view="TransferCurves().report_sizes"></ordec-view>
+<p class="cap">SG13G2 simulation, NMOS 1 µm wide, delays with 10 fF at the output. The noise margin is measured between the points where the curve has a slope of −1.</p>
+<p>The last columns show a second way to choose the width. For the output to rise as fast as it falls, the PMOS has to be about <b>2 times</b> as wide, because the gates see the full 1.2 V for most of an edge, and there the PMOS is only half as strong. Both choices are in use; the difference is small, and a wider PMOS also means more capacitance for the gate in front.</p>
+<div class="folds">
+  <details class="fold"><summary><span class="k">Look closer</span>The current while switching</summary><div class="b">
+    <p>While the input passes through the middle, both transistors conduct, and for a moment there <i>is</i> a path from the supply to ground:</p>
+    <ordec-view view="TransferCurves().report_current"></ordec-view>
+    <p>An input that hangs around 0.6 V keeps this current flowing. That is why the inputs of CMOS gates must never be left open, and why slow edges waste power.</p>
+  </div></details>
+</div>
+<ordec-note ref="reports" data-mode="textbook"></ordec-note>
+<ordec-lab-place lesson="inverter_threshold.ord"></ordec-lab-place>
+</ordec-reveal>
+
+<div class="box key"><b class="t">Key takeaways</b><ul>
+  <li>A CMOS gate connects its output to exactly one rail at a time: PMOS transistors pull up, NMOS transistors pull down.</li>
+  <li>It therefore reaches both rails and draws only leakage at rest. Power goes into switching.</li>
+  <li>The steep transfer curve cleans up disturbed signals. The switching threshold sits where both transistors are equally strong.</li>
+  <li>The PMOS is weaker at equal width: 1.5 times the width centers the threshold in SG13G2, 2 times makes both edges equally fast.</li>
+</ul></div>
+
+<!-- ============ DEEP DIVE ============ -->
+<h2 data-key="dive" data-lesson="inverter_driver.ord" data-step="Deep dive: driving a bond pad" data-optional><span class="kind">Deep dive · optional</span>Driving a bond pad</h2>
+<p>The signal of one small inverter has to leave the chip. The bond pad and the wire behind it are a load of 2 pF, several hundred times the capacitance of an inverter's input. Connected directly, the inverter needs nanoseconds to charge it.</p>
+<figure>
+<ordec-view view="DirectTb().schematic" height="340"></ordec-view>
+<figcaption><code>source</code> is the small inverter, <code>pad</code> the load. <code>Driver</code> goes in between.</figcaption>
+</figure>
+<p data-mode="interactive">A larger inverter is stronger, but its input is also harder to drive, and it is the small inverter <code>source</code> that has to drive it. <ordec-labref file="inverter_driver.ord" cap></ordec-labref> asks you for a <code>Driver</code> that gets the signal to the pad within 400 ps. The size of an inverter is its parameter <code>m</code>: <code>Inv i0: .$m=20; …</code> is twenty unit inverters in parallel.</p>
+<ordec-lab lesson="inverter_driver.ord" views="Driver().schematic; DriverTb().schematic; DriverTb().report_tran">
+  <p data-mode="textbook">A driver with three stages of sizes 1, 5 and 25. <code>report_tran</code> shows the signal on its way: <code>vin</code> is the input of the unit inverter <code>source</code>, <code>a</code> its output, and <code>y</code> the pad.</p>
+  <ul data-mode="interactive" class="specs">
+    <li><code>y</code> is the inverse of <code>a</code></li>
+    <li><code>y</code> follows <code>vin</code> within 400 ps on both edges, at half the supply</li>
+    <li><code>source</code> stays a single unit inverter and <code>pad</code> stays 2 pF</li>
+  </ul>
+</ordec-lab>
+<div class="folds" data-mode="interactive">
+  <details class="fold"><summary><span class="k">Hint 1</span>Why is one big inverter not enough?</summary><div class="b"><p>Try sizes 10, 20 and 40 and look at <code>a</code> in <code>report_tran</code>. The bigger the driver, the faster the pad, but the slower <code>a</code>. Around 500 ps, you only trade one delay for the other.</p></div></details>
+  <details class="fold"><summary><span class="k">Hint 2</span>Going in steps</summary><div class="b"><p>The trouble is the big jump from a small inverter to a large one. Make several smaller jumps: each inverter drives one that is a few times larger. How many inverters may you add without changing what the output says?</p></div></details>
+</div>
+<ordec-reveal key="revealD1c" lesson="inverter_driver.ord" tag="Solution" open-label="Show the solution">
+<p slot="gate"><b>The solution comes next.</b></p>
+<p>The delay of an inverter grows with its load relative to its own size. One stage has to make the whole jump from 1 to several hundred somewhere: a small driver is slow at the pad, a large one is slow at its input. Spreading the jump over <b>several stages</b>, each a few times larger than the one before, gives every stage an easy load:</p>
+<ordec-view view="Chains().report"></ordec-view>
+<p class="cap">SG13G2 simulation between the unit inverter and the 2 pF pad, measured from the input of the unit inverter.</p>
+<ordec-view view="Chains().report_edges"></ordec-view>
+<p>More stages are not always better, as each one adds a delay of its own even without a load. The best ratio between neighbors is around <b>3 to 5</b>, and the delay hardly changes in that range, while the size does: sizes 1, 3, 9, 27, 81 are 60 ps faster than 1, 5, 25 on the rising edge, but take four times the area. This <b>tapered buffer</b> sits behind every output pin and every clock net of a digital chip.</p>
+<p>The number of stages has to be odd here, since every stage inverts. With an even number, the pad would say the opposite.</p>
+<ordec-lab-place lesson="inverter_driver.ord"></ordec-lab-place>
+</ordec-reveal>
+
+<!-- ============ QUIZ ============ -->
+<h2 data-key="quiz" data-step="Check your intuition"><span class="kind">Check your intuition</span>Three quick questions</h2>
+<ordec-quiz key="quizD1">
+  <div class="q" data-answer="2"><p>The input of a CMOS inverter rests at 1.2 V. Where does the supply current go?</p>
+    <ol><li>Through the NMOS to ground</li><li>Through the PMOS into the output</li><li>Nowhere: apart from leakage, there is none</li><li>Into the gates of both transistors</li></ol>
+    <p class="ex">The PMOS is off, so nothing connects the supply to anything. The NMOS conducts, but it only holds the output at 0 V.</p></div>
+  <div class="q" data-answer="1"><p>You make the NMOS twice as wide and leave the PMOS as it is. The switching threshold …</p>
+    <ol><li>rises</li><li>falls</li><li>stays where it is</li><li>disappears</li></ol>
+    <p class="ex">A stronger NMOS wins against the PMOS at a lower input voltage already, so the output flips earlier.</p></div>
+  <div class="q" data-answer="3"><p>An inverter gets 0.2 V instead of 0 V at its input. What does its output do?</p>
+    <ol><li>It drops to 1.0 V</li><li>It drops to 0.6 V</li><li>It becomes 0 V</li><li>It stays at almost exactly 1.2 V</li></ol>
+    <p class="ex">The curve is flat there: 0.2 V is well within the noise margin of more than 450 mV. The next gate receives a clean signal again.</p></div>
+</ordec-quiz>
+
+<div class="next">
+<div>
+<span class="kind">Next · module D2</span>
+<h3>Logic gates</h3>
+<p>An inverter has one input. With two NMOS transistors in series and two PMOS in parallel, the same idea makes a NAND gate, and from NAND gates you can build any logic. This module still opens as a lesson in the ORDeC workspace.</p>
+</div>
+<a class="btn pri" href="app.html#course=cmos_circuits&amp;lesson=lesson8.ord">Go to module D2 →</a>
+</div>

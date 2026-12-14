@@ -26,8 +26,6 @@ All lessons use the IHP SG13G2 130nm technology (sg13_lv devices) with a
 nominal supply of 1.2 V.
 """
 
-import sys
-
 import numpy as np
 
 from ordec.core import *
@@ -35,7 +33,7 @@ from ordec.sim import Simulator
 from ordec.lib import Res
 from ordec.lib import ihp130
 
-from ..common import blocked_passfails
+from ..common import blocked_passfails, error_text
 
 IREF = 10e-6
 
@@ -48,16 +46,6 @@ def pin_nets(inst):
 def out_current(h, src):
     """Current the circuit draws out of the voltage source src (positive)."""
     return [-float(i) for i in getattr(h, src).p.current]
-
-
-def error_text():
-    """
-    The current exception in one line. An unfinished circuit is the normal
-    case here, and the lab's view tabs show the full traceback.
-    """
-    exc = sys.exception()
-    lines = str(exc).strip().splitlines() or [""]
-    return f"`{type(exc).__name__}: {lines[0]}`"
 
 
 def unfinished_text(what):

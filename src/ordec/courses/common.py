@@ -10,12 +10,24 @@ cannot be evaluated yet explains itself, and tracebacks are reserved for
 failures that persist once the structure is correct.
 """
 
+import sys
 import traceback
 
 
 def exception_text() -> str:
     """Format the current exception for display in a PassFail element."""
     return "The check raised an exception:\n" + traceback.format_exc()
+
+
+def error_text():
+    """
+    The current exception in one line. For the labs of module pages, where an
+    unfinished design is the normal case and the view tabs show the full
+    traceback.
+    """
+    exc = sys.exception()
+    lines = str(exc).strip().splitlines() or [""]
+    return f"`{type(exc).__name__}: {lines[0]}`"
 
 
 def blocked_passfails(report, labels, hints, reason):
@@ -40,3 +52,9 @@ def sim_failure_text(structure_ok, what, structure_check="structure check"):
         return exception_text()
     return (f"The simulation failed -- usually {what} is still incomplete "
         f"(see the {structure_check} above).")
+
+
+def table(*rows):
+    """Markdown table, the first row being the header."""
+    lines = ["| " + " | ".join(row) + " |" for row in rows]
+    return "\n".join([lines[0], "|---" * len(rows[0]) + "|"] + lines[1:])

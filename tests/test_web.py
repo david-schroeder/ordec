@@ -506,18 +506,18 @@ def test_course_map(web):
     web.driver.get(web.url)
     web.driver.execute_script("""
         window.localStorage.removeItem('ordecCourse:cmos_circuits');
-        window.localStorage.setItem('ordecCourseMap:sel', 'D1');
+        window.localStorage.setItem('ordecCourseMap:sel', 'D2');
     """)
     web.navigate('courses.html')
     web.wait_until("return document.querySelectorAll('#graph .node').length > 0;")
-    # D1 (the CMOS inverter) is lesson 6 of cmos_circuits.
+    # D2 (logic gates) is lesson 8 of cmos_circuits.
     web.driver.execute_script("document.querySelector('.units a').click();")
     web.wait_for_ready()
     assert web.driver.execute_script("""
         const cc = window.courseController;
-        return [cc.currentLesson, cc.lessonUnlocked(5), cc.lessonUnlocked(6),
+        return [cc.currentLesson, cc.lessonUnlocked(7), cc.lessonUnlocked(8),
             window.location.hash];
-    """) == [5, True, False, '#course=cmos_circuits']
+    """) == [7, True, False, '#course=cmos_circuits']
 
     web.driver.execute_script("""
         window.courseController.markLessonPassed();
@@ -525,7 +525,7 @@ def test_course_map(web):
     web.navigate('courses.html')
     web.wait_until("return document.querySelectorAll('#graph .node').length > 0;")
     assert web.driver.execute_script(
-        "return document.querySelector('#graph .node[data-id=D1]')"
+        "return document.querySelector('#graph .node[data-id=D2]')"
         ".classList.contains('st-done');") is True
 
 @pytest.mark.web
@@ -614,7 +614,7 @@ def test_course_guide(web):
         "'#graph .node[data-id=A1] [class^=mark-]')].map(e => e.getAttribute('class'));"
         ) == ['mark-read']
     assert js("return document.querySelector('#meter').textContent;"
-        ) == '1 lab complete · 1 of 4 modules read'
+        ) == '1 lab complete · 1 of 6 modules read'
     # Continue leaves the read module behind.
     assert js("return document.querySelector('#continue').title;") == 'A0 Meet the transistor'
 

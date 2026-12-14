@@ -92,8 +92,15 @@ export class Lab {
             }
         });
         this.bus.on('editor:build-exception', exc => annotateException(this.editor, exc));
-        // E.g. "Open schematic" of an instance.
-        this.bus.on('view:request-open', data => this.showView(data.views[0]));
+        // E.g. "Open schematic" of an instance, or the layout for a selected
+        // DRC violation. With a single viewer, this closes the DRC or LVS
+        // report, which drops its selection: put it back for the layout.
+        this.bus.on('view:request-open', (data) => {
+            const selected = ['drc:select', 'lvs:select']
+                .map(event => [event, this.bus.getPending(event)]);
+            this.showView(data.views[0]);
+            selected.forEach(([event, sel]) => sel && this.bus.setPending(event, sel));
+        });
 
         // A ResultViewer expects a Golden Layout container.
         const viewEl = el.querySelector('.lab-view');

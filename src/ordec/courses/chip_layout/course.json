@@ -1,0 +1,33 @@
+{
+  "title": "Layout Explorer",
+  "lessons": [
+    {
+      "file": "transistor_draw.ord",
+      "title": "A transistor from rectangles",
+      "description": "Module L1: draw an NMOS transistor with W = 1 µm and L = 130 nm.",
+      "lesson_gen": "gen_transistor_draw"
+    },
+    {
+      "file": "transistor_rules.ord",
+      "title": "Ready for the fab",
+      "description": "Module L1: find and fix the design rule violations of a transistor.",
+      "lesson_gen": "gen_transistor_rules"
+    },
+    {
+      "file": "transistor_fingers.ord",
+      "title": "Deep dive: folding a wide transistor",
+      "description": "Module L1 (optional): fit a 4 µm wide transistor into a small square.",
+      "lesson_gen": "gen_transistor_fingers"
+    }
+  ],
+  "guide": {
+    "module": "reveals",
+    "pages": [
+      {
+        "file": "l1.html",
+        "number": "L1",
+        "title": "Layout basics"
+      }
+    ]
+  }
+}

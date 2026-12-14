@@ -1,0 +1,49 @@
+from ordec.core import *
+from ordec.lib.ihp130 import SG13G2, Nmos, Ptap, run_drc, run_lvs
+
+cell WideNmos:
+    viewgen symbol(self) -> Symbol:
+        input g
+        inout d: .orient=North
+        inout s: .orient=South
+
+    # What the layout has to match: W = 4 um, L = 130 nm. The
+    # bulk is connected to the source.
+    viewgen schematic(self) -> Schematic:
+        port d: .pos=(6,8); .orient=South
+        port g: .pos=(0,4)
+        port s: .pos=(6,0); .orient=North
+        Nmos m1: .$w=4u; .$l=130n; .d -- d; .g -- g; .s -- s; .b -- s; .pos=(4,2)
+
+    viewgen layout(self) -> Layout:
+        .ref_layers = SG13G2().layers
+        layers = .ref_layers
+
+        # EDIT HERE: one gate across 4 um of Activ
+        LayoutRect activ: .layer=layers.Activ; .rect=(0, 0, 810, 4000)
+        LayoutRect gate: .layer=layers.GatPoly; .rect=(340, -180, 470, 4180)
+
+        # The source strip reaches down to the bulk contact.
+        LayoutRect source: .layer=layers.Metal1; .rect=(70, -980, 230, 4000)
+        LayoutRect drain: .layer=layers.Metal1; .rect=(580, 0, 740, 4000)
+        for i in range(11):
+            y = 70 + 350*i
+            . % LayoutRect(layer=layers.Cont, rect=(70, y, 230, y + 160))
+            . % LayoutRect(layer=layers.Cont, rect=(580, y, 740, y + 160))
+        Ptap tap: .$l=400n; .$w=810n; .pos=(0, -1100)
+
+        # The gate contact: poly, contact and metal on top.
+        LayoutRect gate_pad: .layer=layers.GatPoly; .rect=(255, 4180, 555, 4480)
+        LayoutRect gate_cont: .layer=layers.Cont; .rect=(325, 4250, 485, 4410)
+        LayoutRect gate_metal: .layer=layers.Metal1; .rect=(255, 4180, 555, 4480)
+
+        # Pins name the three terminals.
+        gate_metal.create_pin(self.symbol.g)
+        drain.create_pin(self.symbol.d)
+        source.create_pin(self.symbol.s)
+
+    viewgen drc(self) -> DrcReport:
+        . = run_drc(self.layout)
+
+    viewgen lvs(self) -> LvsReport:
+        . = run_lvs(self.layout, self.symbol)

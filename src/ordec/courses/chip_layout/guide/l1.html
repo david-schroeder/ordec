@@ -1,0 +1,191 @@
+<span class="badge">Module L1</span>
+<h1>Layout basics</h1>
+<p class="lede">A chip factory can't read a schematic. It gets drawings: thousands of rectangles on a few layers. This module is about how rectangles turn into a transistor, and what it takes for the factory to accept them.</p>
+
+<!-- ============ THE QUESTION ============ -->
+<h2 data-key="question" data-step="The question"><span class="kind">The question</span>Where in this drawing is the transistor?</h2>
+<p>On the left is an NMOS transistor as you know it, with W = 1 µm and L = 130 nm. On the right is the same transistor as the factory sees it: its <b>layout</b>, seen from above.</p>
+<div class="figrow">
+<figure>
+<ordec-view view="OneNmos().schematic" height="380"></ordec-view>
+<figcaption>The schematic says which device and how it is connected.</figcaption>
+</figure>
+<figure>
+<ordec-view view="Nmos(w=R('1u'), l=R('130n')).layout" height="380"></ordec-view>
+<figcaption>The layout says where every piece of material goes.</figcaption>
+</figure>
+</div>
+<p>The whole thing is 0.8 µm wide; about a hundred of them fit across a human hair. Each color is a <b>layer</b>, and each layer becomes one or more masks, the stencils with which the factory builds up the chip. Nothing in the drawing says "transistor". <span data-mode="interactive">So where are its gate, its source and its drain, and where do the 1 µm and the 130 nm show up?</span><span data-mode="textbook">This module shows where its gate, source and drain are, and where the 1 µm and the 130 nm show up.</span></p>
+<ordec-note ref="layout_view"></ordec-note>
+
+<!-- ============ THINK IT THROUGH ============ -->
+<h2 data-key="idea" data-step="Think it through" data-mode="interactive"><span class="kind">Think it through</span>Four layers, one transistor</h2>
+<h2 data-key="idea" data-step="Four layers" data-mode="textbook"><span class="kind">Reading a layout</span>Four layers, one transistor</h2>
+<p>Here is the transistor again, one layer at a time:</p>
+<figure>
+<ordec-view view="Steps().layout" height="340"></ordec-view>
+<figcaption>From left to right, each step adds one layer.</figcaption>
+</figure>
+<ol>
+  <li><b>Activ</b> is the area where the silicon surface is left open for devices. Everywhere else, thick oxide covers it.</li>
+  <li><b>GatPoly</b> is a line of polysilicon on top, separated from the silicon by a very thin oxide. Afterwards, the open silicon is doped to make it conduct. The poly line shields what is below it, so the doped Activ ends up in <b>two separate regions</b>.</li>
+  <li><b>Cont</b> are contacts: holes in the insulator above, filled with metal. They connect the silicon or the poly to the first wiring layer.</li>
+  <li><b>Metal1</b> is that first wiring layer. Further layers, Metal2 and up, are stacked on top of it and connected with vias.</li>
+</ol>
+<p>The two doped regions are source and drain. Nothing but the wiring tells them apart. Between them, below the gate, is the channel, which conducts only when the gate allows it.</p>
+
+<div data-mode="interactive">
+<h3>Predict first</h3>
+<p>Each of these has the same Activ, 810 nm wide and 1 µm high, with the gate placed differently. Which one is an NMOS with <b>W = 1 µm and L = 130 nm</b>?</p>
+<ordec-view view="Predict().gates" height="340"></ordec-view>
+<ordec-predict key="predL1" answer="c" aria-label="Candidate layouts">
+  <button data-p="a" data-verdict="You picked A. That is a working transistor, but the current flows from bottom to top here. Its path is as wide as the Activ, so W is 810 nm."><b>A</b> · a thin gate across, from left to right</button>
+  <button data-p="b" data-verdict="You picked B. Its gate ends on the Activ, so below it the doped silicon connects source and drain. This device conducts all the time."><b>B</b> · a thin gate that ends on the Activ</button>
+  <button data-p="c" data-verdict="You picked C, which is right."><b>C</b> · a thin gate that crosses the Activ</button>
+  <button data-p="d" data-verdict="You picked D. W is right, but the current has to travel 500 nm below this gate, so L is 500 nm."><b>D</b> · a thick gate that crosses the Activ</button>
+</ordec-predict>
+</div>
+
+<!-- ============ BUILD IT ============ -->
+<h2 data-key="build" data-lesson="transistor_draw.ord" data-step="Build it" data-mode="interactive"><span class="kind">Build it</span>Lab L1.1: a transistor from rectangles</h2>
+<ordec-note ref="lab" data-mode="interactive"></ordec-note>
+<ordec-note ref="layout_code" data-mode="interactive"></ordec-note>
+<ordec-lab lesson="transistor_draw.ord" views="MyNmos().layout">
+  <p data-mode="textbook">The four layers as code. The gate and the two metal strips have names; the six contacts come from a loop. Try a wider gate, or one that ends on the Activ, and see what the checks find.</p>
+  <div data-mode="interactive">
+  <p>The lab gives you the Activ, 810 nm × 1000 nm. Add the rest: the gate on <code>layers.GatPoly</code>, contacts on <code>layers.Cont</code> and a strip of <code>layers.Metal1</code> for each side. The edges of a transistor need some room; you can take the positions from the layout above, with the cursor.</p>
+  <ul class="specs">
+    <li>one gate crosses the Activ from edge to edge</li>
+    <li>W = 1 µm and L = 130 nm</li>
+    <li>source and drain each have a strip of metal, connected by contacts of 160 nm × 160 nm</li>
+    <li>source and drain are not connected to each other</li>
+  </ul>
+  </div>
+</ordec-lab>
+<div class="folds" data-mode="interactive">
+  <details class="fold"><summary><span class="k">Hint 1</span>The gate</summary><div class="b"><p>The current flows from left to right here, so L is the <b>width</b> of the gate rectangle, and W is the <b>height</b> of the Activ. The gate goes in the middle, and a bit beyond the Activ at the top and at the bottom: <code>LayoutRect gate: .layer=layers.GatPoly; .rect=(340, -180, 470, 1180)</code>.</p></div></details>
+  <details class="fold"><summary><span class="k">Hint 2</span>Contacts and metal</summary><div class="b"><p>The region on the left goes from x = 0 to 340. A contact from x = 70 to 230 fits well, and a metal strip of the same width can cover several of them: <code>LayoutRect source: .layer=layers.Metal1; .rect=(70, 0, 230, 1000)</code>. The other side is the same, 510 nm further to the right.</p></div></details>
+</div>
+
+<!-- ============ REVEAL 1 ============ -->
+<ordec-reveal key="revealL1a" pred="predL1" lesson="transistor_draw.ord" pred-hint="Pick a layout above first.">
+<p slot="gate"><b>The reveal comes next.</b> Draw the transistor in the lab first.</p>
+<h2 data-mode="interactive">The transistor is where two layers cross</h2>
+<h2 data-key="build" data-lesson="transistor_draw.ord" data-step="Where layers cross" data-mode="textbook"><span class="kind">The answer</span>The transistor is where two layers cross</h2>
+<p class="verdict" data-mode="interactive"></p>
+<p>Wherever GatPoly crosses Activ, there is a transistor, whether you want one or not. The crossing also sets its size:</p>
+<ul>
+  <li><b>L</b> is the distance between source and drain, which is the width of the poly line. 130 nm is the smallest the process can make, and gives the process its name.</li>
+  <li><b>W</b> is the width of the path for the current, which is how far the poly line runs across the Activ.</li>
+</ul>
+<div data-mode="textbook">
+<p>So the direction matters, and the gate has to cross completely. Of the following four, only C is an NMOS with W = 1 µm and L = 130 nm:</p>
+<ordec-view view="Predict().gates" height="340"></ordec-view>
+<p>In A, the current flows from bottom to top, so W is 810 nm. In B, the gate ends on the Activ: below it, the doped silicon connects source and drain, and the device conducts all the time. In D, the current has to travel 500 nm below the gate, so L is 500 nm.</p>
+</div>
+<h3>Why so many contacts?</h3>
+<p>A single contact has a noticeable resistance and can carry only a limited current. Besides, the doped silicon conducts much worse than metal. A row of contacts below a metal strip brings the current in along the whole width of the transistor, not just at one end.</p>
+<h3>And the fourth terminal?</h3>
+<p>The <b>bulk</b> is the silicon wafer itself, below everything. It needs a connection too, but not at every transistor: a <b>substrate tie</b> somewhere near, an Activ area with contacts and a different doping, serves several transistors. In ORDeC it is the cell <code>Ptap</code>, and you will see one in the next lab.</p>
+<h3>Nobody draws every transistor by hand</h3>
+<p>The layout at the top of this page was not drawn, but generated: <code>Nmos m1: .$w=1u; .$l=130n; .pos=(0,0)</code> in a layout places the same rectangles that the lab asks for. Generators like this one save work, but you still have to be able to read what they produce, connect it, and fix it when it does not fit.</p>
+<ordec-note ref="lab" data-mode="textbook"></ordec-note>
+<ordec-note ref="layout_code" data-mode="textbook"></ordec-note>
+<ordec-lab-place lesson="transistor_draw.ord"></ordec-lab-place>
+</ordec-reveal>
+
+<!-- ============ LOOK CLOSER ============ -->
+<h2 data-key="closer" data-lesson="transistor_rules.ord" data-step="Look closer" data-mode="interactive"><span class="kind">Look closer</span>Lab L1.2: ready for the fab</h2>
+<h2 data-key="closer" data-lesson="transistor_rules.ord" data-step="Design rules" data-mode="textbook"><span class="kind">Look closer</span>Design rules</h2>
+<p>A drawing can be a perfect transistor and still not survive production. Masks are never aligned perfectly, lines come out a little thinner or shorter than drawn, and two shapes that nearly touch may really do so. That is why every factory has a book of <b>design rules</b>: minimum widths, distances and overlaps that leave enough room for all of that. A layout that violates them is not accepted. The <b>design rule check</b> (DRC) is a program that looks for violations.</p>
+<ordec-note ref="drc" data-mode="interactive"></ordec-note>
+<p data-mode="interactive">In <ordec-labref file="transistor_rules.ord"></ordec-labref>, a colleague has drawn an NMOS with the right W and L. It looks fine at first sight, but the check finds six violated rules. Two of its rectangles are to blame. Find out which, and fix them. The rectangle below the transistor is the <code>Ptap</code>, the connection of the bulk.</p>
+<ordec-lab lesson="transistor_rules.ord" views="MyNmos().layout; MyNmos().drc">
+  <p data-mode="textbook">This transistor passes: the view <code>drc</code> lists no violations. To see one, shorten the gate to <code>(340, -50, 470, 1050)</code> or make the drain strip only 100 nm wide. Each check takes a few seconds.</p>
+  <div data-mode="interactive">
+  <p>After each change, the check takes a few seconds. The tab <code>MyNmos().drc</code> shows its results in detail.</p>
+  <ul class="specs">
+    <li>still one NMOS with W = 1 µm and L = 130 nm</li>
+    <li>source and drain are contacted and separate</li>
+    <li>no design rule violations</li>
+  </ul>
+  </div>
+</ordec-lab>
+<div class="folds" data-mode="interactive">
+  <details class="fold"><summary><span class="k">Hint 1</span>Reading the names</summary><div class="b"><p>The letters before the dot name the layer: <code>Gat</code> is GatPoly, <code>Cnt</code> is Cont, <code>M1</code> is Metal1. The numbers are in micrometers, so 0.18 means 180 nm in the code.</p></div></details>
+  <details class="fold"><summary><span class="k">Hint 2</span>The three places</summary><div class="b"><p>The gate has two problems: its ends and its distance to the contacts on one side. Four of the six rules are about a single strip of metal that is too narrow to cover what is below it.</p></div></details>
+</div>
+<!-- ============ REVEAL 2 ============ -->
+<ordec-reveal key="revealL1b" lesson="transistor_rules.ord">
+<p slot="gate"><b>The reveal comes next.</b> It explains the rules you ran into.</p>
+<h3 data-mode="interactive">What the rules protect against</h3>
+<ordec-view view="Rules().report"></ordec-view>
+<p class="cap">Some of the rules for the layers of this module, as the rule files of SG13G2 state them.</p>
+<p>Three kinds cover almost everything. <b>Width</b>: a shape has to be wide enough to come out in one piece. <b>Distance</b>: two shapes have to be far enough apart not to touch. <b>Overlap</b>: where two layers work together, one has to reach beyond the other, as their masks may be shifted.</p>
+<p>The 180 nm that the gate extends beyond the Activ are such an overlap. Without them, the end of the gate could come out short and end on the Activ, and then the transistor could never be turned off, exactly like layout B above.</p>
+<p>Rules also explain the size of a transistor. The channel is 130 nm long, but the Activ has to be 810 nm wide: 130 for the gate, and on each side 110 to the contact, 160 for the contact and 70 to the edge. Most of a small transistor is not transistor but <b>room for contacts</b>.</p>
+<ordec-note ref="drc" data-mode="textbook"></ordec-note>
+<ordec-lab-place lesson="transistor_rules.ord"></ordec-lab-place>
+</ordec-reveal>
+
+<div class="box key"><b class="t">Key takeaways</b><ul>
+  <li>A layout is a set of shapes on layers, seen from above. Activ, GatPoly, Cont and Metal1 are enough for a transistor.</li>
+  <li>Where GatPoly crosses Activ, there is a transistor. L is the width of the poly line, W how far it runs across the Activ.</li>
+  <li>Design rules leave room for what goes wrong in production: minimum widths, distances and overlaps. The DRC checks them.</li>
+  <li>The contacts, not the channel, decide how small a transistor can be.</li>
+</ul></div>
+
+<!-- ============ DEEP DIVE ============ -->
+<h2 data-key="dive" data-lesson="transistor_fingers.ord" data-step="Deep dive: folding a wide transistor" data-optional><span class="kind">Deep dive · optional</span>Folding a wide transistor</h2>
+<p>A stronger transistor has a larger W. With W = 4 µm, the layout so far becomes a long, thin strip: hard to place, and with a gate line so long and narrow that its resistance slows it down. There is a better shape for the same transistor.</p>
+<p data-mode="interactive"><ordec-labref file="transistor_fingers.ord" cap></ordec-labref> gives you the strip, complete with wiring, bulk connection and pins. Change it so that its Activ fits into a square of 2.5 µm × 2.5 µm and it is still the same transistor. This time, a second program checks that too: it finds the transistors and their connections in your layout and compares them with the schematic (<b>LVS</b>, layout versus schematic).</p>
+<ordec-note ref="lvs"></ordec-note>
+<ordec-lab lesson="transistor_fingers.ord" views="WideNmos().layout; WideNmos().schematic; WideNmos().drc; WideNmos().lvs">
+  <p data-mode="textbook">Two gates across 2 µm of Activ each, with the drain between them. A bar of poly joins the gates, and the metal of the bulk contact joins the two sources. The view <code>lvs</code> shows that this is the single transistor of the schematic.</p>
+  <ul data-mode="interactive" class="specs">
+    <li>the layout matches the schematic: W = 4 µm and L = 130 nm</li>
+    <li>the Activ fits into 2.5 µm × 2.5 µm</li>
+    <li>no design rule violations</li>
+  </ul>
+</ordec-lab>
+<div class="folds" data-mode="interactive">
+  <details class="fold"><summary><span class="k">Hint 1</span>Two halves</summary><div class="b"><p>Two transistors with W = 2 µm in parallel carry the same current as one with W = 4 µm. Put them side by side. Which of their terminals could they share?</p></div></details>
+  <details class="fold"><summary><span class="k">Hint 2</span>One Activ, two gates</summary><div class="b"><p>Two gates across one Activ leave three regions. If the one in the middle is the drain of both, the outer two are sources. The second gate sits 510 nm to the right of the first, and the third column of contacts 510 nm to the right of the second.</p></div></details>
+  <details class="fold"><summary><span class="k">Hint 3</span>The wiring</summary><div class="b"><p>The two gates need a connection: a bar of GatPoly above the Activ, with the gate contact on it. The two sources both reach down to the bulk contact, whose metal joins them; make the <code>Ptap</code> as wide as the Activ with <code>.$w=1.32u</code>. The drain strip lies between them and stays free.</p></div></details>
+</div>
+<ordec-reveal key="revealL1c" lesson="transistor_fingers.ord" tag="Solution" open-label="Show the solution">
+<p slot="gate"><b>The solution comes next.</b></p>
+<p>Cut the strip into pieces and put them side by side. Neighbors share the region between them, so source and drain alternate. Each gate of such a <b>folded</b> transistor is called a finger:</p>
+<figure>
+<ordec-view view="Folded(n=4).layout" height="340"></ordec-view>
+<figcaption>Four fingers of 1 µm each, as ORDeC generates them with <code>.$w=4u; .$ng=4</code>. The fingers still have to be wired together.</figcaption>
+</figure>
+<ordec-view view="FoldedSizes().report"></ordec-view>
+<p class="cap">Layouts of an NMOS with W = 4 µm, generated for 1, 2 and 4 gates.</p>
+<p>The shape is not the only gain. A drain that is shared by two fingers needs only about <b>half the area</b>. That area forms a capacitance to the bulk, which has to be charged with every change of the drain voltage, so a folded transistor is also faster. The gate lines get shorter, too, and with them their resistance.</p>
+<p>With an even number of fingers, the sources are on the outside and the drain gets the smaller area. That is usually what you want, because the drain is where the signal is.</p>
+<ordec-lab-place lesson="transistor_fingers.ord"></ordec-lab-place>
+</ordec-reveal>
+
+<!-- ============ QUIZ ============ -->
+<h2 data-key="quiz" data-step="Check your intuition"><span class="kind">Check your intuition</span>Three quick questions</h2>
+<ordec-quiz key="quizL1">
+  <div class="q" data-answer="1"><p>You make the Activ rectangle of the NMOS twice as high and the gate line longer, so that it still crosses. What changes?</p>
+    <ol><li>L doubles</li><li>W doubles</li><li>Both double</li><li>Nothing, the crossing stays the same</li></ol>
+    <p class="ex">The gate now runs twice as far across the Activ, so the path for the current is twice as wide. The distance between source and drain is still the width of the poly line.</p></div>
+  <div class="q" data-answer="0"><p>A poly line is meant to connect two gates, and on its way it crosses an unrelated Activ area. What happens?</p>
+    <ol><li>An extra transistor appears there</li><li>The poly and the Activ are shorted</li><li>Nothing, as there is no contact</li><li>The poly line breaks</li></ol>
+    <p class="ex">Every crossing of GatPoly and Activ is a transistor. To get across, the signal has to use metal.</p></div>
+  <div class="q" data-answer="3"><p>Why does the gate have to extend beyond the Activ?</p>
+    <ol><li>To leave room for the gate contact</li><li>To make L larger</li><li>To lower the gate's resistance</li><li>Because a line may come out shorter than drawn, and a gap would short source and drain</li></ol>
+    <p class="ex">If the gate ends on the Activ, the silicon next to its end is doped as well and connects source and drain. The extension keeps that from happening when the line end comes out short.</p></div>
+</ordec-quiz>
+
+<div class="next">
+<div>
+<span class="kind">Next · module L2</span>
+<h3>Constraints</h3>
+<p>Every coordinate in this module was a number you had to work out. Change one, and others have to follow. Module L2 lets you say how shapes relate to each other instead, and ORDeC works out the numbers. This module still opens as a lesson in the ORDeC workspace.</p>
+</div>
+<a class="btn pri" href="app.html#course=layout_tutorial&amp;lesson=lesson3.ord">Go to module L2 →</a>
+</div>

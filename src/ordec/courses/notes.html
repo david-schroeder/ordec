@@ -3,7 +3,7 @@
      readers take the modules in their own order. -->
 
 <div data-note="lab" data-title="How a lab works">
-<p>The <b>editor</b> on the left holds the ORD code; in the interactive mode, <code># EDIT HERE</code> marks where to start. The tabs on the right show <b>views</b> of your cells, such as a schematic or a simulation result. About half a second after you stop typing, the views and the <b>checks</b> below are computed again. The checks measure what the circuit does, not how you drew it. Click into a view to zoom with the mouse wheel.</p>
+<p>The <b>editor</b> on the left holds the ORD code; in the interactive mode, <code># EDIT HERE</code> marks where to start. The tabs on the right show <b>views</b> of your cells, such as a schematic or a simulation result. About half a second after you stop typing, the views and the <b>checks</b> below are computed again. The checks measure the result, not the way you got there. Click into a view to zoom with the mouse wheel.</p>
 </div>
 
 <div data-note="ord" data-title="ORD code">
@@ -28,4 +28,20 @@
 
 <div data-note="pmos" data-title="PMOS transistors">
 <p><code>Pmos</code> takes the same parameters and pins as <code>Nmos</code>. Its source and bulk go to the high side, <code>vdd</code>, and it conducts when its gate is pulled <i>below</i> its source.</p>
+</div>
+
+<div data-note="layout_view" data-title="The layout viewer">
+<p>A view of type <code>Layout</code> opens in the layout viewer. Open <b>Layers</b> at its top right to see which color is which layer, and to hide and show them; below the list, it gives the position of the cursor in nanometers. Click into the layout to zoom with the mouse wheel, drag to move it, and press <code>f</code> to see all of it again.</p>
+</div>
+
+<div data-note="layout_code" data-title="Layouts in ORD">
+<p>A <code>viewgen layout(self) -&gt; Layout</code> starts by choosing the layers of the process, here <code>SG13G2().layers</code>. Then <code>LayoutRect drain: .layer=layers.Metal1; .rect=(580, 0, 740, 1000)</code> draws a rectangle named <code>drain</code> from its lower left corner (580, 0) to its upper right corner (740, 1000). Coordinates are whole numbers of <b>nanometers</b>; y points up. In a loop, <code>. % LayoutRect(layer=layers.Cont, rect=(70, y, 230, y + 160))</code> adds rectangles without a name.</p>
+</div>
+
+<div data-note="drc" data-title="The design rule check">
+<p><code>run_drc(self.layout)</code> checks a layout with KLayout and the fab's own rule files, which takes a few seconds. In the resulting view, click a rule to expand it and an entry below it to see the place marked in the layout.</p>
+</div>
+
+<div data-note="lvs" data-title="Layout versus schematic">
+<p><code>run_lvs(self.layout, self.symbol)</code> finds the transistors and their connections in the drawn shapes and compares them with the schematic of the cell. It has to know which shape is which terminal: <code>drain.create_pin(self.symbol.d)</code> makes the metal rectangle <code>drain</code> the pin <code>d</code>. Like the design rule check, it uses KLayout and the files of the fab.</p>
 </div>

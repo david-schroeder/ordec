@@ -1,0 +1,41 @@
+from ordec.core import *
+from ordec.lib import Vdc, Res, Gnd
+from ordec.lib.ihp130 import Nmos, Pmos
+
+cell Inv:
+    viewgen symbol(self) -> Symbol:
+        input a
+        output y
+        inout vdd: .orient=North
+        inout vss: .orient=South
+
+    viewgen schematic(self) -> Schematic:
+        port vdd: .orient=East; .pos=(0,14)
+        port a: .pos=(0,7)
+        port y: .pos=(12,7)
+        port vss: .orient=East; .pos=(0,0)
+
+        # At 0.6 V, a PMOS carries about two thirds of the
+        # current of an NMOS of the same width. 1.5 times the
+        # width makes both equally strong there.
+        Nmos mn: .pos=(5,2); .$w=1u; .$l=130n; .d -- y; .g -- a; .s -- vss; .b -- vss
+        Pmos mp: .pos=(5,8); .$w=1.5u; .$l=130n; .d -- y; .g -- a; .s -- vdd; .b -- vdd
+
+
+cell InvTb:
+    viewgen schematic(self) -> Schematic:
+        net vss, vdd, a, y
+
+        Gnd gnd: .p -- vss; .pos=(0,0)
+        Vdc vdd_src: .$dc=1.2; .p -- vdd; .n -- vss; .pos=(0,6)
+        Vdc a_src: .$dc=0; .p -- a; .n -- vss; .pos=(6,3)
+
+        Inv dut: .a -- a; .y -- y; .vdd -- vdd; .vss -- vss; .pos=(12,6)
+        Res probe: .$r=1G; .p -- y; .n -- vss; .pos=(19,1)
+
+    viewgen sim_vtc(self) -> Simulation:
+        .simulate().dc_sweep(self.schematic.a_src, 0, 1.2, 121)
+
+    viewgen report_vtc(self) -> Report:
+        sim = self.sim_vtc
+        .plot2d(sim.sweep, ("y", sim.y.voltage), ("y = a", sim.sweep))

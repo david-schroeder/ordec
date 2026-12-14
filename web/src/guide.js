@@ -21,7 +21,7 @@
 //   <ordec-lab-place lesson="f.ord"> where that lab goes in textbook mode, if
 //                                    not where it is
 //   <ordec-labref file="f.ord" cap>  "lab 1.2", linked
-//   <ordec-note ref="name">          ORDeC note, from guide/notes.html; open on
+//   <ordec-note ref="name">          ORDeC note, from courses/notes.html; open on
 //                                    the first page that shows it, then folded
 //   <ordec-reveal key=.. [lesson=..] [pred=..]>
 //                                    section behind a gate; the slot="gate"
@@ -92,10 +92,9 @@ const course = await response.json();
 const pages = course.guide.pages;
 const lessonOf = file => course.lessons.find(l => l.file === file);
 
-const pageIndex = Math.max(0, pages.findIndex(p => params.has('lesson')
+const page = pages.find(p => params.has('lesson')
     ? p.html.includes(`<ordec-lab lesson="${params.get('lesson')}"`)
-    : p.file === params.get('page')));
-const page = pages[pageIndex];
+    : p.file === params.get('page')) ?? pages[0];
 const hasTextbook = page.html.includes('data-mode="textbook"');
 
 // -- Progress ----------------------------------------------------------------
@@ -298,7 +297,7 @@ function setupNote(el) {
 
 function labNumber(file) {
     const files = [...page.html.matchAll(/<ordec-lab lesson="([^"]+)"/g)].map(m => m[1]);
-    return `${pageIndex}.${files.indexOf(file) + 1}`;
+    return `${page.number}.${files.indexOf(file) + 1}`;
 }
 
 function setupLabref(el) {
