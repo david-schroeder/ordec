@@ -3,6 +3,7 @@
 
 from ordec.ord import ord_to_py
 import ast
+from concurrent.futures import ThreadPoolExecutor
 import pytest
 from textwrap import dedent
 
@@ -1959,3 +1960,11 @@ def test_parse_error_structured_position():
     assert "unexpected end of input" in e.msg
     assert (e.lineno, e.offset) == (1, 10)
     assert e.text == "cell Foo:"
+
+def test_concurrent_parse():
+    # The server compiles the sources of several connections at once.
+    src = "cell A:\n" + "    viewgen f(self) -> T:\n        x = (1,\n            2)\n" * 20
+    expected = ast.dump(ord_to_py(src))
+    with ThreadPoolExecutor(4) as ex:
+        results = ex.map(ord_to_py, [src] * 12)
+        assert all(ast.dump(r) == expected for r in results)
