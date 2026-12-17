@@ -40,7 +40,7 @@ cell AmpTb:
         # Gate voltages for cascode transistors, from a bias circuit that is
         # not part of this lesson.
         Vdc vcn_src: .$dc=0.8; .p -- vcn; .n -- vss; .pos=(20,0)
-        Vdc vcp_src: .$dc=0.4; .p -- vcp; .n -- vss; .pos=(25,0)
+        Vdc vcp_src: .$dc=0.2; .p -- vcp; .n -- vss; .pos=(25,0)
 
         Amp dut: .vin -- vin; .ibias -- ibias; .vcn -- vcn; .vcp -- vcp; .vout -- vout; .vdd -- vdd; .vss -- vss; .pos=(14,6)
 

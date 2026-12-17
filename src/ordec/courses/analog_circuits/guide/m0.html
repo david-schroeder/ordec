@@ -69,7 +69,7 @@
 <p>In SG13G2, the 1 µm × 1 µm transistor carries 10 µA at <b><i>V</i><sub>GS</sub> = 497 mV</b>. Around that point the current changes by about <b>0.75 % per millivolt</b>, so a window of ±3 % around 10 µA is only 8 mV wide.</p>
 <ordec-view view="IdVgTb().report_points"></ordec-view>
 <p class="cap">SG13G2 simulation, W = L = 1 µm, source and bulk at 0 V.</p>
-<p>The transistor is a <b>voltage-controlled current source</b>, and a sensitive one. Below about 0.3 V, every ~80 to 100 mV of gate voltage multiplies the current by ten (<b>weak inversion</b>). Well above, the current grows roughly with the square of the voltage above a threshold (<b>strong inversion</b>). The 10 µA of this course sit in between.</p>
+<p>The transistor is a <b>voltage-controlled current source</b>, and a sensitive one. Below about 0.3 V, every 75 to 100 mV of gate voltage multiplies the current by ten (<b>weak inversion</b>). Well above, the current grows roughly with the square of the voltage above a threshold (<b>strong inversion</b>). The 10 µA of this course sit in between.</p>
 <ordec-note ref="lab" data-mode="textbook"></ordec-note>
 <ordec-note ref="ord" data-mode="textbook"></ordec-note>
 <ordec-note ref="sim_op" data-mode="textbook"></ordec-note>
@@ -131,7 +131,7 @@ viewgen report_id(self) -&gt; Report:
 
 <div class="box key"><b class="t">Key takeaways</b><ul>
   <li>A transistor is a voltage-controlled current source: the gate voltage sets the drain current, and the gate draws none.</li>
-  <li>The control is steep: 0.75 % per millivolt at 10 µA, a decade per ~80 to 100 mV in weak inversion.</li>
+  <li>The control is steep: 0.75 % per millivolt at 10 µA, a decade per 75 to 100 mV in weak inversion.</li>
   <li>A hand-set gate voltage can't hold a current: the right value differs from chip to chip. Circuits must find it themselves.</li>
   <li>In ORDeC, circuits and measurements are code: <code>viewgen</code> methods produce schematics, simulations and reports.</li>
 </ul></div>

@@ -455,7 +455,7 @@ cell AmpSweepTb:
         Idc iref: .$dc=10u; .p -- ibias; .n -- vss; .pos=(6,0)
         Vdc vin_src: .$dc=0.5; .p -- vin; .n -- vss; .pos=(11,0)
         Vdc vcn_src: .$dc=0.8; .p -- vcn; .n -- vss; .pos=(20,0)
-        Vdc vcp_src: .$dc=0.4; .p -- vcp; .n -- vss; .pos=(25,0)
+        Vdc vcp_src: .$dc=0.2; .p -- vcp; .n -- vss; .pos=(25,0)
         AmpCasc dut: .$nmos=self.nmos; .$pmos=self.pmos; .$wn=self.wn; .$ln=self.ln; .$lp=self.lp; .vin -- vin; .ibias -- ibias; .vcn -- vcn; .vcp -- vcp; .vout -- vout; .vdd -- vdd; .vss -- vss; .pos=(14,6)
 
     viewgen sim_full(self) -> Simulation:

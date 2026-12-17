@@ -737,7 +737,7 @@ courses_testdata = {
         LessonTestdata(passfails=4, skeleton_passed=[True, True, False, True],
             solution=SHIPPED),
         # Debugging: the output cascode lacks the ratio multiplier, so it
-        # is exact at ratio 1 and flat, but 7 % low at ratio 4.
+        # is exact at ratio 1 and flat, but 6 % low at ratio 4.
         LessonTestdata(passfails=2, skeleton_passed=[False, True], solution=SHIPPED),
         # Turning a voltage into gain: the resistor load reaches about 4 V/V;
         # a PMOS copy of the reference as load reaches 25 V/V.
@@ -746,7 +746,7 @@ courses_testdata = {
         # The transfer curve: sweep and report.
         LessonTestdata(passfails=2, solution=SHIPPED),
         # A gain of 120: cascoding one side alone stays below 90 V/V; both
-        # sides (telescopic) reach about 150 V/V.
+        # sides (telescopic) reach about 136 V/V.
         LessonTestdata(passfails=3, skeleton_passed=[True, False, True],
             solution=SHIPPED),
     ]),

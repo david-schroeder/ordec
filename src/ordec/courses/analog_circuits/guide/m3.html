@@ -10,7 +10,7 @@
 <!-- ============ THINK IT THROUGH ============ -->
 <h2 data-key="idea" data-step="Think it through" data-mode="interactive"><span class="kind">Think it through</span>What sets the gain?</h2>
 <h2 data-key="idea" data-step="What sets the gain?" data-mode="textbook"><span class="kind">The obvious attempt</span>A larger resistor does not work</h2>
-<p>The transistor turns a gate voltage change Δ<i>V</i> into a current change <i>g</i><sub>m</sub>·Δ<i>V</i>. The load at the drain turns that current back into a voltage change: the larger its resistance, the larger the output change. So the gain is <i>g</i><sub>m</sub> times the resistance at the output. So is a larger resistor the answer?</p>
+<p>The transistor turns a gate voltage change Δ<i>V</i> into a current change <i>g</i><sub>m</sub>·Δ<i>V</i>. The load at the drain turns that current back into a voltage change: the larger its resistance, the larger the output change. So the gain is <i>g</i><sub>m</sub> times the resistance at the output. Is a larger resistor the answer, then?</p>
 
 <figure>
 <ordec-view view="ResistorAmpTb().schematic" height="340"></ordec-view>
@@ -40,7 +40,7 @@
 <ordec-lab lesson="amp_build.ord" views="Amp().schematic; AmpTb().schematic; AmpTb().sim_op">
   <p data-mode="textbook">The amplifier with <code>mp1</code> as its load. The checks search the input voltage that puts the output at 0.6 V, 497 mV, and measure the gain there. In <code>AmpTb().sim_op</code>, the input is at 500 mV: 3 mV more at the input put the output at 0.51 V, almost 90 mV lower.</p>
   <div data-mode="interactive">
-  <p>The lab gives you <code>Amp</code> with the 50 kΩ resistor load. The 10 µA reference already flows from <code>vdd</code> through the diode-connected PMOS <code>mp0</code> into <code>ibias</code>. The checks search the input voltage that puts the output at 0.6 V and measures there.</p>
+  <p>The lab gives you <code>Amp</code> with the 50 kΩ resistor load. The 10 µA reference already flows from <code>vdd</code> through the diode-connected PMOS <code>mp0</code> into <code>ibias</code>. The checks search the input voltage that puts the output at 0.6 V and measure there.</p>
   <ul class="specs">
     <li>the output crosses 0.6 V somewhere in the input range</li>
     <li>the gain is at least 20 V/V at an output of 0.6 V</li>
@@ -164,7 +164,7 @@
 
 <!-- ============ DEEP DIVE ============ -->
 <h2 data-key="dive" data-lesson="amp_cascode.ord" data-step="Deep dive: a gain of 120" data-optional><span class="kind">Deep dive · optional</span>A gain of 120</h2>
-<p>The next block needs a gain of 120 V/V. Longer or wider devices get the current-source amplifier into the 30s at best. Module 2 had a circuit that multiplies an output resistance<span data-mode="interactive">. <ordec-labref file="amp_cascode.ord" cap></ordec-labref> gives you two fixed gate voltages for cascode transistors,</span><span data-mode="textbook">: the cascode. Its transistors need two fixed gate voltages,</span> <code>vcn</code> = 0.8 V and <code>vcp</code> = 0.4 V, from a bias circuit you'll build in module 10.</p>
+<p>The next block needs a gain of 120 V/V. Longer or wider devices get the current-source amplifier into the 30s at best. Module 2 had a circuit that multiplies an output resistance<span data-mode="interactive">. <ordec-labref file="amp_cascode.ord" cap></ordec-labref> gives you two fixed gate voltages for cascode transistors,</span><span data-mode="textbook">: the cascode. Its transistors need two fixed gate voltages,</span> <code>vcn</code> = 0.8 V and <code>vcp</code> = 0.2 V, from a bias circuit you'll build in module 10.</p>
 <ordec-lab lesson="amp_cascode.ord" views="Amp().schematic; AmpTb().schematic; AmpTb().sim_op">
   <p data-mode="textbook">The telescopic cascode: <code>mnc</code> sits on top of <code>mn</code>, and <code>mp1c</code> below <code>mp1</code>. The checks measure its gain and the output range that keeps at least half of it.</p>
   <ul class="specs" data-mode="interactive">
@@ -189,8 +189,8 @@
 </div>
 </div>
 <ordec-view view="AmpCurves().report_cascodes"></ordec-view>
-<p class="cap">SG13G2 simulation with <code>vcn</code> = 0.8 V and <code>vcp</code> = 0.4 V: the gain at every output voltage, depending on which side is cascoded.</p>
-<p>At 0.6 V, the gain is 25 without cascodes, 29 with the PMOS side cascoded, 81 with the NMOS side and 154 with both. In SG13G2, the NMOS side has the lower resistance at this current, so cascoding it helps three times more than cascoding the PMOS side. The price is the one from module 2: four transistors stacked between the rails, and an output range that shrinks to about 0.3 V. Getting gain <i>and</i> range at once takes a second stage, which is module 9.</p>
+<p class="cap">SG13G2 simulation with <code>vcn</code> = 0.8 V and <code>vcp</code> = 0.2 V: the gain at every output voltage, depending on which side is cascoded.</p>
+<p>At 0.6 V, the gain is 25 without cascodes, 28 with the PMOS side cascoded, 81 with the NMOS side and 136 with both. In SG13G2, the NMOS side has the lower resistance at this current: cascoding it triples the gain, while cascoding the PMOS side alone adds about a tenth. The price is the one from module 2: four transistors stacked between the rails, and an output range that shrinks to under a quarter of a volt. Getting gain <i>and</i> range at once takes a second stage, which is module 9.</p>
 <ordec-lab-place lesson="amp_cascode.ord"></ordec-lab-place>
 </ordec-reveal>
 
