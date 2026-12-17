@@ -46,7 +46,7 @@ cell AmpTb:
         Vdc vcn_src: .$dc=0.8; .p -- vcn; .n -- vss; .pos=(20,0)
 
         Amp dut: .vin -- vin; .ibias -- ibias; .vcn -- vcn; .vout -- vout; .vdd -- vdd; .vss -- vss; .pos=(14,6)
-        Cap cl: .$c=1p; .p -- vout; .n -- vss; .pos=(24,4)
+        Cap cl: .$c=1p; .p -- vout; .n -- vss; .pos=(25,4)
 
     viewgen sim_op(self) -> Simulation:
         .simulate().op()

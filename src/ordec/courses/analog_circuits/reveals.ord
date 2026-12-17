@@ -576,15 +576,15 @@ cell SpeedTb:
         else:
             Vdc vin_src: .$dc=self.vin; .$ac_mag=1; .p -- vin; .n -- vss; .pos=(11,0)
         SpeedAmp dut: .$n=self.n; .$p=self.p; .$wn=self.wn; .$ln=self.ln; .$casc=self.casc; .vin -- vin; .ibias -- ibias; .vout -- vout; .vdd -- vdd; .vss -- vss; .pos=(14,6)
-        Cap cl: .$c=1p; .p -- vout; .n -- vss; .pos=(24,4)
+        Cap cl: .$c=1p; .p -- vout; .n -- vss; .pos=(25,4)
         if self.casc:
             net vcn
             Vdc vcn_src: .$dc=0.8; .p -- vcn; .n -- vss; .pos=(20,0)
             dut.vcn -- vcn
         if self.rpar is not None:
             net vmid
-            Res rpar: .$r=self.rpar; .p -- vout; .n -- vmid; .pos=(28,6)
-            Vdc vmid_src: .$dc=600m; .p -- vmid; .n -- vss; .pos=(28,0)
+            Res rpar: .$r=self.rpar; .p -- vout; .n -- vmid; .pos=(30,6)
+            Vdc vmid_src: .$dc=600m; .p -- vmid; .n -- vss; .pos=(30,0)
 
     viewgen sim_ac(self) -> Simulation:
         .simulate().ac('dec', 20, 1k, 1G)
