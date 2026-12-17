@@ -1,0 +1,219 @@
+<span class="badge">Module 4</span>
+<h1>How fast? Frequency response</h1>
+<p class="lede">The amplifier of module 3 has a gain of 25 for slow signals. This module finds out where fast signals lose that gain, what sets the limit, and what a faster amplifier costs.</p>
+
+<!-- ============ THE QUESTION ============ -->
+<h2 data-key="question" data-step="The question"><span class="kind">The question</span>A gain of 20, a million times a second</h2>
+<p>The amplifier of module 3 drives the next block, whose inputs and wiring add up to 1 pF of capacitance at <code>vout</code>. The signal now changes quickly: the next block needs a gain of at least 20 and a <b>bandwidth</b> of at least 1.5 MHz, that is, up to 1.5 MHz the gain may fall by no more than a factor of √2. The supply is 1.2 V, the reference 10 µA, as always.</p>
+<p>With the 1 pF load, the amplifier keeps its gain of 25 only up to 0.48 MHz; above that, the gain falls. The obvious first try: the output is a resistance driving a capacitor, and a smaller resistance charges it faster. A resistor from <code>vout</code> to a 0.6 V source lowers the resistance at the output without moving the bias point. It makes the amplifier faster, but not at a gain of 20.</p>
+
+<!-- ============ THINK IT THROUGH ============ -->
+<h2 data-key="idea" data-step="Think it through" data-mode="interactive"><span class="kind">Think it through</span>What sets the speed?</h2>
+<h2 data-key="idea" data-step="What sets the speed?" data-mode="textbook"><span class="kind">The obvious attempt</span>A smaller resistance does not work</h2>
+<p>At low frequencies, the current change <i>g</i><sub>m</sub>·Δ<i>V</i> of the input transistor all flows through the output resistance <i>R</i><sub>out</sub>. The capacitor offers a second path, and its impedance 1/(2π<i>fC</i>) falls as the frequency rises. Above the frequency where the two are equal, most of the current goes into the capacitor, and the gain falls.</p>
+
+<figure>
+<ordec-view view="SpeedTb(rpar=R('100k')).schematic" height="340"></ordec-view>
+<figcaption>The amplifier of module 3 with the 1 pF load <code>cl</code>. <code>rpar</code> lowers the resistance at the output; <code>vmid_src</code> holds its other end at the bias point, 0.6 V. In an AC analysis, <code>vin_src</code> adds a small sine wave at every frequency.</figcaption>
+</figure>
+<ordec-view view="SpeedCurves().report_rout"></ordec-view>
+<p class="cap">SG13G2 simulation: the gain against the frequency, on logarithmic axes, for three resistors from <code>vout</code> to 0.6 V.</p>
+<p>The resistor trades gain for speed, one for one: a gain of 25 up to 0.48 MHz, 11.9 up to 1.01 MHz, 5.8 up to 2.07 MHz, 2.1 up to 5.76 MHz. All four curves meet the same sloped line at high frequencies, and gain times bandwidth is 12.0 MHz for each.</p>
+<div data-mode="textbook">
+<p>The reason is in the corner frequency, where the capacitor's impedance equals <i>R</i><sub>out</sub>: <i>f</i><sub>3dB</sub> = 1/(2π<i>R</i><sub>out</sub><i>C</i><sub>L</sub>). Multiply it by the gain <i>g</i><sub>m</sub><i>R</i><sub>out</sub>, and <i>R</i><sub>out</sub> cancels: the product is <i>g</i><sub>m</sub>/(2π<i>C</i><sub>L</sub>). A resistor only slides along that line. With a 1 pF load, a gain of 20 with a bandwidth of 1.5 MHz needs a product of at least 30 MHz, two and a half times what the amplifier has, and only more <i>g</i><sub>m</sub> gets it there.</p>
+<p><i>g</i><sub>m</sub> costs current. At the same <i>g</i><sub>m</sub>/<i>I</i><sub>D</sub> (module 0), four times the <i>g</i><sub>m</sub> takes four times the current. The output resistance of a transistor is inversely proportional to its current, so the gain <i>g</i><sub>m</sub><i>R</i><sub>out</sub> stays where it was.</p>
+</div>
+<div data-mode="interactive">
+<p>Questions to take into the lab:</p>
+<ol class="ask">
+  <li>Each resistor raises the bandwidth by as much as it lowers the gain. Which quantity of the amplifier is left that the resistor does not touch?</li>
+  <li>The gain is <i>g</i><sub>m</sub><i>R</i><sub>out</sub>, the bandwidth is 1/(2π<i>R</i><sub>out</sub><i>C</i><sub>L</sub>). What is their product?</li>
+  <li>What does a transistor need to deliver more <i>g</i><sub>m</sub>, and what happens to its <i>r</i><sub>o</sub> on the way?</li>
+</ol>
+</div>
+
+<!-- ============ BUILD IT ============ -->
+<h2 data-key="build" data-lesson="speed_build.ord" data-step="Build it" data-mode="interactive"><span class="kind">Build it</span>Lab 4.1: three times the bandwidth</h2>
+<ordec-note ref="ac" data-mode="interactive"></ordec-note>
+<ordec-lab lesson="speed_build.ord" views="Amp().schematic; AmpTb().schematic; AmpTb().sim_op; AmpTb().report_ac">
+  <p data-mode="textbook">Four copies of the amplifier in parallel: <code>$m=4</code> on <code>mp1</code> and <code>mn</code>. The checks measure at the input voltage that puts the output at 0.6 V, as in module 3, and run an AC analysis there.</p>
+  <div data-mode="interactive">
+  <p>The lab gives you the amplifier of module 3 and a testbench with the 1 pF load. <code>report_ac</code> plots the gain against the frequency. The checks search the input voltage that puts the output at 0.6 V and run their AC analysis there.</p>
+  <ul class="specs">
+    <li>the gain is at least 20 V/V at an output of 0.6 V</li>
+    <li>the bandwidth, where the gain has fallen by a factor of √2, is at least 1.5 MHz with the 1 pF load</li>
+    <li>the supply current, reference included, stays at or below 55 µA</li>
+  </ul>
+  </div>
+</ordec-lab>
+<div class="folds" data-mode="interactive">
+  <details class="fold"><summary><span class="k">Hint 1</span>Only g<sub>m</sub> helps</summary><div class="b"><p>Gain times bandwidth is <i>g</i><sub>m</sub>/(2π<i>C</i><sub>L</sub>), and <i>C</i><sub>L</sub> is fixed. Three times the bandwidth at the same gain takes three times the <i>g</i><sub>m</sub>, and that takes current: the budget of 55 µA has room for it.</p></div></details>
+  <details class="fold"><summary><span class="k">Hint 2</span>More current through the same transistor?</summary><div class="b"><p>Raising only the load current pushes the input transistor to a higher <i>V</i><sub>GS</sub> and a lower <i>g</i><sub>m</sub>/<i>I</i><sub>D</sub>. Its <i>g</i><sub>m</sub> grows with the square root of the current, not in proportion. Keep the current per unit of width the same: add input transistors as well.</p></div></details>
+  <details class="fold"><summary><span class="k">Hint 3</span>The wiring</summary><div class="b"><p>Four amplifiers in parallel: <code>.$m=4</code> on both <code>mp1</code> and <code>mn</code>. <code>mp0</code> stays as it is, so the reference current is not multiplied.</p></div></details>
+</div>
+
+<!-- ============ REVEAL 10 ============ -->
+<ordec-reveal key="reveal10" lesson="speed_build.ord">
+<p slot="gate"><b>The reveal comes next.</b> It shows the standard answer. Try the lab first.</p>
+<h2 data-mode="interactive">Gain-bandwidth: speed is bought with g<sub>m</sub></h2>
+<h2 data-key="build" data-lesson="speed_build.ord" data-step="Gain-bandwidth" data-mode="textbook"><span class="kind">The circuit</span>Gain-bandwidth: speed is bought with g<sub>m</sub></h2>
+<div class="figrow">
+<figure>
+<ordec-view view="SpeedAmp(n=4, p=4).schematic" height="320"></ordec-view>
+<figcaption>Four amplifiers in parallel: mp1 and mn each count four units (m=4). mp0 still carries the 10 µA reference, and mp1 copies it four times.</figcaption>
+</figure>
+<div>
+<h3>Four amplifiers in one</h3>
+<p>Four input transistors deliver four times the <i>g</i><sub>m</sub>. Four loads and four input transistors in parallel have a quarter of the output resistance. The gain stays at 25, and the corner frequency moves up by four.</p>
+<h3>Only the product is fixed</h3>
+<p>Gain and bandwidth both depend on <i>R</i><sub>out</sub>, their product does not. That product, the <b>gain-bandwidth product</b> (GBW), is also where the gain falls to 1: the <b>unity-gain frequency</b> <i>f</i><sub>u</sub>.</p>
+</div>
+</div>
+<div class="eq">f<sub>3dB</sub> = 1 / (2π R<sub>out</sub> C<sub>L</sub>) &nbsp;·&nbsp; GBW = A · f<sub>3dB</sub> = g<sub>m</sub> / (2π C<sub>L</sub>)<small>the output resistance sets the corner; only g<sub>m</sub> and the load set the product</small></div>
+<ordec-view view="SpeedCurves().report_units"></ordec-view>
+<p class="cap">SG13G2 simulation with the 1 pF load, each amplifier at the input voltage that puts its output at 0.6 V.</p>
+<p>Four load units alone push four times the current through one input transistor. It needs a much higher <i>V</i><sub>GS</sub> for that, its <i>g</i><sub>m</sub>/<i>I</i><sub>D</sub> drops: <i>g</i><sub>m</sub> only doubles, and so does the GBW, while the gain falls to 16.2. Four of each keep every transistor at the current of module 3: four times the current for four times the GBW, 47 MHz, and the gain is still 25.</p>
+<ordec-view view="SpeedCurves().report_bode"></ordec-view>
+<p class="cap">SG13G2 simulation: gain and phase of the output against the frequency. The phase is relative to the inverted input.</p>
+<p>Gain and phase against frequency together are called a <b>Bode plot</b>. Above the corner frequency, the output lags behind the input: 45° at the corner, close to 90° a decade above it. The phase matters as soon as an amplifier sits in a feedback loop, which is module 7.</p>
+<ordec-note ref="ac" data-mode="textbook"></ordec-note>
+<ordec-lab-place lesson="speed_build.ord"></ordec-lab-place>
+</ordec-reveal>
+
+<!-- ============ LOOK CLOSER ============ -->
+<h2 data-key="closer" data-lesson="speed_step.ord" data-step="Look closer" data-mode="interactive"><span class="kind">Look closer</span>Lab 4.2: the step response</h2>
+<h2 data-key="closer" data-lesson="speed_step.ord" data-step="The step response" data-mode="textbook"><span class="kind">Look closer</span>The step response</h2>
+<p data-mode="textbook">A bandwidth in MHz is one view of speed. The other is time: how long does the output take to follow when the input jumps? A <b>transient analysis</b> answers that. In the testbench, <code>vin_src</code> steps the input up by 1 mV at 100 ns.</p>
+<p data-mode="interactive">A bandwidth in MHz is one view of speed. The other is time: how long does the output take to follow when the input jumps? <ordec-labref file="speed_step.ord" cap></ordec-labref> steps the input of your four-unit amplifier up by 1 mV at 100 ns. Simulate it over time and plot the output. Then a table compares your amplifier with an example design.</p>
+<ordec-note ref="tran" data-mode="interactive"></ordec-note>
+<div data-mode="interactive">
+<h3>Predict first</h3>
+<p>Which of these is the output voltage of the four-unit amplifier after the step, 1 mV up at 100 ns?</p>
+<ordec-view view="PredictStep().report"></ordec-view>
+<ordec-predict key="pred4" answer="b" aria-label="Predicted step responses">
+  <button data-p="a" data-verdict="You picked A. An instant step would need infinite bandwidth: the output current has to charge the 1 pF load first."><b>A</b> · an instant step down by 25 mV</button>
+  <button data-p="b" data-verdict="You picked B. That is what the simulation shows."><b>B</b> · a smooth curve that approaches 25 mV lower, quickly at first</button>
+  <button data-p="c" data-verdict="You picked C. Ringing needs two energy stores that hand energy back and forth, or a feedback loop. This amplifier has one capacitor at its output and no loop."><b>C</b> · overshoot, then a few swings around the final value</button>
+  <button data-p="d" data-verdict="You picked D. A straight ramp is what happens when the step is large and the load current is maxed out. A 1 mV step changes the current only a little, in proportion to how far the output still has to go."><b>D</b> · a straight ramp down to the final value</button>
+</ordec-predict>
+</div>
+<ordec-lab lesson="speed_step.ord" views="Amp().schematic; AmpTb().schematic; AmpTb().report_ac; AmpTb().report_step?">
+  <p data-mode="textbook"><code>sim_step</code> simulates 1 µs in steps of 1 ns, and <code>report_step</code> plots the output against time. The amplifier is the faster sizing from below: two load units and an 8 µm × 0.5 µm input transistor. The table below the checks compares it with four units each.</p>
+  <div data-mode="interactive">
+  <p>Add two views to <code>AmpTb</code>: a transient analysis <code>sim_step</code> from 0 to 1 µs in steps of 1 ns, and a report <code>report_step</code> that plots the output voltage, <code>sim.vout.voltage</code>, against the time, <code>sim.time</code>.</p>
+  <ul class="specs">
+    <li><code>report_step</code> runs from 0 to 1 µs</li>
+    <li><code>report_step</code> shows the step of the output voltage</li>
+  </ul>
+  <p>A table also compares your <code>Amp</code> with an example design (see the challenge below): gain, bandwidth, supply current, input capacitance and area.</p>
+  </div>
+</ordec-lab>
+<ordec-reveal key="reveal11" pred="pred4" lesson="speed_step.ord" open-label="Show the real curves" pred-hint="Pick a curve above first.">
+<p slot="gate"><b>Compare with the real curves</b> once you have picked a curve and seen your own plot.</p>
+<h3 data-mode="interactive">Curve B: an exponential</h3>
+<p class="verdict" data-mode="interactive"></p>
+<ordec-view view="SpeedCurves().report_step"></ordec-view>
+<p class="cap">SG13G2 simulation: the change of the output after the input steps up by 1 mV at 100 ns, for the amplifier of module 3 and for four units each.</p>
+<p>The output current is <i>g</i><sub>m</sub> times the distance the input has left to go, and it charges the load. The closer the output gets, the smaller the current, so the output approaches its final value along an exponential with the time constant τ = <i>R</i><sub>out</sub><i>C</i><sub>L</sub> = 1/(2π<i>f</i><sub>3dB</sub>).</p>
+<ul>
+  <li><b>Module 3, 0.48 MHz:</b> 63 % of the way after 330 ns, which is τ. Within 1 % only after 1.5 µs.</li>
+  <li><b>Four units, 1.88 MHz:</b> τ = 85 ns, within 1 % after 387 ns. Four times the bandwidth, a quarter of the time.</li>
+  <li>Within 1 % takes 4.6 τ for every amplifier of this kind: the factor is ln 100.</li>
+</ul>
+<div class="box note"><b class="t">Small steps only</b><p>The exponential holds while the step is small. For a large step, the input transistor turns fully on or off, and the output current is capped: at 40 µA into 1 pF, the output cannot move faster than 40 mV per ns. That limit, the <b>slew rate</b>, turns the exponential into a straight ramp. It comes back with the OTA in module 6.</p></div>
+</ordec-reveal>
+<h2 data-key="sizing" data-step="Sizing" data-mode="textbook"><span class="kind">Design</span>The current a bandwidth costs</h2>
+<div data-mode="textbook">
+<p>The GBW is <i>g</i><sub>m</sub>/(2π<i>C</i><sub>L</sub>), so the current it costs is set by <i>g</i><sub>m</sub>/<i>I</i><sub>D</sub>. At 10 µA, a 1 µm × 1 µm NMOS delivers about 7.6 per volt; a wider transistor at the same current sits closer to weak inversion and delivers more, up to about 31 per volt.</p>
+<ordec-view view="SpeedCurves().report_sizes"></ordec-view>
+<p class="cap">SG13G2 simulation with the 1 pF load. Each amplifier sits at the input voltage that puts its output at 0.6 V.</p>
+<ul>
+  <li><b>Four units each</b> is the straightforward answer: four times the current of module 3.</li>
+  <li><b>A wide input transistor</b>, 8 µm, needs only three load units, 40 µA, for 1.94 MHz at a gain of 27.7.</li>
+  <li><b>Wide and short</b>, 8 µm × 0.5 µm, needs only two load units. A shorter transistor has a lower <i>r</i><sub>o</sub>, which costs gain, but the higher <i>g</i><sub>m</sub>/<i>I</i><sub>D</sub> wins: 2.10 MHz from 30 µA, still at a gain of 24.5.</li>
+  <li>The price of a wide input transistor is its <b>input capacitance</b>: what the stage before has to drive grows from 96 fF to 142 fF and 191 fF. The deep dive below shows why it is that large.</li>
+</ul>
+</div>
+<ordec-note ref="tran" data-mode="textbook"></ordec-note>
+<ordec-lab-place lesson="speed_step.ord"></ordec-lab-place>
+
+<!-- ============ CHALLENGE ============ -->
+<div data-mode="interactive">
+<h2 data-key="challenge" data-step="Challenge" data-optional><span class="kind">Challenge · optional</span>Beat the example design</h2>
+<div class="card">
+  <header><span>Example design · <code>FastAmp</code></span></header>
+  <div class="cb">
+    <dl>
+      <dt>Ports</dt><dd><code>vin</code>, <code>ibias</code>, <code>vout</code>, <code>vdd</code>, <code>vss</code></dd>
+      <dt>Devices</dt><dd>NMOS input 4 units of 1 µm × 1 µm, PMOS load 4 units of 2 µm × 1 µm</dd>
+    </dl>
+    <ordec-view view="SpeedCurves().report_example"></ordec-view>
+    <p>Four amplifiers of module 3 in parallel: in spec, but four times the current. The table in <ordec-labref file="speed_step.ord"></ordec-labref> puts your <code>Amp</code> next to it with ✓ marks. Can you meet the specs of lab 4.1 from less current? Think of <i>g</i><sub>m</sub>/<i>I</i><sub>D</sub>.</p>
+  </div>
+</div>
+</div>
+<div class="box key"><b class="t">Key takeaways</b><ul>
+  <li>A load capacitance makes the gain fall above <i>f</i><sub>3dB</sub> = 1/(2π<i>R</i><sub>out</sub><i>C</i><sub>L</sub>).</li>
+  <li>Gain times bandwidth is fixed at <i>g</i><sub>m</sub>/(2π<i>C</i><sub>L</sub>): a lower <i>R</i><sub>out</sub> trades gain for bandwidth, only more <i>g</i><sub>m</sub> buys both.</li>
+  <li><i>g</i><sub>m</sub> costs current; <i>g</i><sub>m</sub>/<i>I</i><sub>D</sub> says how much.</li>
+  <li>After a small step, the output follows an exponential with τ = 1/(2π<i>f</i><sub>3dB</sub>); 1 % takes 4.6 τ.</li>
+</ul></div>
+
+<!-- ============ DEEP DIVE ============ -->
+<h2 data-key="dive" data-lesson="speed_miller.ord" data-step="Deep dive: the Miller effect" data-optional><span class="kind">Deep dive · optional</span>The Miller effect</h2>
+<p>The stage before your amplifier can only drive 60 fF. The four input transistors of the amplifier from lab 4.1 have 96 fF at their gates, and at 1 GHz only 34 fF. Their capacitance depends on the frequency?</p>
+<p>Part of it does. The gate-drain capacitance <i>C</i><sub>gd</sub> of <code>mn</code> sits between the input and the output, and the output moves 25 times as far as the input, the other way. The input sees that capacitor charged by 26 times the input change: <i>C</i><sub>in</sub> = <i>C</i><sub>gs</sub> + <i>C</i><sub>gd</sub>·(1 + <i>A</i>). At 1 GHz, the gain is gone, and so is the multiplication. From the two ends: <i>C</i><sub>gd</sub> is only 2.5 fF, but 25 times it is 62 fF. This is the <b>Miller effect</b>.</p>
+<p><span data-mode="interactive"><ordec-labref file="speed_miller.ord" cap></ordec-labref> gives you the four-unit amplifier, a fixed gate voltage <code>vcn</code> = 0.8 V, and <code>report_cin</code>, which plots the input capacitance against the frequency. Bring the input capacitance below 60 fF without giving up gain or speed.</span><span data-mode="textbook">The fix keeps the drain of <code>mn</code> from moving, with the fixed gate voltage <code>vcn</code> = 0.8 V.</span></p>
+<ordec-lab lesson="speed_miller.ord" views="Amp().schematic; AmpTb().schematic; AmpTb().report_ac; AmpTb().report_cin">
+  <p data-mode="textbook">A cascode transistor <code>mnc</code>, four units like <code>mn</code>, sits between the drain of <code>mn</code> and <code>vout</code>. The checks measure the input capacitance at 1 kHz.</p>
+  <ul class="specs" data-mode="interactive">
+    <li>the input capacitance is at most 60 fF, measured at 1 kHz</li>
+    <li>the gain is at least 20 V/V at an output of 0.6 V</li>
+    <li>the unity-gain frequency is at least 40 MHz with the 1 pF load</li>
+  </ul>
+</ordec-lab>
+<div class="folds" data-mode="interactive">
+  <details class="fold"><summary><span class="k">Hint 1</span>Keep the drain still</summary><div class="b"><p><i>C</i><sub>gd</sub> is multiplied by how far the drain of <code>mn</code> moves. Which circuit from module 2 holds the drain of a transistor at a fixed voltage, while the current still flows on to the output?</p></div></details>
+  <details class="fold"><summary><span class="k">Hint 2</span>The wiring</summary><div class="b"><p>A cascode NMOS <code>mnc</code> with four units: drain on <code>vout</code>, gate on <code>vcn</code>, source on a new net that also takes the drain of <code>mn</code>. The bias point moves: the checks tell you the new input voltage for <code>vin</code>.</p></div></details>
+</div>
+<ordec-reveal key="reveal12" lesson="speed_miller.ord" tag="Solution" open-label="Show the solution">
+<p slot="gate"><b>The solution comes next.</b></p>
+<div class="figrow">
+<figure>
+<ordec-view view="SpeedAmp(n=4, p=4, casc=True).schematic" height="320"></ordec-view>
+<figcaption>The cascode mnc holds the drain of mn near a fixed voltage, so C<sub>gd</sub> of mn sees only a small swing.</figcaption>
+</figure>
+<div>
+<p>The source of <code>mnc</code> follows its fixed gate, and the drain of <code>mn</code> moves only 3.9 times as far as the input, instead of 25 times. <i>C</i><sub>gd</sub> of <code>mn</code> is multiplied by 4.9 instead of 26. Only the output side of <code>mnc</code> still moves, and its gate is not the input.</p>
+</div>
+</div>
+<ordec-view view="SpeedCurves().report_cin"></ordec-view>
+<p class="cap">SG13G2 simulation: input capacitance against frequency, four units each, with the 1 pF load.</p>
+<ordec-view view="SpeedCurves().report_miller"></ordec-view>
+<p class="cap">SG13G2 simulation, each amplifier at the input voltage that puts its output at 0.6 V.</p>
+<p>The input capacitance halves, to 50 fF. As in module 3, the cascode also raises the output resistance: the gain grows to 81, and the corner frequency drops to 0.53 MHz. The unity-gain frequency hardly moves, 43 MHz instead of 47, since <i>g</i><sub>m</sub> and <i>C</i><sub>L</sub> did not change. So at 1.5 MHz itself, the cascode amplifier has a gain of 27, the one without it 19.6: a lower bandwidth, yet more gain where the signal is.</p>
+<ordec-lab-place lesson="speed_miller.ord"></ordec-lab-place>
+</ordec-reveal>
+
+<!-- ============ QUIZ ============ -->
+<h2 data-key="quiz" data-step="Check your intuition"><span class="kind">Check your intuition</span>Three quick questions</h2>
+<ordec-quiz key="quiz4">
+  <div class="q" data-answer="1"><p>An amplifier with a capacitive load has a gain of 40 and a bandwidth of 1 MHz. You halve its output resistance and keep g<sub>m</sub>. Gain and bandwidth become …</p>
+    <ol><li>20 and 1 MHz</li><li>20 and 2 MHz</li><li>40 and 2 MHz</li><li>80 and 0.5 MHz</li></ol>
+    <p class="ex">The gain halves with R<sub>out</sub>, the corner frequency doubles. Their product, g<sub>m</sub>/(2πC<sub>L</sub>), stays at 40 MHz.</p></div>
+  <div class="q" data-answer="0"><p>With the same load, you need four times the bandwidth at the same gain. What does it take?</p>
+    <ol><li>Four times the g<sub>m</sub>, so about four times the current at the same g<sub>m</sub>/I<sub>D</sub></li><li>Four times the output resistance</li><li>Four times longer transistors</li><li>Twice the supply voltage</li></ol>
+    <p class="ex">Only g<sub>m</sub> moves the gain-bandwidth product. At the same g<sub>m</sub>/I<sub>D</sub>, g<sub>m</sub> is proportional to the current.</p></div>
+  <div class="q" data-answer="1"><p>An amplifier has a bandwidth of 2 MHz. After a small step at its input, its output gets 63 % of the way after about …</p>
+    <ol><li>8 ns</li><li>80 ns</li><li>500 ns</li><li>2 µs</li></ol>
+    <p class="ex">τ = 1/(2π · 2 MHz) = 80 ns. Within 1 % of the final value takes 4.6 τ, about 370 ns.</p></div>
+</ordec-quiz>
+
+<div class="next">
+<div>
+<span class="kind">Next · module 5</span>
+<h3>The differential pair</h3>
+<p>The amplifiers so far need their input voltage set to the millivolt. Two transistors sharing one current source amplify only the difference between two inputs and ignore where both sit together.</p>
+</div>
+<a class="btn pri" data-page="m5.html">Go to module 5 →</a>
+</div>

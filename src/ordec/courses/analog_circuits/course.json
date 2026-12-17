@@ -66,6 +66,60 @@
       "title": "Deep dive: a gain of 120",
       "description": "Module 3 (optional): raise the amplifier's gain to 120 with cascodes.",
       "lesson_gen": "gen_amp_cascode"
+    },
+    {
+      "file": "speed_build.ord",
+      "title": "A faster amplifier",
+      "description": "Module 4: make the common-source amplifier three times faster into a 1 pF load, at the same gain.",
+      "lesson_gen": "gen_speed_build"
+    },
+    {
+      "file": "speed_step.ord",
+      "title": "The step response",
+      "description": "Module 4: step the amplifier's input, plot how its output follows and compare it with an example design.",
+      "lesson_gen": "gen_speed_step"
+    },
+    {
+      "file": "speed_miller.ord",
+      "title": "Deep dive: the Miller effect",
+      "description": "Module 4 (optional): find out why the amplifier's input capacitance is three times that of its transistors, and lower it.",
+      "lesson_gen": "gen_speed_miller"
+    },
+    {
+      "file": "pair_build.ord",
+      "title": "Amplify the difference",
+      "description": "Module 5: build an amplifier for the difference of two inputs whose outputs stay put when both inputs move together.",
+      "lesson_gen": "gen_pair_build"
+    },
+    {
+      "file": "pair_steer.ord",
+      "title": "Steering the tail current",
+      "description": "Module 5: sweep the input difference of the differential pair, plot both outputs and compare the pair with an example design.",
+      "lesson_gen": "gen_pair_steer"
+    },
+    {
+      "file": "pair_low.ord",
+      "title": "Deep dive: inputs near ground",
+      "description": "Module 5 (optional): build a differential amplifier for inputs between 0.1 V and 0.3 V.",
+      "lesson_gen": "gen_pair_low"
+    },
+    {
+      "file": "ota_build.ord",
+      "title": "One output",
+      "description": "Module 6: turn the differential pair into an amplifier with a single output, a gain of at least 15 and an offset within 10 mV.",
+      "lesson_gen": "gen_ota_build"
+    },
+    {
+      "file": "ota_current.ord",
+      "title": "Current out",
+      "description": "Module 6: hold the OTA's output at 0.6 V, sweep the input difference, plot the output current and compare the OTA with an example design.",
+      "lesson_gen": "gen_ota_current"
+    },
+    {
+      "file": "ota_offset.ord",
+      "title": "Deep dive: 35 mV of offset",
+      "description": "Module 6 (optional): find out why a colleague's OTA has 35 mV of offset and half the gain, and fix it.",
+      "lesson_gen": "gen_ota_offset"
     }
   ],
   "guide": {
@@ -90,6 +144,21 @@
         "file": "m3.html",
         "number": "3",
         "title": "Turning a voltage into gain"
+      },
+      {
+        "file": "m4.html",
+        "number": "4",
+        "title": "How fast? Frequency response"
+      },
+      {
+        "file": "m5.html",
+        "number": "5",
+        "title": "The differential pair"
+      },
+      {
+        "file": "m6.html",
+        "number": "6",
+        "title": "The OTA"
       }
     ]
   }

@@ -749,6 +749,34 @@ courses_testdata = {
         # sides (telescopic) reach about 136 V/V.
         LessonTestdata(passfails=3, skeleton_passed=[True, False, True],
             solution=SHIPPED),
+        # Three times the bandwidth: the amplifier of module 3 reaches
+        # 0.48 MHz into 1 pF; four units each reach 1.88 MHz.
+        LessonTestdata(passfails=3, skeleton_passed=[True, False, True],
+            solution=SHIPPED),
+        # The step response: transient analysis and report.
+        LessonTestdata(passfails=2, solution=SHIPPED),
+        # The Miller effect: 96 fF at the input, 50 fF with a cascode.
+        LessonTestdata(passfails=3, skeleton_passed=[False, True, True],
+            solution=SHIPPED),
+        # Amplify the difference: the two separate amplifiers sit at the
+        # bottom rail; the differential pair holds its outputs near 0.7 V.
+        LessonTestdata(passfails=3, solution=SHIPPED),
+        # Steering the tail current: sweep and report.
+        LessonTestdata(passfails=2, solution=SHIPPED),
+        # Inputs near ground: the skeleton has no pair at all (only its
+        # loads and the PMOS reference diode); the solution is a PMOS pair.
+        LessonTestdata(passfails=3, skeleton_passed=[False, False, True],
+            solution=SHIPPED),
+        # One output: resistor loads give a gain of 2.4 and -52 mV offset;
+        # the mirror load 19 V/V and 4 mV.
+        LessonTestdata(passfails=3, skeleton_passed=[False, False, True],
+            solution=SHIPPED),
+        # Current out: sweep and report of the output current.
+        LessonTestdata(passfails=2, solution=SHIPPED),
+        # The 2u x 2u mirror pulls m1 out of saturation: 35 mV offset and
+        # half the gain.
+        LessonTestdata(passfails=3, skeleton_passed=[False, False, True],
+            solution=SHIPPED),
     ]),
     'digital_circuits': CourseTestdata('Digital Circuit Explorer', ihp130=True, lessons=[
         # A gate that says no: both levels and no current at rest.
@@ -919,10 +947,10 @@ def test_course_map():
     # Every lesson of every course (but the competitions) has its place in
     # exactly one module of the course map, except for the lessons that the
     # module pages replace: the introduction to ORDeC (now the ORDeC notes)
-    # and the lessons on the subjects of modules A0, A1, A3, D1 and L1.
-    # Prerequisites exist and sit above (or, side by side, in the same row
-    # as) the modules needing them.
-    replaced = {('cmos_circuits', f'lesson{i}.ord') for i in (1, 2, 3, 6)}
+    # and the lessons on the subjects of modules A0, A1, A3, A5, A6, D1 and
+    # L1. Prerequisites exist and sit above (or, side by side, in the same
+    # row as) the modules needing them.
+    replaced = {('cmos_circuits', f'lesson{i}.ord') for i in (1, 2, 3, 4, 6, 11)}
     replaced |= {('layout_tutorial', f'lesson{i}.ord') for i in (1, 2)}
     cmap = json.loads(StaticHandler().process_request_coursemap().body)
     modules = {m['id']: m for m in cmap['modules']}

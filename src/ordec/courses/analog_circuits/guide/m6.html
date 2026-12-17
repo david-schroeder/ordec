@@ -1,0 +1,195 @@
+<span class="badge">Module 6</span>
+<h1>The OTA</h1>
+<p class="lede">The differential pair compares two inputs, the common-source amplifier of module 3 delivers gain. This module combines both into the first complete amplifier: one output, high gain, and a current at its output that the next modules build on.</p>
+
+<!-- ============ THE QUESTION ============ -->
+<h2 data-key="question" data-step="The question"><span class="kind">The question</span>One output, and gain</h2>
+<p>Module 7 will wrap an amplifier in feedback. For that, it needs one with two inputs, a single output, and a gain of at least 15 from the input difference to that output. With both inputs at 0.7 V, the output should sit at 0.6 V: an input difference of at most 10 mV may be needed to put it there. The supply is 1.2 V, the reference 10 µA, the budget 35 µA, and the output drives 1 pF.</p>
+<p>The obvious first try: the differential pair of module 5, with the drain of <code>m2</code> as the single output. It works, with a gain of 2.4, and it takes −52 mV of input difference to put the output at 0.6 V.</p>
+
+<!-- ============ THINK IT THROUGH ============ -->
+<h2 data-key="idea" data-step="Think it through" data-mode="interactive"><span class="kind">Think it through</span>Where does the gain go?</h2>
+<h2 data-key="idea" data-step="Where the gain goes" data-mode="textbook"><span class="kind">The obvious attempt</span>One output of the pair is not enough</h2>
+<p>An input difference moves current from <code>m2</code> to <code>m1</code>. The output at the drain of <code>m2</code> sees only its own half of that change; the other half flows through the load of <code>m1</code> and is lost. And the remaining half meets a 50 kΩ resistor, with the limits of module 3.</p>
+<figure>
+<ordec-view view="Ota(res=True).schematic" height="420"></ordec-view>
+<figcaption>The differential pair of module 5 with a single output, the drain of m2. The output drives 1 pF.</figcaption>
+</figure>
+<ordec-view view="OtaCurves().report_tf"></ordec-view>
+<p class="cap">SG13G2 simulation: the output voltage against the input difference, both inputs around 0.7 V. The current mirror belongs to the reveal below.</p>
+<div data-mode="textbook">
+<p>Two changes fix both problems. A current mirror on top, its diode on the drain of <code>m1</code>, copies the current of <code>m1</code> to the output: there it meets the current of <code>m2</code>, which changes the other way, so the output gets both halves of the signal. And like the current-source load of module 3, the mirror has a high resistance to changes, while it carries the bias current at a small voltage drop.</p>
+</div>
+<div data-mode="interactive">
+<p>Questions to take into the lab:</p>
+<ol class="ask">
+  <li>When the input difference grows, the current of <code>m1</code> rises as much as that of <code>m2</code> falls. How could the output get both changes, not just one?</li>
+  <li>A current mirror copies a current. Where would its diode sit, and where its output?</li>
+  <li>Module 3 replaced a resistor load with a current source. What does the mirror's output transistor do for the gain?</li>
+</ol>
+</div>
+
+<!-- ============ BUILD IT ============ -->
+<h2 data-key="build" data-lesson="ota_build.ord" data-step="Build it" data-mode="interactive"><span class="kind">Build it</span>Lab 6.1: one output</h2>
+<ordec-lab lesson="ota_build.ord" views="Ota().schematic; OtaTb().schematic; OtaTb().sim_op">
+  <p data-mode="textbook">The OTA: <code>mp1</code> is the diode of a PMOS mirror on the drain of <code>m1</code>, the node <code>x</code>; <code>mp2</code> copies its current to the output. The mirror is sized like the load of module 3, 2 µm × 1 µm. The checks search the input difference that puts the output at 0.6 V and measure there.</p>
+  <div data-mode="interactive">
+  <p>The lab gives you the pair of module 5 with its resistor loads, the drain of <code>m1</code> named <code>x</code>, and a testbench with the 1 pF load. The checks search the input difference that puts the output at 0.6 V: that difference is the <b>offset</b>. They measure the gain there.</p>
+  <ul class="specs">
+    <li>the offset is within ±10 mV</li>
+    <li>the gain is at least 15 V/V at an output of 0.6 V</li>
+    <li>the supply current, reference included, stays at or below 35 µA</li>
+  </ul>
+  </div>
+</ordec-lab>
+<div class="folds" data-mode="interactive">
+  <details class="fold"><summary><span class="k">Hint 1</span>Both halves to the output</summary><div class="b"><p>Let the current of <code>m1</code> decide the current that the load delivers to the output. Then a rising current in <code>m1</code> pushes the output up while the falling current in <code>m2</code> stops pulling it down: both halves act in the same direction.</p></div></details>
+  <details class="fold"><summary><span class="k">Hint 2</span>Which mirror?</summary><div class="b"><p>A PMOS mirror, upside down as in module 3: its diode-connected transistor on <code>x</code>, its output transistor on <code>out</code>, sources on <code>vdd</code>. The mirror of module 3 used 2 µm × 1 µm.</p></div></details>
+  <details class="fold"><summary><span class="k">Hint 3</span>The wiring</summary><div class="b"><p>Replace <code>r1</code> with <code>Pmos mp1</code>: drain and gate on <code>x</code>, source and bulk on <code>vdd</code>. Replace <code>r2</code> with <code>Pmos mp2</code>: drain on <code>out</code>, gate on <code>x</code>, source and bulk on <code>vdd</code>.</p></div></details>
+</div>
+
+<!-- ============ REVEAL 16 ============ -->
+<ordec-reveal key="reveal16" lesson="ota_build.ord">
+<p slot="gate"><b>The reveal comes next.</b> It shows the standard answer. Try the lab first.</p>
+<h2 data-mode="interactive">The operational transconductance amplifier</h2>
+<h2 data-key="build" data-lesson="ota_build.ord" data-step="The OTA" data-mode="textbook"><span class="kind">The circuit</span>The operational transconductance amplifier</h2>
+<div class="figrow">
+<figure>
+<ordec-view view="Ota(wp=R('2u')).schematic" height="420"></ordec-view>
+<figcaption>Five transistors and a bias diode: the pair m1, m2 with its tail mt, and the mirror mp1, mp2 as its load.</figcaption>
+</figure>
+<div>
+<h3>Both halves at the output</h3>
+<p>The mirror copies the current change of <code>m1</code> to the output, where the opposite change of <code>m2</code> adds to it. The output current is <i>g</i><sub>m</sub>·<i>v</i><sub>d</sub>, with <i>g</i><sub>m</sub> of one input transistor: twice what one output of the pair delivered.</p>
+<h3>The load of module 3</h3>
+<p>That current meets the output resistances of <code>m2</code> and <code>mp2</code> in parallel, as in the current-source amplifier of module 3.</p>
+</div>
+</div>
+<div class="eq">A<sub>v</sub> = g<sub>m</sub> · (r<sub>o,m2</sub> ∥ r<sub>o,mp2</sub>)<small>g<sub>m</sub> of one input transistor; the output resistances of m2 and mp2 in parallel</small></div>
+<ordec-view view="OtaCurves().report_loads"></ordec-view>
+<p class="cap">SG13G2 simulation with the 1 pF load, each at the input difference that puts the output at 0.6 V.</p>
+<p>The mirror raises the gain from 2.4 to 19.3, and the unity-gain frequency from 7.8 MHz to 18.8 MHz, at the same current. Its name says what it is: an amplifier whose output is a current, <i>g</i><sub>m</sub> times the input difference, an <b>operational transconductance amplifier</b> or <b>OTA</b>.</p>
+<div class="box note"><b class="t">Where the output sits</b><p>With equal inputs, both halves carry the same current, and the output sits where it makes <code>mp2</code> carry what <code>mp1</code> carries: at the voltage of the diode node <code>x</code>, 0.52 V. To hold the output at 0.6 V instead, the input needs a difference of 4.3 mV. This offset follows from the sizes, not from chance: a <b>systematic offset</b>. Real transistors add a random one on top.</p></div>
+<ordec-lab-place lesson="ota_build.ord"></ordec-lab-place>
+</ordec-reveal>
+
+<!-- ============ LOOK CLOSER ============ -->
+<h2 data-key="closer" data-lesson="ota_current.ord" data-step="Look closer" data-mode="interactive"><span class="kind">Look closer</span>Lab 6.2: current out</h2>
+<h2 data-key="closer" data-lesson="ota_current.ord" data-step="Current out" data-mode="textbook"><span class="kind">Look closer</span>Current out</h2>
+<p data-mode="textbook">An OTA delivers a current. <code>OtaHoldTb</code> holds its output at 0.6 V with the source <code>out_src</code>, which takes whatever current the OTA delivers; a sweep of the input difference from −0.3 V to +0.3 V shows that current.</p>
+<p data-mode="interactive">An OTA delivers a current. <ordec-labref file="ota_current.ord" cap></ordec-labref> holds its output at 0.6 V with the source <code>out_src</code>, which takes whatever current the OTA delivers. Sweep the input difference from −0.3 V to +0.3 V and plot that current. Then a table compares your OTA with an example design.</p>
+<div data-mode="interactive">
+<h3>Predict first</h3>
+<p>The tail current is about 19 µA. As the input difference sweeps from −0.3 V to +0.3 V, what does the output current do?</p>
+<ordec-predict key="pred6" answer="b" aria-label="Predicted output currents">
+  <button data-p="a" data-verdict="You picked A. The output current comes from the tail current, and the tail current is fixed."><b>A</b> · it grows in proportion to the input difference, without limit</button>
+  <button data-p="b" data-verdict="You picked B. That is what the simulation shows."><b>B</b> · it follows the input difference near 0 V, then levels off at about minus and plus the tail current</button>
+  <button data-p="c" data-verdict="You picked C. When the pair steers the whole tail current to one side, the mirror delivers all of it, or m2 pulls all of it: the full tail current, not half."><b>C</b> · it levels off at about ±10 µA, half the tail current</button>
+  <button data-p="d" data-verdict="You picked D. The mirror pushes current into the output and m2 pulls it out. When m2 pulls more than the mirror pushes, the output current turns negative."><b>D</b> · it is positive only: the mirror can only push current out</button>
+</ordec-predict>
+</div>
+<ordec-lab lesson="ota_current.ord" views="Ota().schematic; OtaHoldTb().schematic; OtaHoldTb().report_iout?">
+  <p data-mode="textbook"><code>sim_iout</code> sweeps <code>vd_src</code>, and <code>report_iout</code> plots the current into <code>out_src</code>. The mirror here is 4 µm × 1 µm, as wide as the pair; the table below the checks compares it with the 2 µm mirror above.</p>
+  <div data-mode="interactive">
+  <p>Add two views to <code>OtaHoldTb</code>: a DC sweep <code>sim_iout</code> of <code>vd_src</code> from −0.3 V to 0.3 V, and a report <code>report_iout</code> that plots the current into <code>out_src</code>, <code>sim.out_src.p.current</code>, against <code>vd</code>.</p>
+  <ul class="specs">
+    <li><code>report_iout</code> sweeps <code>vd</code> from −0.3 V to 0.3 V</li>
+    <li><code>report_iout</code> plots the output current</li>
+  </ul>
+  <p>A table also compares your <code>Ota</code> with an example design (see the challenge below): offset, gain, unity-gain frequency, supply current and area.</p>
+  </div>
+</ordec-lab>
+<ordec-reveal key="reveal17" pred="pred6" lesson="ota_current.ord" open-label="Show the real curves" pred-hint="Pick an answer above first.">
+<p slot="gate"><b>Compare with the real curves</b> once you have picked an answer and seen your own plot.</p>
+<h3 data-mode="interactive">Answer B: the whole tail current, in both directions</h3>
+<p class="verdict" data-mode="interactive"></p>
+<ordec-view view="OtaCurves().report_iout"></ordec-view>
+<p class="cap">SG13G2 simulation: the current into <code>out_src</code>, which holds the output at 0.6 V, against the input difference.</p>
+<ul>
+  <li><b>Near 0 V</b>, the current follows the input difference with a slope of about 120 µS: the <b>transconductance</b> <i>G</i><sub>m</sub> of the OTA, close to <i>g</i><sub>m</sub> of one input transistor.</li>
+  <li><b>For large differences</b>, the pair steers the whole tail current to one side. The mirror then pushes all of it into the output, or <code>m2</code> pulls all of it out: about ±18.5 µA.</li>
+  <li><b>The 2 µm mirror</b> reaches only +13.3 µA. With the whole tail current in its diode, it needs so much <i>V</i><sub>SG</sub> that <code>x</code> falls to 35 mV above the tail node, and <code>m1</code> leaves saturation.</li>
+</ul>
+<p>Into a capacitor, both numbers mean speed. For small signals, the gain-bandwidth of module 4 holds: <i>G</i><sub>m</sub>/(2π<i>C</i><sub>L</sub>) = 120 µS / (2π · 1 pF) = 19 MHz, the unity-gain frequency of the table. For large steps, the output current is capped at the tail current, so the output can move at most 18.5 µA / 1 pF = 18.5 V/µs: the OTA's <b>slew rate</b>.</p>
+</ordec-reveal>
+<h2 data-key="sizing" data-step="Sizing" data-mode="textbook"><span class="kind">Design</span>Sizing the mirror and the pair</h2>
+<div data-mode="textbook">
+<p>The mirror decides where the output sits with equal inputs, and so the systematic offset; the pair decides <i>G</i><sub>m</sub>, and so the speed:</p>
+<ordec-view view="OtaCurves().report_sizes"></ordec-view>
+<p class="cap">SG13G2 simulation with the 1 pF load, each at the input difference that puts the output at 0.6 V. Mirrors 1 µm long; the pair 4 µm wide unless noted. V(x) is the mirror's diode node; V<sub>DS</sub>(m1) is the voltage between it and the tail node.</p>
+<ul>
+  <li><b>A mirror as wide as the pair</b> needs less <i>V</i><sub>SG</sub> for 10 µA. Its diode node sits at 0.62 V, close to the 0.6 V the output should have, and the offset falls below 1 mV.</li>
+  <li><b>A wider pair</b> has more <i>g</i><sub>m</sub> at the same current: the unity-gain frequency rises from 19 MHz to 24 MHz, for 8 µm² more area.</li>
+  <li>The gain hardly changes with either: it is set by the output resistances of <code>m2</code> and <code>mp2</code>, and with them by their lengths.</li>
+</ul>
+</div>
+<ordec-lab-place lesson="ota_current.ord"></ordec-lab-place>
+
+<!-- ============ CHALLENGE ============ -->
+<div data-mode="interactive">
+<h2 data-key="challenge" data-step="Challenge" data-optional><span class="kind">Challenge · optional</span>Beat the example design</h2>
+<div class="card">
+  <header><span>Example design · <code>Ota</code></span></header>
+  <div class="cb">
+    <dl>
+      <dt>Ports</dt><dd><code>inp</code>, <code>inn</code>, <code>ibias</code>, <code>out</code>, <code>vdd</code>, <code>vss</code></dd>
+      <dt>Devices</dt><dd>NMOS pair 4 µm × 1 µm, tail 2 units of 1 µm × 1 µm, PMOS mirror 2 µm × 1 µm</dd>
+    </dl>
+    <ordec-view view="OtaCurves().report_example"></ordec-view>
+    <p>The OTA from the reveal above, its mirror sized like the load of module 3. The table in <ordec-labref file="ota_current.ord"></ordec-labref> puts your <code>Ota</code> next to it with ✓ marks. Can you bring the offset down and the unity-gain frequency up, at the same current?</p>
+  </div>
+</div>
+</div>
+<div class="box key"><b class="t">Key takeaways</b><ul>
+  <li>A current-mirror load brings both halves of the pair's signal to one output: <i>G</i><sub>m</sub> = <i>g</i><sub>m</sub> of one input transistor.</li>
+  <li>The gain is <i>g</i><sub>m</sub> times the output resistances of <code>m2</code> and the mirror in parallel, as in module 3.</li>
+  <li>The output current is limited to the tail current: slew rate = <i>I</i><sub>tail</sub>/<i>C</i><sub>L</sub>. For small signals, GBW = <i>G</i><sub>m</sub>/(2π<i>C</i><sub>L</sub>).</li>
+  <li>With equal inputs, the output sits at the mirror's diode voltage; where that is sets the systematic offset.</li>
+</ul></div>
+
+<!-- ============ DEEP DIVE ============ -->
+<h2 data-key="dive" data-lesson="ota_offset.ord" data-step="Deep dive: 35 mV of offset" data-optional><span class="kind">Deep dive · optional</span>35 mV of offset</h2>
+<p>A colleague needs an OTA with a gain of at least 20 and an offset within ±2 mV, and reports: <i>"Module 3 says longer devices have more r<sub>o</sub>. So I made the mirror 2 µm long. Now the gain has halved, to 10, and the offset is 35 mV."</i> <span data-mode="interactive"><ordec-labref file="ota_offset.ord" cap></ordec-labref> gives you that OTA. Find out what went wrong, and meet the specs.</span><span data-mode="textbook">The longer mirror was the right idea; its width was not.</span></p>
+<ordec-lab lesson="ota_offset.ord" views="Ota().schematic; OtaTb().schematic; OtaTb().sim_op">
+  <p data-mode="textbook">The mirror, now 8 µm × 2 µm: four times as wide as the colleague's.</p>
+  <ul class="specs" data-mode="interactive">
+    <li>the offset is within ±2 mV</li>
+    <li>the gain is at least 20 V/V at an output of 0.6 V</li>
+    <li>the supply current, reference included, stays at or below 35 µA</li>
+  </ul>
+</ordec-lab>
+<div class="folds" data-mode="interactive">
+  <details class="fold"><summary><span class="k">Hint 1</span>Look at x</summary><div class="b"><p>Open <code>OtaTb().sim_op</code> and look at the voltage of <code>x</code>, the mirror's diode node, and at the tail node. How much voltage is left for <code>m1</code>, whose drain is <code>x</code>?</p></div></details>
+  <details class="fold"><summary><span class="k">Hint 2</span>Same V<sub>SG</sub>, longer devices</summary><div class="b"><p>A transistor twice as long needs more <i>V</i><sub>SG</sub> for the same current. Which width brings the <i>V</i><sub>SG</sub> of the 2 µm long mirror back to that of the 4 µm × 1 µm one?</p></div></details>
+</div>
+<ordec-reveal key="reveal18" lesson="ota_offset.ord" tag="Solution" open-label="Show the solution">
+<p slot="gate"><b>The solution comes next.</b></p>
+<ordec-view view="OtaCurves().report_offset"></ordec-view>
+<p class="cap">SG13G2 simulation with the 1 pF load, each at the input difference that puts the output at 0.6 V.</p>
+<p>The 2 µm × 2 µm mirror needs 0.82 V of <i>V</i><sub>SG</sub> for 10 µA, and pulls <code>x</code> down to 0.38 V. That leaves <code>m1</code> 0.07 V between drain and source: it leaves saturation. To carry its current anyway, it needs more gate voltage, 35 mV more: the offset. And its share of the signal now leaks through its own low drain resistance instead of reaching the mirror: the gain halves.</p>
+<p>Four times the width, 8 µm × 2 µm, brings the <i>V</i><sub>SG</sub> back to 0.58 V and <code>x</code> to 0.62 V. <code>m1</code> is saturated again, the offset is −0.9 mV, and now the longer mirror does raise the gain, to 20.3. It costs area: 43 µm², more than twice the 19 µm² of the colleague's OTA.</p>
+<ordec-lab-place lesson="ota_offset.ord"></ordec-lab-place>
+</ordec-reveal>
+
+<!-- ============ QUIZ ============ -->
+<h2 data-key="quiz" data-step="Check your intuition"><span class="kind">Check your intuition</span>Three quick questions</h2>
+<ordec-quiz key="quiz6">
+  <div class="q" data-answer="1"><p>Both inputs of an OTA with a current-mirror load are equal. Its output sits at …</p>
+    <ol><li>0.6 V, always</li><li>about the voltage of the mirror's diode node</li><li>vdd</li><li>the input voltage</li></ol>
+    <p class="ex">With equal inputs, both halves carry the same current. The output transistor of the mirror carries what its diode carries when its drain sits at the diode's voltage.</p></div>
+  <div class="q" data-answer="0"><p>An OTA with 20 µA of tail current drives 10 pF. How fast can its output move at most?</p>
+    <ol><li>2 V/µs</li><li>20 V/µs</li><li>200 V/µs</li><li>as fast as the input</li></ol>
+    <p class="ex">The output current is at most the tail current: 20 µA / 10 pF = 2 V/µs, the slew rate.</p></div>
+  <div class="q" data-answer="2"><p>You double g<sub>m</sub> of the input pair at the same load. The unity-gain frequency …</p>
+    <ol><li>halves</li><li>stays the same</li><li>doubles</li><li>quadruples</li></ol>
+    <p class="ex">GBW = G<sub>m</sub>/(2πC<sub>L</sub>), and G<sub>m</sub> is g<sub>m</sub> of one input transistor.</p></div>
+</ordec-quiz>
+
+<div class="next">
+<div>
+<span class="kind">Next · module 7 · planned</span>
+<h3>Feedback</h3>
+<p>The OTA has a gain of 20 and an offset of a few millivolts. Feedback trades that gain for accuracy, and holds the bias point that modules 3 to 6 had to search for. This module is not written yet; the course map shows what else you can do.</p>
+</div>
+<a class="btn pri" href="courses.html">Back to the course map</a>
+</div>

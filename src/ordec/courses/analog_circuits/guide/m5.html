@@ -1,0 +1,205 @@
+<span class="badge">Module 5</span>
+<h1>The differential pair</h1>
+<p class="lede">The amplifiers so far need their input voltage set to the millivolt. This module builds one that compares two inputs: it amplifies their difference and ignores where both sit together.</p>
+
+<!-- ============ THE QUESTION ============ -->
+<h2 data-key="question" data-step="The question"><span class="kind">The question</span>Amplify only the difference</h2>
+<p>A sensor bridge delivers its signal on two wires: the information is the difference between them, a few millivolts. Where both wires sit together, the <b>common-mode voltage</b>, drifts with temperature anywhere between 0.6 V and 0.8 V. The next block needs the difference amplified by at least 4, on two outputs that stay between 0.5 V and 0.9 V whatever the common mode does. The supply is 1.2 V, the reference 10 µA, and the budget 35 µA.</p>
+<p>The obvious first try: one common-source amplifier per wire, with a 50 kΩ resistor as its load, and the difference of their outputs as the result. Each amplifier amplifies the difference, but also the common mode, whose drift alone is a hundred times larger than the signal.</p>
+
+<!-- ============ THINK IT THROUGH ============ -->
+<h2 data-key="idea" data-step="Think it through" data-mode="interactive"><span class="kind">Think it through</span>Why does the common mode win?</h2>
+<h2 data-key="idea" data-step="Why the common mode wins" data-mode="textbook"><span class="kind">The obvious attempt</span>Two amplifiers do not work</h2>
+<p>Each transistor of the two amplifiers has its source on <code>vss</code>, so its current depends on its own gate voltage, and steeply. A common-mode change moves both gates at once, and both outputs with them.</p>
+<figure>
+<ordec-view view="Pair(sep=True).schematic" height="380"></ordec-view>
+<figcaption>Two common-source amplifiers with 50 kΩ loads, one per input. The diode <code>nb0</code> carries the reference current; nothing uses it yet.</figcaption>
+</figure>
+<ordec-view view="PairCurves().report_cm"></ordec-view>
+<p class="cap">SG13G2 simulation: an output voltage against the common-mode voltage, both inputs at the same voltage. The differential pair belongs to the reveal below.</p>
+<p>The outputs of the two amplifiers fall from 1.1 V to 0.1 V while the common mode moves from 0.24 V to 0.47 V. Between 0.6 V and 0.8 V, both sit at the bottom, below 0.05 V, with no gain left for the difference.</p>
+<div data-mode="textbook">
+<p>The cure is to fix the <i>sum</i> of both currents. Join the two sources and feed them from one current source, the <b>tail</b>: the two transistors then share a fixed current, and only the difference of their gate voltages decides how it divides. When both gates rise together, the joined sources rise with them, and nothing changes. The tail current is a copy of the reference, from a mirror as in module 1.</p>
+</div>
+<div data-mode="interactive">
+<p>Questions to take into the lab:</p>
+<ol class="ask">
+  <li>Join the sources of both transistors and feed them from a fixed current. What happens to the two currents when both gates rise by 10 mV?</li>
+  <li>And when only one gate rises?</li>
+  <li>Which circuit from module 1 delivers a fixed current, and where is its reference here?</li>
+</ol>
+</div>
+
+<!-- ============ BUILD IT ============ -->
+<h2 data-key="build" data-lesson="pair_build.ord" data-step="Build it" data-mode="interactive"><span class="kind">Build it</span>Lab 5.1: amplify the difference</h2>
+<ordec-lab lesson="pair_build.ord" views="DiffAmp().schematic; DiffAmpTb().schematic; DiffAmpTb().sim_op">
+  <p data-mode="textbook">The differential pair: <code>m1</code> and <code>m2</code> share the tail current of <code>mt</code>, two copies of the 10 µA reference. The testbench sets <code>inn</code> to the common-mode voltage with <code>vcm_src</code> and adds the difference <code>vd_src</code> on top for <code>inp</code>. The checks sweep both.</p>
+  <div data-mode="interactive">
+  <p>The lab gives you the two amplifiers, and a testbench that sets <code>inn</code> to the common-mode voltage with <code>vcm_src</code> and adds the difference <code>vd_src</code> on top for <code>inp</code>. The differential gain is the change of <code>outp</code> − <code>outn</code> per volt of <code>vd</code>.</p>
+  <ul class="specs">
+    <li>both outputs stay between 0.5 V and 0.9 V while the common-mode voltage moves from 0.6 V to 0.8 V</li>
+    <li>the differential gain is at least 4 V/V at a common-mode voltage of 0.7 V</li>
+    <li>the supply current, reference included, stays at or below 35 µA</li>
+  </ul>
+  </div>
+</ordec-lab>
+<div class="folds" data-mode="interactive">
+  <details class="fold"><summary><span class="k">Hint 1</span>One current for both</summary><div class="b"><p>Join the sources of <code>m1</code> and <code>m2</code> in a new net, and let a current source pull a fixed current out of it. Then the sum of both currents cannot change, only how it divides.</p></div></details>
+  <details class="fold"><summary><span class="k">Hint 2</span>How much current?</summary><div class="b"><p>Each output sits at <code>vdd</code> minus its current times 50 kΩ. For outputs near 0.7 V, each side needs 10 µA: the tail needs 20 µA, two copies of the reference.</p></div></details>
+  <details class="fold"><summary><span class="k">Hint 3</span>The wiring</summary><div class="b"><p><code>net tail</code>; <code>Nmos mt</code> with 1 µm × 1 µm and <code>.$m=2</code>: drain on <code>tail</code>, gate on <code>ibias</code>, source and bulk on <code>vss</code>. Move the sources of <code>m1</code> and <code>m2</code> from <code>vss</code> to <code>tail</code>; their bulks stay on <code>vss</code>.</p></div></details>
+</div>
+
+<!-- ============ REVEAL 13 ============ -->
+<ordec-reveal key="reveal13" lesson="pair_build.ord">
+<p slot="gate"><b>The reveal comes next.</b> It shows the standard answer. Try the lab first.</p>
+<h2 data-mode="interactive">The differential pair</h2>
+<h2 data-key="build" data-lesson="pair_build.ord" data-step="The differential pair" data-mode="textbook"><span class="kind">The circuit</span>The differential pair</h2>
+<div class="figrow">
+<figure>
+<ordec-view view="Pair().schematic" height="380"></ordec-view>
+<figcaption>m1 and m2 share the tail current of mt, two copies of the reference in nb0.</figcaption>
+</figure>
+<div>
+<h3>The common mode is ignored</h3>
+<p>When both inputs rise together, the tail node follows them, and each transistor keeps its <i>V</i><sub>GS</sub> and its half of the tail current. The outputs stay put: between 0.6 V and 0.8 V of common mode, they move from 0.75 V to 0.71 V.</p>
+<h3>The difference is amplified</h3>
+<p>A difference <i>v</i><sub>d</sub> between the inputs moves current from one side to the other: <i>g</i><sub>m</sub><i>v</i><sub>d</sub>/2 more on one side, as much less on the other. Each output changes by that current times <i>R</i>, the two outputs in opposite directions.</p>
+</div>
+</div>
+<div class="eq">A<sub>d</sub> = g<sub>m</sub> · R &nbsp;·&nbsp; A<sub>cm</sub> ≈ R / (2 r<sub>o,tail</sub>)<small>differential gain from outp − outn; common-mode gain of each output</small></div>
+<p>The pair has a differential gain of 5.10 and a common-mode gain of 0.16, at 28.9 µA. The common-mode gain is not zero because the tail is not an ideal current source: its <i>r</i><sub>o</sub> lets the tail current grow a little as the common mode rises. The ratio of both gains, here 32, is the <b>common-mode rejection</b>, and module 2's cascode would raise it.</p>
+<p>The pair has its limits too. Below about 0.45 V of common mode, the tail transistor runs out of voltage; above about 0.95 V, the tail node rises so close to the outputs that the input transistors leave saturation. In between, it keeps at least 90 % of its gain.</p>
+<div class="box note"><b class="t">Differential signals</b><p>A signal on two wires, carried by their difference, is a <b>differential signal</b>. Whatever disturbs both wires alike, supply noise, ground shifts, coupling from a neighbor, is common mode, and a differential pair ignores it. That is why sensitive analog signals on a chip are often differential.</p></div>
+<ordec-lab-place lesson="pair_build.ord"></ordec-lab-place>
+</ordec-reveal>
+
+<!-- ============ LOOK CLOSER ============ -->
+<h2 data-key="closer" data-lesson="pair_steer.ord" data-step="Look closer" data-mode="interactive"><span class="kind">Look closer</span>Lab 5.2: steering the tail current</h2>
+<h2 data-key="closer" data-lesson="pair_steer.ord" data-step="Steering the tail current" data-mode="textbook"><span class="kind">Look closer</span>Steering the tail current</h2>
+<p data-mode="textbook">The gain describes small differences. A sweep of <code>vd_src</code> from −0.3 V to +0.3 V shows what the pair does with large ones.</p>
+<p data-mode="interactive">The gain describes small differences. <ordec-labref file="pair_steer.ord" cap></ordec-labref> asks you to sweep <code>vd_src</code> from −0.3 V to +0.3 V and plot both outputs. Then a table compares your <code>DiffAmp</code> with an example design.</p>
+<div data-mode="interactive">
+<h3>Predict first</h3>
+<p>As <code>vd</code> sweeps from −0.3 V to +0.3 V, what do the currents of <code>m1</code> (gate on <code>inp</code>) and <code>m2</code> (gate on <code>inn</code>) do?</p>
+<ordec-predict key="pred5" answer="b" aria-label="Predicted currents of the pair">
+  <button data-p="a" data-verdict="You picked A. That is what a common-mode change would do without the tail. With the tail, the sum of both currents is fixed."><b>A</b> · both rise with <code>vd</code></button>
+  <button data-p="b" data-verdict="You picked B. That is what the simulation shows."><b>B</b> · m1 takes over from m2, the sum stays the same, and a large enough difference puts all of it on one side</button>
+  <button data-p="c" data-verdict="You picked C. A straight line would make one current negative at some point. The sum is fixed, so each current ends at zero or at the whole tail current."><b>C</b> · m1 rises and m2 falls, both in straight lines over the whole sweep</button>
+  <button data-p="d" data-verdict="You picked D. The tail fixes only the sum. The difference of the gate voltages decides how it divides."><b>D</b> · both stay at 10 µA, fixed by the tail</button>
+</ordec-predict>
+</div>
+<ordec-lab lesson="pair_steer.ord" views="DiffAmp().schematic; DiffAmpTb().schematic; DiffAmpTb().sim_op; DiffAmpTb().report_vd?">
+  <p data-mode="textbook"><code>sim_vd</code> sweeps <code>vd_src</code>, and <code>report_vd</code> plots both outputs. The pair here is the low-current variant from below: half the tail current through 100 kΩ loads. The table below the checks compares it with the pair above.</p>
+  <div data-mode="interactive">
+  <p>Add two views to <code>DiffAmpTb</code>: a DC sweep <code>sim_vd</code> of <code>vd_src</code> from −0.3 V to 0.3 V, and a report <code>report_vd</code> that plots both outputs, <code>sim.outp.voltage</code> and <code>sim.outn.voltage</code>, against <code>vd</code>.</p>
+  <ul class="specs">
+    <li><code>report_vd</code> sweeps <code>vd</code> from −0.3 V to 0.3 V</li>
+    <li><code>report_vd</code> plots both output voltages</li>
+  </ul>
+  <p>A table also compares your <code>DiffAmp</code> with an example design (see the challenge below): differential gain, common-mode gain, input range, supply current and area.</p>
+  </div>
+</ordec-lab>
+<ordec-reveal key="reveal14" pred="pred5" lesson="pair_steer.ord" open-label="Show the real curves" pred-hint="Pick an answer above first.">
+<p slot="gate"><b>Compare with the real curves</b> once you have picked an answer and seen your own plot.</p>
+<h3 data-mode="interactive">Answer B: the pair steers its tail current</h3>
+<p class="verdict" data-mode="interactive"></p>
+<ordec-view view="PairCurves().report_steer"></ordec-view>
+<p class="cap">SG13G2 simulation: the currents of both input transistors against the input difference, with 10 kΩ loads.</p>
+<ul>
+  <li><b>Around 0 V:</b> the currents change in proportion to <code>vd</code>. This is the range the gain describes.</li>
+  <li><b>Beyond about ±0.2 V:</b> more than 95 % of the tail current flows on one side. The pair works like a switch that steers the tail current, and the output difference stops growing.</li>
+  <li><b>The sum</b> stays between 18.6 µA and 20.2 µA. It changes a little because <code>vd_src</code> raises <code>inp</code> alone, which moves the tail node, and the tail is not an ideal current source.</li>
+</ul>
+<p>The figure uses 10 kΩ loads. With the 50 kΩ loads of the lab, the outputs run out of room first: the whole tail current would drop 1 V across one load, and that output would have to fall to 0.2 V, below the tail node. Your plot flattens earlier for that reason.</p>
+</ordec-reveal>
+<h2 data-key="sizing" data-step="Sizing" data-mode="textbook"><span class="kind">Design</span>Gain against input range</h2>
+<div data-mode="textbook">
+<p>The differential gain is <i>g</i><sub>m</sub><i>R</i>, and the input range ends where the tail current is steered completely. Both depend on how the pair is sized:</p>
+<ordec-view view="PairCurves().report_sizes"></ordec-view>
+<p class="cap">SG13G2 simulation at a common-mode voltage of 0.7 V; the common-mode gain between 0.6 V and 0.8 V. All pairs 1 µm long, with 20 µA of tail current and 50 kΩ loads unless noted. The input range is the input difference at which the outputs have made 90 % of their swing.</p>
+<ul>
+  <li><b>A wider pair</b> works closer to weak inversion: more <i>g</i><sub>m</sub> per µA, and more gain. It needs a smaller <i>V</i><sub>GS</sub> change to steer its current, so its input range narrows.</li>
+  <li><b>A narrower pair</b> needs a larger <i>V</i><sub>GS</sub>, which leaves less voltage for the tail transistor at low common-mode voltages: its common-mode gain is the highest.</li>
+  <li><b>Half the tail current through twice the resistance</b> keeps the outputs at the same voltage. At half the current, the pair is closer to weak inversion, so the gain rises as the supply current falls by a third.</li>
+</ul>
+</div>
+<ordec-lab-place lesson="pair_steer.ord"></ordec-lab-place>
+
+<!-- ============ CHALLENGE ============ -->
+<div data-mode="interactive">
+<h2 data-key="challenge" data-step="Challenge" data-optional><span class="kind">Challenge · optional</span>Beat the example design</h2>
+<div class="card">
+  <header><span>Example design · <code>DiffAmp</code></span></header>
+  <div class="cb">
+    <dl>
+      <dt>Ports</dt><dd><code>inp</code>, <code>inn</code>, <code>ibias</code>, <code>outp</code>, <code>outn</code>, <code>vdd</code>, <code>vss</code></dd>
+      <dt>Devices</dt><dd>NMOS pair 4 µm × 1 µm, tail 2 units of 1 µm × 1 µm, loads 50 kΩ</dd>
+    </dl>
+    <ordec-view view="PairCurves().report_example"></ordec-view>
+    <p>The pair from the reveal above. The table in <ordec-labref file="pair_steer.ord"></ordec-labref> puts your <code>DiffAmp</code> next to it with ✓ marks. Can you get more gain out of less current, and still meet the specs of lab 5.1? Module 4's <i>g</i><sub>m</sub>/<i>I</i><sub>D</sub> points the way.</p>
+  </div>
+</div>
+</div>
+<div class="box key"><b class="t">Key takeaways</b><ul>
+  <li>A differential pair shares a fixed tail current: a common-mode change leaves its currents alone, a difference moves current from one side to the other.</li>
+  <li>Differential gain <i>g</i><sub>m</sub><i>R</i>; the common-mode gain is small, set by how good a current source the tail is.</li>
+  <li>For large differences, the pair steers its whole tail current to one side: the gain only holds near balance.</li>
+  <li>The common-mode voltage has a window: high enough for the tail transistor, low enough for the input transistors to stay saturated.</li>
+</ul></div>
+
+<!-- ============ DEEP DIVE ============ -->
+<h2 data-key="dive" data-lesson="pair_low.ord" data-step="Deep dive: inputs near ground" data-optional><span class="kind">Deep dive · optional</span>Inputs near ground</h2>
+<p>A second sensor delivers its two wires between 0.1 V and 0.3 V. At a common mode of 0.2 V, the pair of lab 5.1 has a differential gain of 0.9: its inputs sit too low for a tail transistor and an input transistor stacked below them. <span data-mode="interactive"><ordec-labref file="pair_low.ord" cap></ordec-labref> gives you the loads, now at <code>vss</code>, and a PMOS diode <code>mp0</code> that sinks the reference current, as in module 3. Build a differential amplifier that works there.</span><span data-mode="textbook">The answer is the pair turned upside down.</span></p>
+<ordec-lab lesson="pair_low.ord" views="DiffAmp().schematic; DiffAmpTb().schematic; DiffAmpTb().sim_op">
+  <p data-mode="textbook">A PMOS pair <code>m1</code>, <code>m2</code> with its tail <code>mt</code> at <code>vdd</code>, two copies of the reference in <code>mp0</code>. The loads sit at <code>vss</code>.</p>
+  <ul class="specs" data-mode="interactive">
+    <li>both outputs stay between 0.3 V and 0.7 V while the common-mode voltage moves from 0.1 V to 0.3 V</li>
+    <li>the differential gain is at least 3 V/V at a common-mode voltage of 0.2 V</li>
+    <li>the supply current, reference included, stays at or below 35 µA</li>
+  </ul>
+</ordec-lab>
+<div class="folds" data-mode="interactive">
+  <details class="fold"><summary><span class="k">Hint 1</span>Upside down</summary><div class="b"><p>An NMOS pair needs its inputs a <i>V</i><sub>GS</sub> above its tail node, and the tail node above <code>vss</code>. A PMOS pair needs its inputs a <i>V</i><sub>SG</sub> <i>below</i> its tail node, and the tail node below <code>vdd</code>: its inputs can go down close to <code>vss</code>.</p></div></details>
+  <details class="fold"><summary><span class="k">Hint 2</span>The wiring</summary><div class="b"><p><code>net tail</code>; <code>Pmos mt</code> with 2 µm × 1 µm and <code>.$m=2</code>: drain on <code>tail</code>, gate on <code>ibias</code>, source and bulk on <code>vdd</code>. <code>Pmos m1</code> and <code>m2</code>, 4 µm × 1 µm: sources on <code>tail</code>, bulks on <code>vdd</code>; <code>m1</code> from <code>inp</code> to <code>outn</code>, <code>m2</code> from <code>inn</code> to <code>outp</code>.</p></div></details>
+</div>
+<ordec-reveal key="reveal15" lesson="pair_low.ord" tag="Solution" open-label="Show the solution">
+<p slot="gate"><b>The solution comes next.</b></p>
+<div class="figrow">
+<figure>
+<ordec-view view="Pair(pmos=True).schematic" height="420"></ordec-view>
+<figcaption>The PMOS differential pair: its tail current flows from vdd, its loads sit at vss.</figcaption>
+</figure>
+<div>
+<p>The PMOS pair is the NMOS pair mirrored between the rails. A rising <code>inp</code> takes current away from <code>m1</code>, so <code>outn</code> falls, just as in the NMOS pair. Its sources sit a <i>V</i><sub>SG</sub> above the inputs, so the tail keeps its room with the inputs near <code>vss</code>. The limit at the bottom is now the outputs: they must not sit more than a threshold voltage above the inputs, or the input transistors leave saturation.</p>
+</div>
+</div>
+<ordec-view view="PairCurves().report_low"></ordec-view>
+<p class="cap">SG13G2 simulation: the differential gain against the common-mode voltage, both pairs 4 µm × 1 µm with 20 µA of tail current and 50 kΩ loads.</p>
+<ordec-view view="PairCurves().report_pmos"></ordec-view>
+<p class="cap">SG13G2 simulation at a common-mode voltage of 0.2 V; the common-mode gain between 0.1 V and 0.3 V.</p>
+<p>The PMOS pair keeps 90 % of its gain from 0.11 V to 0.47 V of common mode, the NMOS pair from 0.45 V to 0.94 V. The PMOS pair's gain is lower, 3.4 instead of 5.1: at the same current and size, a PMOS transistor delivers less <i>g</i><sub>m</sub>. Both windows together cover almost the whole supply, and amplifiers that must accept any input voltage put an NMOS and a PMOS pair in parallel: a <b>rail-to-rail input stage</b>.</p>
+<ordec-lab-place lesson="pair_low.ord"></ordec-lab-place>
+</ordec-reveal>
+
+<!-- ============ QUIZ ============ -->
+<h2 data-key="quiz" data-step="Check your intuition"><span class="kind">Check your intuition</span>Three quick questions</h2>
+<ordec-quiz key="quiz5">
+  <div class="q" data-answer="1"><p>Both inputs of a differential pair rise by 50 mV. Ideally, the outputs …</p>
+    <ol><li>both fall by the gain times 50 mV</li><li>stay where they are</li><li>move in opposite directions</li><li>both rise by 50 mV</li></ol>
+    <p class="ex">The tail fixes the sum of both currents, and the common mode does not change how it divides. The tail node rises with the inputs.</p></div>
+  <div class="q" data-answer="2"><p>The tail current is 20 µA, and a large input difference puts 19 µA through m1. How much flows through m2?</p>
+    <ol><li>19 µA</li><li>10 µA</li><li>1 µA</li><li>20 µA</li></ol>
+    <p class="ex">Both currents add up to the tail current: whatever m1 takes, m2 gives up.</p></div>
+  <div class="q" data-answer="1"><p>Why does an NMOS differential pair stop amplifying when its inputs approach vss?</p>
+    <ol><li>The loads leave saturation</li><li>The inputs must sit a V<sub>GS</sub> above the tail node, and the tail transistor needs voltage of its own</li><li>NMOS transistors do not conduct below 0.5 V</li><li>The common-mode gain turns negative</li></ol>
+    <p class="ex">Input transistor and tail transistor are stacked below the inputs. A PMOS pair stacks them above, and works near vss instead.</p></div>
+</ordec-quiz>
+
+<div class="next">
+<div>
+<span class="kind">Next · module 6</span>
+<h3>The OTA</h3>
+<p>Two resistor loads keep the gain of the pair at about 5. A current mirror as its load turns the pair into an amplifier with one output and the gain of module 3: the operational transconductance amplifier.</p>
+</div>
+<a class="btn pri" data-page="m6.html">Go to module 6 →</a>
+</div>

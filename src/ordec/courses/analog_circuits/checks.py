@@ -33,7 +33,7 @@ from ordec.sim import Simulator
 from ordec.lib import Res
 from ordec.lib import ihp130
 
-from ..common import blocked_passfails, error_text
+from ..common import blocked_passfails, error_text, table
 
 IREF = 10e-6
 
@@ -706,9 +706,26 @@ def gen_amp_build(g):
     return lesson
 
 
+def compare_table(name, rows, own, example):
+    """
+    Markdown table comparing the student's design with the example. rows
+    are (label, format, cost) triples of functions of a metrics dict; ✓
+    marks the lower cost.
+    """
+    lines = [f"| {name} | Yours | Example design |", "|---|---|---|"]
+    for label, fmt, cost in rows:
+        # Mark the better value; a difference below 1 % is a tie.
+        a, b = cost(own), cost(example)
+        mark_own = " ✓" if a < b - 0.01 * abs(b) else ""
+        mark_def = " ✓" if b < a - 0.01 * abs(a) else ""
+        lines.append(f"| {label} | {fmt(own)}{mark_own} "
+            f"| {fmt(example)}{mark_def} |")
+    return "\n".join(lines)
+
+
 def amp_table(own, example):
     """Markdown table comparing the student's amplifier with the example."""
-    rows = [
+    return compare_table("Amp", [
         ("Gain at 0.6 V", lambda m: f"{m['gain']:.1f} V/V",
             lambda m: -m['gain']),
         ("Output range (≥ half gain)", lambda m: f"{m['range'][0]:.2f} V "
@@ -718,16 +735,7 @@ def amp_table(own, example):
             lambda m: m['idd']),
         ("Device area", lambda m: f"{m['area']*1e12:.1f} µm²",
             lambda m: m['area']),
-    ]
-    lines = ["| Amp | Yours | Example design |", "|---|---|---|"]
-    for label, fmt, cost in rows:
-        # Mark the better value; a difference below 1 % is a tie.
-        a, b = cost(own), cost(example)
-        mark_own = " ✓" if a < b - 0.01 * abs(b) else ""
-        mark_def = " ✓" if b < a - 0.01 * abs(a) else ""
-        lines.append(f"| {label} | {fmt(own)}{mark_own} "
-            f"| {fmt(example)}{mark_def} |")
-    return "\n".join(lines)
+    ], own, example)
 
 
 def gen_amp_transfer(g):
@@ -817,5 +825,634 @@ def gen_amp_cascode(g):
             report.markdown(f"| Gain | Output range (≥ half gain) |\n"
                 f"|---|---|\n| {m['gain']:.1f} V/V | {m['range'][0]:.2f} V "
                 f"... {m['range'][1]:.2f} V |")
+        return report
+    return lesson
+
+
+# Module 4: frequency response
+# ----------------------------
+# The amplifier drives a 1 pF load. As in module 3, the lessons find the
+# input voltage that puts the output at 0.6 V, then run the AC analysis
+# there: the input source of each testbench carries an AC magnitude of 1, so
+# that V(vout) is the gain.
+
+def crossing(f, a, level):
+    """First frequency at which the magnitude a falls below level,
+    interpolated on a logarithmic frequency axis; None if it never does."""
+    below = np.nonzero(a < level)[0]
+    if len(below) == 0 or below[0] == 0:
+        return None
+    i = below[0]
+    return float(np.exp(np.interp(level, [a[i], a[i-1]],
+        [np.log(f[i]), np.log(f[i-1])])))
+
+
+def ac_metrics(tb_cell):
+    """
+    amp_metrics of the amplifier in tb_cell(), extended by the results of an
+    AC analysis at the bias point: -3 dB bandwidth 'bw', unity-gain frequency
+    'fu' and the input capacitance 'cin' at 1 kHz. None if the output never
+    crosses 0.6 V.
+    """
+    m = amp_metrics(tb_cell())
+    if m is None:
+        return None
+    tb = tb_cell(vin=R(f"{m['vin']:.6f}"))
+    h = SimHierarchy.from_schematic(tb.schematic)
+    Simulator(h).ac('dec', 20, 1e3, 1e10)
+    f = np.array(h.freq)
+    a = np.abs(np.array([complex(v) for v in h.vout.voltage]))
+    i = complex(h.vin_src.p.current[0])
+    m['bw'] = crossing(f, a, a[0] / np.sqrt(2))
+    m['fu'] = crossing(f, a, 1.0)
+    # The source delivers the input current: it flows out of its p pin.
+    m['cin'] = -i.imag / (2 * np.pi * f[0])
+    return m
+
+
+def mhz(f):
+    return "none" if f is None else f"{f/1e6:.2f} MHz"
+
+
+def bias_text(m):
+    return (f"Measured at V(vin) = {m['vin']*1000:.1f} mV, where the output "
+        "sits at 0.6 V. To see your design at this bias point in the views, "
+        f"set `vin` of `AmpTb` to `{m['vin']*1000:.1f}m`.")
+
+
+def gen_speed_build(g):
+    @viewgen_noctx
+    def lesson() -> Report:
+        report = Report()
+        labels = [
+            "Gain ≥ 20 V/V at V(vout) = 0.6 V",
+            "Bandwidth ≥ 1.5 MHz with the 1 pF load",
+            "Supply current ≤ 55 µA (reference included)",
+        ]
+        hints = [
+            "More current through the same input transistor pushes it "
+            "into strong inversion, where g_m grows only with the square "
+            "root of the current, while the resistance at the output falls "
+            "with all of it. Give the input transistor as many units as the "
+            "load.",
+            "The bandwidth is where the load capacitance takes over from "
+            "the resistance at the output: 1 / (2π R C). A smaller "
+            "resistance trades gain for bandwidth one for one. Both at once "
+            "need more g_m, and that takes current: the mirror ratio of "
+            "module 1 supplies it.",
+            "The 10 µA of the reference count as well.",
+        ]
+
+        try:
+            m = ac_metrics(g['AmpTb'])
+        except Exception:
+            blocked_passfails(report, labels, hints,
+                unfinished_text("the amplifier"))
+            return report
+        if m is None:
+            blocked_passfails(report, labels, hints, "The output never "
+                "crosses 0.6 V while the input sweeps from 0 V to 1.2 V.")
+            return report
+
+        report.passfail(labels[0], m['gain'] >= 20, hint=hints[0],
+            instructions=f"Gain: {m['gain']:.1f} V/V.")
+        report.passfail(labels[1], (m['bw'] or 0) >= 1.5e6, hint=hints[1],
+            instructions=f"Bandwidth: {mhz(m['bw'])}.")
+        report.passfail(labels[2], m['idd'] <= 55e-6, hint=hints[2],
+            instructions=f"Supply current: {m['idd']*1e6:.1f} µA.")
+        report.markdown(bias_text(m))
+        report.markdown(table(("Gain", "Bandwidth", "Unity-gain frequency",
+            "Supply current"), (f"{m['gain']:.1f} V/V", mhz(m['bw']),
+            mhz(m['fu']), f"{m['idd']*1e6:.1f} µA")))
+        return report
+    return lesson
+
+
+def speed_table(own, example):
+    """Markdown table comparing the student's fast amplifier with the
+    example."""
+    return compare_table("Amp", [
+        ("Gain at 0.6 V", lambda m: f"{m['gain']:.1f} V/V",
+            lambda m: -m['gain']),
+        ("Bandwidth (1 pF)", lambda m: mhz(m['bw']),
+            lambda m: -(m['bw'] or 0)),
+        ("Supply current", lambda m: f"{m['idd']*1e6:.1f} µA",
+            lambda m: m['idd']),
+        ("Input capacitance", lambda m: f"{m['cin']*1e15:.0f} fF",
+            lambda m: m['cin']),
+        ("Device area", lambda m: f"{m['area']*1e12:.1f} µm²",
+            lambda m: m['area']),
+    ], own, example)
+
+
+def gen_speed_step(g):
+    @viewgen_noctx
+    def lesson() -> Report:
+        report = Report()
+        labels = [
+            "report_step runs from 0 to 1 µs",
+            "report_step shows the step of the output voltage",
+        ]
+        hints = [
+            "Add `viewgen sim_step(self) -> Simulation:` with "
+            "`.simulate().tran(1n, 1u)` and plot against `sim.time` in "
+            "`report_step`.",
+            "Plot `sim.vout.voltage`. If the output sits at a rail instead "
+            "of near 0.6 V, `vin` of `AmpTb` does not match your amplifier: "
+            "the table below gives the input voltage that does.",
+        ]
+
+        try:
+            plots = [e for e in g['AmpTb']().report_step.elements()
+                if isinstance(e, Plot2D)]
+            if not plots:
+                raise ValueError("report_step contains no plot yet.")
+        except Exception:
+            blocked_passfails(report, labels, hints,
+                "`AmpTb().report_step` does not produce a plot yet.\n\n"
+                + error_text())
+        else:
+            xs = [p.x.to_numpy() for p in plots]
+            report.passfail(labels[0],
+                any(x.min() <= 5e-9 and x.max() >= 0.95e-6 for x in xs),
+                hint=hints[0], instructions="The x axis of the plot should "
+                "span the time from 0 to 1 µs.")
+            # The output steps by a few tens of mV around its bias point.
+            ys = [s.values.to_numpy() for p in plots for s in p.series()]
+            report.passfail(labels[1], any(y.min() > 0.1 and y.max() < 1.1
+                and y.max() - y.min() >= 5e-3 for y in ys), hint=hints[1],
+                instructions="No series in the plot looks like an output "
+                "that sits between the rails and steps by a few tens of "
+                "millivolts.")
+
+        from . import examples
+        try:
+            own = ac_metrics(g['AmpTb'])
+            if own is None:
+                raise ValueError("The output of your Amp never crosses 0.6 V.")
+            example = ac_metrics(examples.FastAmpTb)
+            own['area'] = device_area(g['Amp']())
+            example['area'] = device_area(examples.FastAmp())
+            text = bias_text(own)
+            text += "\n\n" + speed_table(own, example)
+        except Exception:
+            text = error_text()
+        report.markdown("""
+            **Your amplifier against the example design.** ✓ marks the
+            better value. To count, a design has to meet the specs of lab
+            4.1: a gain of at least 20 and a bandwidth of at least 1.5 MHz.
+        """)
+        report.markdown(text)
+        return report
+    return lesson
+
+
+def gen_speed_miller(g):
+    @viewgen_noctx
+    def lesson() -> Report:
+        report = Report()
+        labels = [
+            "Input capacitance ≤ 60 fF (at 1 kHz)",
+            "Gain ≥ 20 V/V at V(vout) = 0.6 V",
+            "Unity-gain frequency ≥ 40 MHz with the 1 pF load",
+        ]
+        hints = [
+            "The gate-drain capacitance of mn connects the input to the "
+            "amplified, inverted output: when the input moves by 1 mV, the "
+            "voltage across it moves by (1 + gain) mV. Hold the drain of mn "
+            "still, as the cascode of module 2 held the drain of the mirror "
+            "transistor.",
+            "A cascode carries the same current as the transistor below "
+            "it, and its gate needs a fixed voltage: `vcn`.",
+            "Fewer input units have less capacitance, but less g_m as "
+            "well: the gain-bandwidth falls with them.",
+        ]
+
+        try:
+            m = ac_metrics(g['AmpTb'])
+        except Exception:
+            blocked_passfails(report, labels, hints,
+                unfinished_text("the amplifier"))
+            return report
+        if m is None:
+            blocked_passfails(report, labels, hints, "The output never "
+                "crosses 0.6 V while the input sweeps from 0 V to 1.2 V.")
+            return report
+
+        report.passfail(labels[0], m['cin'] <= 60e-15, hint=hints[0],
+            instructions=f"Input capacitance: {m['cin']*1e15:.1f} fF.")
+        report.passfail(labels[1], m['gain'] >= 20, hint=hints[1],
+            instructions=f"Gain: {m['gain']:.1f} V/V.")
+        report.passfail(labels[2], (m['fu'] or 0) >= 40e6, hint=hints[2],
+            instructions=f"Unity-gain frequency: {mhz(m['fu'])}.")
+        report.markdown(bias_text(m))
+        return report
+    return lesson
+
+
+# Module 5: the differential pair
+# -------------------------------
+# The testbenches drive inn with vcm_src and add vd_src on top for inp, so
+# that vcm is the common-mode voltage and vd the input difference. The
+# differential output is V(outp) - V(outn).
+
+def sweep_diff(tb, src, start, stop, n):
+    """DC sweep of the source named src of testbench tb: sweep values, both
+    outputs and the supply current."""
+    h = SimHierarchy.from_schematic(tb.schematic)
+    Simulator(h).dc_sweep(getattr(tb.schematic, src), start, stop, n)
+    return (np.array([float(x) for x in h.sweep]),
+        np.array([float(x) for x in h.outp.voltage]),
+        np.array([float(x) for x in h.outn.voltage]),
+        np.array([-float(x) for x in h.vdd_src.p.current]))
+
+
+def diff_metrics(tb_cell, vcm, vcm_range):
+    """
+    Datasheet numbers of the differential amplifier in tb_cell: output
+    window and common-mode gain while vcm sweeps over vcm_range at vd = 0,
+    and at vcm: differential gain, supply current, and the input range, the
+    input difference at which the output difference reaches 90 % of its
+    value at vd = +-0.3 V.
+    """
+    lo, hi = vcm_range
+    _, outp, outn, _ = sweep_diff(tb_cell(vd=R(0)), 'vcm_src', lo, hi, 21)
+    out_cm = (outp + outn) / 2
+    vd, outp_d, outn_d, idd = sweep_diff(tb_cell(vcm=R(f"{vcm:.6f}")),
+        'vd_src', -0.3, 0.3, 601)
+    diff = outp_d - outn_d
+    k = len(vd) // 2
+    ranges = []
+    for side in (slice(k, None), slice(k, None, -1)):
+        d, v = diff[side], np.abs(vd[side])
+        reached = np.nonzero(np.abs(d - d[0]) >= 0.9 * abs(d[-1] - d[0]))[0]
+        ranges.append(v[reached[0]] if len(reached) else v[-1])
+    return {
+        'out': (float(min(outp.min(), outn.min())),
+            float(max(outp.max(), outn.max()))),
+        'acm': float(abs(out_cm[-1] - out_cm[0]) / (hi - lo)),
+        'ad': float(np.gradient(diff, vd)[k]),
+        'idd': float(idd[k]),
+        'range': float(np.mean(ranges)),
+    }
+
+
+def diff_passfails(report, m, labels, hints, window, min_ad):
+    report.passfail(labels[0], window[0] <= m['out'][0]
+        and m['out'][1] <= window[1], hint=hints[0],
+        instructions=f"The outputs range from {m['out'][0]:.2f} V to "
+        f"{m['out'][1]:.2f} V.")
+    report.passfail(labels[1], m['ad'] >= min_ad, hint=hints[1],
+        instructions=f"Differential gain: {m['ad']:.2f} V/V.")
+    report.passfail(labels[2], m['idd'] <= 35e-6, hint=hints[2],
+        instructions=f"Supply current: {m['idd']*1e6:.1f} µA.")
+    report.markdown(table(("Differential gain", "Common-mode gain",
+        "Outputs at vd = 0", "Supply current"), (f"{m['ad']:.2f} V/V",
+        f"{m['acm']:.3f} V/V", f"{m['out'][0]:.2f} V ... {m['out'][1]:.2f} V",
+        f"{m['idd']*1e6:.1f} µA")))
+
+
+def gen_pair_build(g):
+    @viewgen_noctx
+    def lesson() -> Report:
+        report = Report()
+        labels = [
+            "Both outputs between 0.5 V and 0.9 V for common-mode voltages "
+            "from 0.6 V to 0.8 V",
+            "Differential gain ≥ 4 V/V at a common-mode voltage of 0.7 V",
+            "Supply current ≤ 35 µA (reference included)",
+        ]
+        hints = [
+            "The current of a transistor with its source on `vss` grows "
+            "steeply with its gate voltage, and both gates move with the "
+            "common-mode voltage. Fix the sum of both currents instead: "
+            "join the sources and feed them from one current source, a "
+            "copy of the reference. Each output sits at vdd minus its "
+            "current times 50 kΩ.",
+            "The differential gain is g_m of one input transistor times "
+            "the load resistance.",
+            "The 10 µA of the reference count as well.",
+        ]
+
+        try:
+            m = diff_metrics(g['DiffAmpTb'], 0.7, (0.6, 0.8))
+        except Exception:
+            blocked_passfails(report, labels, hints,
+                unfinished_text("the amplifier"))
+            return report
+        diff_passfails(report, m, labels, hints, (0.5, 0.9), 4)
+        return report
+    return lesson
+
+
+def diff_table(own, example):
+    """Markdown table comparing the student's differential amplifier with
+    the example."""
+    return compare_table("DiffAmp", [
+        ("Differential gain", lambda m: f"{m['ad']:.2f} V/V",
+            lambda m: -m['ad']),
+        ("Common-mode gain", lambda m: f"{m['acm']:.3f} V/V",
+            lambda m: m['acm']),
+        ("Input range (90 %)", lambda m: f"±{m['range']*1000:.0f} mV",
+            lambda m: -m['range']),
+        ("Supply current", lambda m: f"{m['idd']*1e6:.1f} µA",
+            lambda m: m['idd']),
+        ("Device area", lambda m: f"{m['area']*1e12:.1f} µm²",
+            lambda m: m['area']),
+    ], own, example)
+
+
+def gen_pair_steer(g):
+    @viewgen_noctx
+    def lesson() -> Report:
+        report = Report()
+        labels = [
+            "report_vd sweeps vd from -0.3 V to 0.3 V",
+            "report_vd plots both output voltages",
+        ]
+        hints = [
+            "Add `viewgen sim_vd(self) -> Simulation:` with "
+            "`.simulate().dc_sweep(self.schematic.vd_src, -0.3, 0.3, 121)` "
+            "and plot against `sim.sweep` in `report_vd`.",
+            "Give `.plot2d` two series, one for `sim.outp.voltage` and one "
+            "for `sim.outn.voltage`.",
+        ]
+
+        try:
+            plots = [e for e in g['DiffAmpTb']().report_vd.elements()
+                if isinstance(e, Plot2D)]
+            if not plots:
+                raise ValueError("report_vd contains no plot yet.")
+        except Exception:
+            blocked_passfails(report, labels, hints,
+                "`DiffAmpTb().report_vd` does not produce a plot yet.\n\n"
+                + error_text())
+        else:
+            xs = [p.x.to_numpy() for p in plots]
+            report.passfail(labels[0],
+                any(x.min() <= -0.29 and x.max() >= 0.29 for x in xs),
+                hint=hints[0], instructions="The x axis of the plot should "
+                "span the sweep of `vd_src`.")
+            # One output rises and the other falls, each by tens of mV.
+            ys = [s.values.to_numpy() for p in plots for s in p.series()]
+            rising = any(y[-1] - y[0] >= 0.05 for y in ys)
+            falling = any(y[0] - y[-1] >= 0.05 for y in ys)
+            report.passfail(labels[1], rising and falling, hint=hints[1],
+                instructions="The plot should show one output rising and "
+                "the other falling as vd sweeps.")
+
+        from . import examples
+        try:
+            own = diff_metrics(g['DiffAmpTb'], 0.7, (0.6, 0.8))
+            example = diff_metrics(examples.DiffAmpTb, 0.7, (0.6, 0.8))
+            own['area'] = device_area(g['DiffAmp']())
+            example['area'] = device_area(examples.DiffAmp())
+            text = diff_table(own, example)
+        except Exception:
+            text = error_text()
+        report.markdown("""
+            **Your amplifier against the example design.** ✓ marks the
+            better value. Measured at a common-mode voltage of 0.7 V; the
+            common-mode gain from 0.6 V to 0.8 V. To count, a design has to
+            meet the specs of lab 5.1.
+        """)
+        report.markdown(text)
+        return report
+    return lesson
+
+
+def gen_pair_low(g):
+    @viewgen_noctx
+    def lesson() -> Report:
+        report = Report()
+        labels = [
+            "Both outputs between 0.3 V and 0.7 V for common-mode voltages "
+            "from 0.1 V to 0.3 V",
+            "Differential gain ≥ 3 V/V at a common-mode voltage of 0.2 V",
+            "Supply current ≤ 35 µA (reference included)",
+        ]
+        hints = [
+            "An NMOS pair needs its inputs a V_GS above its tail, and the "
+            "tail above `vss`. Turn the pair upside down: PMOS transistors "
+            "with their tail at `vdd`, fed by a PMOS copy of the reference "
+            "in `mp0`. The loads then sit at `vss`.",
+            "The differential gain is g_m of one input transistor times "
+            "the load resistance. PMOS transistors deliver less g_m than "
+            "NMOS transistors of the same size.",
+            "The 10 µA of the reference count as well.",
+        ]
+
+        try:
+            m = diff_metrics(g['DiffAmpTb'], 0.2, (0.1, 0.3))
+        except Exception:
+            blocked_passfails(report, labels, hints,
+                unfinished_text("the amplifier"))
+            return report
+        diff_passfails(report, m, labels, hints, (0.3, 0.7), 3)
+        return report
+    return lesson
+
+
+# Module 6: the OTA
+# -----------------
+# The testbenches drive the inputs as in module 5, and the OTA's single
+# output drives a 1 pF load. As in modules 3 and 4, the lessons find the
+# input difference that puts the output at 0.6 V: that difference is the
+# offset, and the gain is measured there.
+
+def sweep_out(tb, start, stop, n):
+    h = SimHierarchy.from_schematic(tb.schematic)
+    Simulator(h).dc_sweep(tb.schematic.vd_src, start, stop, n)
+    return (np.array([float(x) for x in h.sweep]),
+        np.array([float(x) for x in h.out.voltage]),
+        np.array([-float(x) for x in h.vdd_src.p.current]))
+
+
+def ota_metrics(tb_cell):
+    """
+    Datasheet numbers of the OTA in tb_cell at the input difference that
+    puts its output at 0.6 V, or None if no difference within +-100 mV
+    does: offset, gain, supply current and the unity-gain frequency 'fu'
+    with the 1 pF load.
+    """
+    vd, out, _ = sweep_out(tb_cell(), -0.1, 0.1, 401)
+    cross = np.nonzero((out[:-1] - 0.6) * (out[1:] - 0.6) <= 0)[0]
+    if len(cross) == 0:
+        return None
+    v0 = vd[cross[0]]
+    vd, out, idd = sweep_out(tb_cell(), v0 - 0.002, v0 + 0.002, 401)
+    k = int(np.argmin(np.abs(out - 0.6)))
+    m = {
+        'offset': float(vd[k]),
+        'gain': float(np.gradient(out, vd)[k]),
+        'idd': float(idd[k]),
+    }
+    h = SimHierarchy.from_schematic(tb_cell(vd=R(f"{vd[k]:.7f}")).schematic)
+    Simulator(h).ac('dec', 20, 1e3, 1e10)
+    a = np.abs(np.array([complex(v) for v in h.out.voltage]))
+    m['fu'] = crossing(np.array(h.freq), a, 1.0)
+    return m
+
+
+def ota_passfails(report, m, labels, hints, max_offset, min_gain):
+    if m is None:
+        report.passfail(labels[0], False, hint=hints[0],
+            instructions="The output does not cross 0.6 V for any input "
+            "difference from -100 mV to 100 mV.")
+        blocked_passfails(report, labels[1:2], hints[1:2],
+            "Without a bias point at 0.6 V there is no gain to measure.")
+        report.passfail(labels[2], False, hint=hints[2],
+            instructions="Measured at the bias point, which is missing.")
+        return
+    report.passfail(labels[0], abs(m['offset']) <= max_offset,
+        hint=hints[0], instructions=f"Offset: {m['offset']*1000:.2f} mV.")
+    report.passfail(labels[1], m['gain'] >= min_gain, hint=hints[1],
+        instructions=f"Gain: {m['gain']:.1f} V/V.")
+    report.passfail(labels[2], m['idd'] <= 35e-6, hint=hints[2],
+        instructions=f"Supply current: {m['idd']*1e6:.1f} µA.")
+    report.markdown(table(("Offset", "Gain", "Unity-gain frequency",
+        "Supply current"), (f"{m['offset']*1000:.2f} mV",
+        f"{m['gain']:.1f} V/V", mhz(m['fu']), f"{m['idd']*1e6:.1f} µA")))
+
+
+def gen_ota_build(g):
+    @viewgen_noctx
+    def lesson() -> Report:
+        report = Report()
+        labels = [
+            "Offset within ±10 mV (the input difference that puts V(out) "
+            "at 0.6 V)",
+            "Gain ≥ 15 V/V at V(out) = 0.6 V",
+            "Supply current ≤ 35 µA (reference included)",
+        ]
+        hints = [
+            "With resistor loads, `out` only sees half of the pair's "
+            "current change, and its voltage depends on the load current. "
+            "Let the current of `m1` decide the load current of `m2`: a "
+            "PMOS current mirror, its diode on the drain of `m1`.",
+            "The gain is g_m times the resistance at `out`. A current "
+            "mirror load gives `out` the r_o of two transistors in "
+            "parallel, as in module 3.",
+            "The 10 µA of the reference count as well.",
+        ]
+
+        try:
+            m = ota_metrics(g['OtaTb'])
+        except Exception:
+            blocked_passfails(report, labels, hints,
+                unfinished_text("the OTA"))
+            return report
+        ota_passfails(report, m, labels, hints, 10e-3, 15)
+        return report
+    return lesson
+
+
+def ota_table(own, example):
+    """Markdown table comparing the student's OTA with the example."""
+    return compare_table("Ota", [
+        ("Offset", lambda m: f"{m['offset']*1000:.2f} mV",
+            lambda m: abs(m['offset'])),
+        ("Gain at 0.6 V", lambda m: f"{m['gain']:.1f} V/V",
+            lambda m: -m['gain']),
+        ("Unity-gain frequency (1 pF)", lambda m: mhz(m['fu']),
+            lambda m: -(m['fu'] or 0)),
+        ("Supply current", lambda m: f"{m['idd']*1e6:.1f} µA",
+            lambda m: m['idd']),
+        ("Device area", lambda m: f"{m['area']*1e12:.1f} µm²",
+            lambda m: m['area']),
+    ], own, example)
+
+
+def gen_ota_current(g):
+    @viewgen_noctx
+    def lesson() -> Report:
+        report = Report()
+        labels = [
+            "report_iout sweeps vd from -0.3 V to 0.3 V",
+            "report_iout plots the output current",
+        ]
+        hints = [
+            "Add `viewgen sim_iout(self) -> Simulation:` to `OtaHoldTb` "
+            "with `.simulate().dc_sweep(self.schematic.vd_src, -0.3, 0.3, "
+            "121)` and plot against `sim.sweep` in `report_iout`.",
+            "`out_src` holds the output at 0.6 V and takes whatever "
+            "current the OTA delivers: `sim.out_src.p.current`.",
+        ]
+
+        try:
+            plots = [e for e in g['OtaHoldTb']().report_iout.elements()
+                if isinstance(e, Plot2D)]
+            if not plots:
+                raise ValueError("report_iout contains no plot yet.")
+        except Exception:
+            blocked_passfails(report, labels, hints,
+                "`OtaHoldTb().report_iout` does not produce a plot yet.\n\n"
+                + error_text())
+        else:
+            xs = [p.x.to_numpy() for p in plots]
+            report.passfail(labels[0],
+                any(x.min() <= -0.29 and x.max() >= 0.29 for x in xs),
+                hint=hints[0], instructions="The x axis of the plot should "
+                "span the sweep of `vd_src`.")
+            # The output current runs from about minus to plus the tail
+            # current, in A or in µA.
+            ys = [np.abs(s.values.to_numpy()) for p in plots
+                for s in p.series()]
+            report.passfail(labels[1], any((5e-6 <= y.max() <= 1e-4)
+                or (5 <= y.max() <= 100) for y in ys), hint=hints[1],
+                instructions="No series in the plot looks like a current "
+                "of some ten microamperes.")
+
+        from . import examples
+        try:
+            own = ota_metrics(g['OtaTb'])
+            if own is None:
+                raise ValueError("The output of your Ota does not cross "
+                    "0.6 V for input differences within ±100 mV.")
+            example = ota_metrics(examples.OtaTb)
+            own['area'] = device_area(g['Ota']())
+            example['area'] = device_area(examples.Ota())
+            text = ota_table(own, example)
+        except Exception:
+            text = error_text()
+        report.markdown("""
+            **Your OTA against the example design.** ✓ marks the better
+            value. Measured in `OtaTb` at the input difference that puts
+            the output at 0.6 V. To count, a design has to meet the specs
+            of lab 6.1.
+        """)
+        report.markdown(text)
+        return report
+    return lesson
+
+
+def gen_ota_offset(g):
+    @viewgen_noctx
+    def lesson() -> Report:
+        report = Report()
+        labels = [
+            "Offset within ±2 mV (the input difference that puts V(out) "
+            "at 0.6 V)",
+            "Gain ≥ 20 V/V at V(out) = 0.6 V",
+            "Supply current ≤ 35 µA (reference included)",
+        ]
+        hints = [
+            "When both inputs are equal, both halves carry the same "
+            "current, and `out` sits where the drain of `mp1` sits: at the "
+            "voltage of the mirror's diode. Size the mirror so that this "
+            "voltage is close to 0.6 V.",
+            "The diode node of the mirror is the drain of `m1`. If it sits "
+            "too close to the tail node, `m1` leaves saturation, and its "
+            "half of the signal is lost.",
+            "The 10 µA of the reference count as well.",
+        ]
+
+        try:
+            m = ota_metrics(g['OtaTb'])
+        except Exception:
+            blocked_passfails(report, labels, hints,
+                unfinished_text("the OTA"))
+            return report
+        ota_passfails(report, m, labels, hints, 2e-3, 20)
         return report
     return lesson

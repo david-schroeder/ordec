@@ -26,6 +26,14 @@
 <p>A cell's views are methods marked <code>viewgen</code>. One returning a <code>Simulation</code> runs an analysis: <code>.simulate().dc_sweep(self.schematic.vout_src, 0, 1.2, 61)</code> steps the source <code>vout_src</code> from 0 V to 1.2 V in 61 points. One returning a <code>Report</code> turns results into plots and text: <code>.plot2d(x, (name, values))</code>. In the result <code>sim</code> of a sweep, <code>sim.sweep</code> is the swept voltage, <code>sim.vout.voltage</code> the voltage of the net <code>vout</code>, and <code>sim.vout_src.p.current</code> the current into a source's <code>p</code> pin, negative if the circuit draws current out of it.</p>
 </div>
 
+<div data-note="ac" data-title="AC analysis">
+<p><code>.simulate().ac('dec', 10, 1k, 1G)</code> computes how the circuit responds to a small sine wave at every frequency from 1 kHz to 1 GHz, ten frequencies per decade, around its operating point. The sine comes from the sources with an <code>$ac_mag</code>: with <code>$ac_mag=1</code> at the input, the result at the output is the gain itself. The results are complex numbers, holding size and phase of each sine: <code>abs(v)</code> is the size. <code>sim.freq</code> is the frequency, and <code>xscale='log'</code> in <code>.plot2d(…)</code> gives every decade the same width.</p>
+</div>
+
+<div data-note="tran" data-title="Transient analysis">
+<p><code>.simulate().tran(1n, 1u)</code> simulates the circuit over time, from 0 to 1 µs, and records a point every nanosecond; <code>sim.time</code> is the time axis. Sources can change over time: <code>Vpulse</code> holds <code>$initial_value</code> until <code>$delay_time</code>, then moves to <code>$pulsed_value</code> within <code>$rise_time</code>. For the operating point and the DC sweep, it stays at its initial value.</p>
+</div>
+
 <div data-note="pmos" data-title="PMOS transistors">
 <p><code>Pmos</code> takes the same parameters and pins as <code>Nmos</code>. Its source and bulk go to the high side, <code>vdd</code>, and it conducts when its gate is pulled <i>below</i> its source.</p>
 </div>

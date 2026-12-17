@@ -624,7 +624,7 @@ def test_course_guide(web):
         "'#graph .node[data-id=A1] [class^=mark-]')].map(e => e.getAttribute('class'));"
         ) == ['mark-read']
     assert js("return document.querySelector('#meter').textContent;"
-        ) == '1 lab complete · 1 of 6 modules read'
+        ) == '1 lab complete · 1 of 9 modules read'
     # Continue leaves the read module behind.
     assert js("return document.querySelector('#continue').title;") == 'A0 Meet the transistor'
 
