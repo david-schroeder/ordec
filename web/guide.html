@@ -8,16 +8,21 @@
   </head>
   <body>
     <div class="guide">
-      <header class="guide-head">
-        <a class="guide-home" href="courses.html">Course map</a>
-        <b class="guide-title" id="title"></b>
-        <ol class="guide-steps" id="steps"></ol>
-        <span class="guide-mode" id="mode" role="group" aria-label="Reading mode">
-          <button type="button" data-value="interactive" title="Work out the circuits yourself; explanations follow your own attempt">Interactive</button>
-          <button type="button" data-value="textbook" title="Read the explanations, with the finished circuits as worked examples">Textbook</button>
-        </span>
-        <button class="guide-theme" id="theme-toggle" type="button" aria-label="Toggle dark/light mode"></button>
-      </header>
+      <nav class="cnav" aria-label="Course navigation">
+        <div class="cnav-head">
+          <div class="cnav-top">
+            <a class="cnav-brand" href="./"><img src="/ordec_logo.svg" alt="ORDeC" /></a>
+            <button class="cnav-btn" id="theme-toggle" type="button" aria-label="Toggle dark/light mode"></button>
+            <button class="cnav-btn" id="nav-toggle" type="button" aria-label="Collapse or expand the navigation"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.5" fill="none"/></svg></button>
+          </div>
+          <a class="btn cnav-back" href="courses.html">Course map</a>
+          <span class="seg" id="mode" role="group" aria-label="Reading mode">
+            <button type="button" data-value="interactive" title="Work out the circuits yourself; explanations follow your own attempt">Interactive</button>
+            <button type="button" data-value="textbook" title="Read the explanations, with the finished circuits as worked examples">Textbook</button>
+          </span>
+        </div>
+        <div class="cnav-list" id="modules"></div>
+      </nav>
       <main class="guide-body" id="body"></main>
     </div>
     <script type="module" src="/src/guide.js"></script>

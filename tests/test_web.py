@@ -543,8 +543,9 @@ def test_course_guide(web):
         return js("return JSON.parse(localStorage['ordecCourse:analog_circuits']);")
 
     def steps():
+        # Step name -> its progress, from the title "<name>: <progress>".
         return js("return Object.fromEntries([...document.querySelectorAll('#steps a')]"
-            ".map(a => [a.textContent, a.title]));")
+            ".map(a => [a.textContent, a.title.slice(a.textContent.length + 2)]));")
 
     web.resize_viewport(1400, 900)
     web.driver.get(web.url)
@@ -584,6 +585,15 @@ def test_course_guide(web):
     assert steps()['Build it'] == 'solution read, lab not solved'
     assert steps()['Look closer'] == 'lab solved'
     assert steps()['Deep dive: a long ground wire'] == 'not read yet'
+
+    # Both can be undone; the step stays read.
+    js(f"""
+        document.querySelector("ordec-reveal[key=reveal1] .hide").click();
+        {lab}.querySelector('.close').click();
+    """)
+    assert js("return document.querySelector('ordec-reveal[key=reveal1] .revealed').hidden"
+        f" && {lab}.querySelector('.lab-live').hidden;")
+    assert steps()['Build it'] == 'solution read, lab not solved'
 
     # Textbook mode: worked examples start when they come into sight; being
     # read or run there does not count as solved.

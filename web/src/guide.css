@@ -1,116 +1,43 @@
 /* SPDX-FileCopyrightText: 2026 ORDeC contributors
    SPDX-License-Identifier: Apache-2.0 */
 
-/* Module pages of a course (guide.html, guide.js). Their own tokens, light and
-   dark, follow the ORDeC theme class on body. */
+/* Module pages of a course (guide.html, guide.js), on the tokens of
+   course-nav.css. Everything is set in one centered column (--measure): text,
+   figures, questions and boxes. Only the labs leave it, as bands across the
+   whole pane, so that the editor and the views have the room they need. */
 
 .guide {
-    --bg: #eceff3; --panel: #ffffff; --panel2: #f5f7f9;
-    --ink: #14202b; --ink2: #415366; --ink3: #76859a;
-    --line: #c9d2dc; --line2: #e0e6ec;
-    --n-soft: #dbe8fa; --p: #b02a78; --p-soft: #f7dfed;
-    --tri: #9a5b06; --tri-soft: #f8e8cc; --sat: #17704f; --sat-soft: #d6eee3;
-    --q: #d9480f; --accent: #17426b; --ord: #5b3fa0; --ord-soft: #ebe5f7;
-    --serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
-    --sans: var(--font-sans);
-    --mono: var(--font-mono);
     flex: 1;
     min-height: 0;
-    display: flex;
-    flex-direction: column;
-    background: var(--bg);
-    color: var(--ink);
-    font: 16px/1.6 var(--serif);
+    display: grid;
+    grid-template-columns: var(--nav-width) minmax(0, 1fr);
 }
-body.theme-dark .guide {
-    --bg: #111921; --panel: #192530; --panel2: #15202a;
-    --ink: #e7eef5; --ink2: #aab7c5; --ink3: #7c8b9b;
-    --line: #304050; --line2: #263340;
-    --n-soft: #1c3453; --p: #ea72b5; --p-soft: #47243a;
-    --tri: #e3ab52; --tri-soft: #3b3017; --sat: #52c9a0; --sat-soft: #163a2e;
-    --q: #ff7d49; --accent: #8cc0f0; --ord: #b9a2f0; --ord-soft: #2d2545;
-}
-
-/* Header: the module, its steps, the reading mode. */
-.guide-head {
-    flex: none;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 16px;
-    padding: 7px 14px;
-    background: var(--panel2);
-    border-bottom: 1px solid var(--line);
-    font: 13px/1.35 var(--sans);
-}
-.guide-home::before { content: "← "; }
-.guide-title { font-size: 14px; }
-.guide-mode { display: inline-flex; }
-.guide-mode[hidden] { display: none; }
-.guide .guide-mode button, .guide .guide-theme {
-    border: 1px solid var(--line);
-    background: var(--panel);
-    padding: 4px 11px;
-    cursor: pointer;
-    color: var(--ink2);
-}
-.guide .guide-mode button + button { border-left: 0; }
-.guide .guide-mode button[aria-pressed="true"] {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--panel);
-}
-.guide-steps {
-    flex: 1;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 4px;
-}
-.guide-steps a {
-    display: block;
-    padding: 2px 8px 2px 20px;
-    color: var(--ink2);
-    text-decoration: none;
-    position: relative;
-}
-.guide-steps a::before {
-    content: "";
-    position: absolute;
-    left: 5px;
-    top: 7px;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    border: 2px solid var(--line);
-    box-sizing: border-box;
-}
-.guide-steps li.read a::before {
-    border-color: var(--sat);
-}
-.guide-steps li.done a::before {
-    background: var(--sat);
-    border-color: var(--sat);
-}
-.guide-steps li.opt a {
-    font-style: italic;
-}
-.guide-steps a:hover {
-    color: var(--ink);
-    background: var(--line2);
-}
-
 .guide-body {
-    flex: 1;
+    --measure: 680px;
+    --wide: 1360px; /* the live part of a lab */
     overflow-y: auto;
-    padding: 20px clamp(16px, 4%, 40px) 80px;
+    /* The labs span the pane: 100cqw is its width, which in Chrome includes
+       the scrollbar. The bands are centered, so this cuts off as much on
+       either side. */
+    overflow-x: hidden;
+    container-type: inline-size;
+    background: var(--bg);
 }
 .guide-module {
-    max-width: 1100px;
-    margin: 0 auto;
     position: relative;
+    box-sizing: border-box;
+    max-width: calc(var(--measure) + 48px);
+    margin: 0 auto;
+    padding: 56px 24px 120px;
+    counter-reset: step;
+    font: 16px/1.65 var(--sans);
+    color: var(--ink);
+}
+@media (max-width: 900px) {
+    .guide { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .guide .cnav { max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); }
+    .nav-collapsed .guide .cnav-list { display: none; }
+    .nav-collapsed .guide .cnav-top { justify-content: flex-start; }
 }
 /* Marks the end of a section for guide.js, without affecting the layout. */
 .guide .section-end {
@@ -119,64 +46,197 @@ body.theme-dark .guide {
     height: 1px;
 }
 
-.guide-body *:not(.lab-live *, .guide-view *),
-.guide-body *:not(.lab-live *, .guide-view *)::before,
-.guide-body *:not(.lab-live *, .guide-view *)::after {
+/* The workspace's own elements (labs, views) keep their styles. */
+.guide-module *:not(.lab-live *, .guide-view *),
+.guide-module *:not(.lab-live *, .guide-view *)::before,
+.guide-module *:not(.lab-live *, .guide-view *)::after {
     box-sizing: border-box;
 }
-.guide a:not(.lab-live *, .guide-view *) { color: var(--accent); }
-.guide code:not(.lab-live *, .guide-view *) {
-    font: 0.86em var(--mono);
-    background: var(--panel2);
+.guide-module a:not(.btn, .lab-live *, .guide-view *) {
+    color: var(--link);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+}
+.guide-module code:not(.lab-live *, .guide-view *) {
+    font: 0.92em var(--mono);
+    background: var(--code-bg);
     padding: 1px 4px;
-    border: 1px solid var(--line2);
+    border-radius: 3px;
 }
-.guide sub:not(.lab-live *, .guide-view *), .guide sup:not(.lab-live *, .guide-view *) { line-height: 0; font-size: .72em; }
-.guide pre:not(.lab-live *, .guide-view *) {
-    font: 13px/1.45 var(--mono);
+.guide-module sub:not(.lab-live *, .guide-view *), .guide-module sup:not(.lab-live *, .guide-view *) { line-height: 0; font-size: .72em; }
+.guide-module pre:not(.lab-live *, .guide-view *) {
+    font: 14px/1.5 var(--mono);
     overflow-x: auto;
-    margin: 0;
-    padding: 8px 10px;
-    background: var(--panel2);
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border-radius: 4px;
+    background: var(--code-bg);
 }
-.guide button:not(.lab-live *, .guide-view *) { font: inherit; color: inherit; }
-
-.guide .badge {
-    display: inline-block;
-    font: 500 13px/1 var(--sans);
-    color: var(--ink2);
-    border: 1px solid var(--line);
-    padding: 5px 9px;
-    background: var(--panel);
-    margin-bottom: 12px;
-}
-.guide h1:not(.lab-live *, .guide-view *) { font: 600 32px/1.1 var(--serif); letter-spacing: -.02em; margin: 0 0 6px; }
-.guide .lede { font-size: 18px; color: var(--ink2); margin: 6px 0 22px; }
-.guide h2:not(.lab-live *, .guide-view *) { font: 600 24px/1.2 var(--serif); letter-spacing: -.01em; margin: 48px 0 10px; }
-.guide h2 .kind {
-    display: block;
-    font: 600 12px/1.4 var(--sans);
-    letter-spacing: .07em;
-    text-transform: uppercase;
-    color: var(--ink3);
-    margin-bottom: 4px;
-}
-.guide h3:not(.lab-live *, .guide-view *) { font: 600 18px/1.3 var(--serif); margin: 26px 0 6px; }
-.guide-module p:not(.lab-live *, .guide-view *), .guide-module ul:not(.lab-live *, .guide-view *), .guide-module ol:not(.lab-live *, .guide-view *) { max-width: 70ch; margin: 0 0 14px; }
+.guide-module button:not(.btn, .lab-live *, .guide-view *) { font: inherit; color: inherit; }
+.guide-module p:not(.lab-live *, .guide-view *),
+.guide-module ul:not(.lab-live *, .guide-view *),
+.guide-module ol:not(.lab-live *, .guide-view *) { margin: 0 0 16px; }
 .guide-module li:not(.lab-live *, .guide-view *) { margin: 4px 0; }
 
-.guide .eq {
-    margin: 16px 0;
-    padding: 11px 18px;
+/* Small capitals that label a part: module, step, lab, box, hint. */
+.guide-module :is(.badge, h2 .kind, .box b.t, .fold .k, .next .kind, ordec-lab > header .k, .revealed > .tag),
+.guide-module ordec-quiz .q::before {
+    font: 600 11.5px/1.3 var(--sans);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+/* -- Headings ------------------------------------------------------------------- */
+
+.guide-module .badge {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 4px;
+    background: var(--ts, var(--bg3));
+    color: var(--t, var(--ink2));
+    margin-bottom: 18px;
+}
+.guide-module h1:not(.lab-live *, .guide-view *) {
+    font: 600 42px/1.1 var(--display);
+    letter-spacing: -.02em;
+    margin: 0 0 14px;
+}
+.guide-module .lede { font-size: 19px; line-height: 1.55; color: var(--ink2); }
+.guide-module h2:not(.lab-live *, .guide-view *) {
+    font: 600 26px/1.25 var(--display);
+    letter-spacing: -.01em;
+    margin: 40px 0 12px;
+}
+/* A step: a section of the page, numbered as in the navigator. */
+.guide-module h2[data-step] {
+    counter-increment: step;
+    font-size: 30px;
+    margin: 88px 0 18px;
+    padding-top: 28px;
+    border-top: 1px solid var(--line);
+    scroll-margin-top: 12px;
+}
+.guide-module .lede + h2[data-step] { margin-top: 48px; }
+.guide-module h2 .kind {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    color: var(--ink3);
+}
+.guide-module h2[data-step] .kind::before {
+    content: counter(step);
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border: 1.5px solid var(--line);
+    border-radius: 50%;
+    background: var(--bg);
+    color: var(--ink3);
+    font: 600 12px/21px var(--sans);
+    letter-spacing: 0;
+    text-align: center;
+}
+.guide-module h2.read .kind::before { border-color: var(--good); color: var(--good); }
+.guide-module h2.done .kind::before { border-color: var(--good); background: var(--good); color: var(--bg); }
+.guide-module h2[data-optional] .kind::before { border-style: dashed; }
+.guide-module h3:not(.lab-live *, .guide-view *) { font: 600 18px/1.35 var(--sans); margin: 36px 0 8px; }
+
+/* -- Boxes in the text ---------------------------------------------------------- */
+
+.guide-module .box { padding: 14px 18px; margin: 24px 0; border-left: 3px solid; border-radius: 0 var(--radius) var(--radius) 0; font-size: 15px; line-height: 1.6; }
+.guide-module .box + .box { margin-top: -12px; }
+.guide-module .box p { margin: 0 0 8px; }
+.guide-module .box p:last-child { margin: 0; }
+.guide-module .box b.t { display: block; margin-bottom: 4px; }
+.guide-module .box.key { border-color: var(--good); background: var(--good-soft); }
+.guide-module .box.key b.t { color: var(--good); }
+.guide-module .box.key ul { margin: 4px 0 0; padding-left: 20px; }
+.guide-module .box.note { border-color: var(--warn); background: var(--warn-soft); }
+.guide-module .box.note b.t { color: var(--warn); }
+/* ORDeC notes: about ORDeC itself, in its red. */
+.guide-module .box.ordnote { border-color: var(--accent); background: var(--bg2); padding-block: 11px; }
+.guide-module .box.ordnote > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; }
+.guide-module .box.ordnote > summary::-webkit-details-marker { display: none; }
+.guide-module .box.ordnote b.t { display: inline; margin: 0; color: var(--accent); }
+.guide-module .box.ordnote[open] > summary { margin-bottom: 6px; }
+
+/* Disclosure triangle of notes and hints */
+.guide-module .box.ordnote > summary::before, .guide-module details.fold > summary::before {
+    content: "";
+    flex: none;
+    border-style: solid;
+    border-width: 5px 0 5px 7px;
+    border-color: transparent transparent transparent currentColor;
+    transition: transform .15s;
+}
+.guide-module .box.ordnote > summary::before { color: var(--accent); }
+.guide-module :is(.box.ordnote, details.fold)[open] > summary::before { transform: rotate(90deg); }
+
+/* Questions to think about */
+.guide-module .ask {
+    list-style: none;
+    padding: 0;
+    margin: 20px 0 24px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
     background: var(--panel);
-    border: 1px solid var(--line2);
-    border-left: 3px solid var(--ink3);
-    font-size: 17px;
-    line-height: 1.9;
+    counter-reset: ask;
+}
+.guide-module .ask li { counter-increment: ask; position: relative; margin: 0; padding: 12px 18px 12px 54px; }
+.guide-module .ask li + li { border-top: 1px solid var(--line2); }
+.guide-module .ask li::before {
+    content: counter(ask);
+    position: absolute;
+    left: 18px;
+    top: 13px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--bg3);
+    color: var(--ink2);
+    font: 600 12px/22px var(--sans);
+    text-align: center;
+}
+
+/* Hints and derivations */
+.guide-module .folds {
+    margin: 20px 0 28px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+    overflow: hidden;
+}
+.guide-module details.fold + details.fold { border-top: 1px solid var(--line2); }
+.guide-module details.fold > summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    padding: 10px 16px;
+    font-size: 15px;
+    color: var(--ink);
+}
+.guide-module details.fold > summary:hover { background: var(--bg2); }
+.guide-module details.fold > summary::-webkit-details-marker { display: none; }
+.guide-module details.fold > summary::before { color: var(--ink3); transform: translateY(-1px); }
+.guide-module details.fold[open] > summary::before { transform: translateY(-1px) rotate(90deg); }
+.guide-module details.fold > summary .k { flex: none; color: var(--ink3); }
+.guide-module details.fold .b { padding: 2px 18px 14px 35px; font-size: 15px; }
+.guide-module details.fold .b p { margin: 0 0 8px; }
+
+.guide-module .eq {
+    margin: 20px 0;
+    padding: 14px 20px;
+    border-radius: var(--radius);
+    background: var(--bg2);
+    font: 18px/1.9 var(--display);
+    text-align: center;
     overflow-x: auto;
 }
-.guide .eq small { font: 13px var(--sans); color: var(--ink3); margin-left: 10px; }
-.guide .fr {
+.guide-module .eq small { display: block; font: 13px/1.4 var(--sans); color: var(--ink3); }
+.guide-module .fr {
     display: inline-flex;
     flex-direction: column;
     vertical-align: middle;
@@ -184,283 +244,276 @@ body.theme-dark .guide {
     margin: 0 .18em;
     line-height: 1.3;
 }
-.guide .fr > span:first-child { border-bottom: 1px solid currentColor; padding: 0 .3em; }
-.guide .fr > span:last-child { padding: 0 .3em; }
+.guide-module .fr > span:first-child { border-bottom: 1px solid currentColor; padding: 0 .3em; }
+.guide-module .fr > span:last-child { padding: 0 .3em; }
 
-.guide .box { max-width: 70ch; padding: 10px 16px; margin: 18px 0; font-size: 15.5px; line-height: 1.55; }
-.guide .box p { margin: 0 0 6px; }
-.guide .box p:last-child { margin: 0; }
-.guide .box b.t {
-    font: 600 13px/1.4 var(--sans);
-    letter-spacing: .04em;
-    text-transform: uppercase;
-    display: block;
-    margin-bottom: 3px;
-}
-.guide .box.key { border-left: 3px solid var(--sat); background: var(--sat-soft); }
-.guide .box.key ul { margin: 4px 0 0; padding-left: 20px; }
-.guide .box.note { border-left: 3px solid var(--tri); background: var(--tri-soft); }
-.guide .box.ordnote { border-left: 3px solid var(--ord); background: var(--ord-soft); }
-.guide .box.ordnote b.t { color: var(--ord); display: inline; margin: 0; }
-.guide .box.ordnote > summary { cursor: pointer; color: var(--ord); }
-.guide .box.ordnote[open] > summary { margin-bottom: 3px; }
-.guide .ask { list-style: none; padding: 0; margin: 14px 0; max-width: 70ch; counter-reset: ask; }
-.guide .ask li {
-    counter-increment: ask;
-    position: relative;
-    padding: 10px 14px 10px 46px;
-    background: var(--panel);
-    border: 1px solid var(--line2);
-    margin: 0 0 -1px;
-}
-.guide .ask li::before {
-    content: counter(ask);
-    position: absolute;
-    left: 14px;
-    top: 10px;
-    font: 600 14px/1.6 var(--sans);
-    color: var(--q);
-}
-
-.guide .btn {
+/* Figures and views (ordec-view), rendered by the result view classes in the
+   workspace's colors */
+.guide-module .figrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 20px; margin: 24px 0; }
+.guide-module figure { margin: 24px 0; min-width: 0; }
+.guide-module .figrow figure { margin: 0; }
+.guide-module figcaption, .guide-module .cap { font-size: 13.5px; line-height: 1.5; color: var(--ink3); margin-top: 8px; }
+.guide-module .guide-view {
+    margin: 20px 0;
     border: 1px solid var(--line);
-    background: var(--panel);
-    padding: 6px 13px;
-    cursor: pointer;
-    font: 14px var(--sans);
-    color: var(--ink);
-}
-.guide .btn:hover { border-color: var(--ink3); }
-.guide .btn.pri { background: var(--accent); border-color: var(--accent); color: var(--panel); }
-.guide .btn.small { padding: 3px 9px; font-size: 13px; }
-.guide .btn:disabled { opacity: .45; cursor: not-allowed; }
-
-/* Labs (ordec-lab). */
-ordec-lab, ordec-reveal, ordec-predict, ordec-quiz, ordec-view { display: block; }
-.guide ordec-lab { border: 1px solid var(--ord); background: var(--panel); margin: 22px 0 26px; }
-.guide ordec-lab > header {
-    padding: 9px 16px;
-    border-bottom: 1px solid var(--ord);
-    font: 600 14.5px/1.4 var(--sans);
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    align-items: baseline;
-    background: var(--ord-soft);
-    color: var(--ord);
-}
-.guide ordec-lab > header small {
-    font-weight: 400;
-    color: var(--ink3);
-    font-size: 13px;
-}
-.guide ordec-lab.lab-passed > header small { color: var(--sat); font-weight: 600; }
-.guide .lab-body { padding: 14px 16px; }
-.guide .lab-body > p { font-size: 15.5px; }
-.guide .cap { font: 13px/1.45 var(--sans); color: var(--ink3); margin: 6px 0 0; }
-.guide .specs { list-style: none; padding: 0; margin: 10px 0 14px; font: 14.5px/1.45 var(--sans); display: grid; gap: 4px; }
-.guide .specs li { position: relative; padding-left: 26px; color: var(--ink2); }
-.guide .specs li::before { content: "□"; position: absolute; left: 2px; top: 0; color: var(--ord); }
-.guide .openrow { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 10px 16px; font: 13px var(--sans); color: var(--ink3); }
-.guide .openrow [hidden] { display: none; }
-/* The live checks replace the list of specs. */
-.guide .lab-started .specs { display: none; }
-
-/* Live part of a lab (guide-lab.js), in the workspace's own fonts and
-   colors: editor and view side by side, the checks below. */
-.guide .lab-live {
-    border-top: 1px solid var(--ord);
-    border-bottom: 1px solid var(--line2);
-    font: var(--font-size-base) var(--font-sans);
-    color: var(--color-text);
-    background: var(--color-bg);
-    line-height: normal;
-}
-.guide .lab-panes {
-    display: grid;
-    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
-    height: 480px;
-    /* Dragged larger or smaller at the corner. */
-    resize: vertical;
+    border-radius: var(--radius);
     overflow: hidden;
+    background: var(--color-bg);
+    color: var(--color-text);
 }
-.guide .lab-result { display: flex; flex-direction: column; border-left: 1px solid var(--line); min-width: 0; }
-.guide .lab-tabs { flex: none; display: flex; overflow-x: auto; background: var(--panel2); border-bottom: 1px solid var(--line2); }
-.guide .lab-tabs button {
-    flex: none;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    background: none;
-    padding: 6px 10px;
-    cursor: pointer;
-    font: 13px var(--font-mono);
-    color: var(--ink2);
+.guide-module .guide-view:has(+ .cap) { margin-bottom: 8px; }
+.guide-module figure .guide-view { margin: 0; }
+.guide-module .guide-view-status {
+    padding: 10px 14px;
+    font: 13px/1.45 var(--sans);
+    color: var(--ink3);
+    background: var(--bg2);
+    white-space: pre-wrap;
 }
-.guide .lab-tabs button[aria-selected="true"] { border-bottom-color: var(--ord); color: var(--ink); }
-/* ResultViewer fills its container; the tabs replace its head. */
-.guide .lab-view { flex: 1; position: relative; min-height: 0; }
-.guide .lab-view .resviewhead { display: none; }
-.guide .lab-checks.guide-view { margin: 0; border: 0; border-top: 1px solid var(--line); }
-.guide .lab-checks-stale { opacity: .45; }
-@media (max-width: 800px) {
-    .guide .lab-panes { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr 1fr; height: 820px; }
-    .guide .lab-result { border-left: 0; border-top: 1px solid var(--line); }
+.guide-module .guide-view-content {
+    position: relative;
+    line-height: normal;
+    font-family: var(--font-sans);
+    font-size: var(--font-size-base);
 }
 
-/* Hints and derivations. */
-.guide details.fold { max-width: 72ch; border: 1px solid var(--line2); background: var(--panel); margin: 0 0 -1px; }
-.guide details.fold > summary {
-    cursor: pointer;
-    list-style: none;
-    display: flex;
-    gap: 10px;
-    align-items: baseline;
-    padding: 8px 12px;
-    font: 14.5px/1.4 var(--sans);
-    color: var(--ink2);
-}
-.guide details.fold > summary::-webkit-details-marker { display: none; }
-.guide details.fold > summary::before {
-    content: "";
-    flex: none;
-    border-style: solid;
-    border-width: 5px 0 5px 7px;
-    border-color: transparent transparent transparent var(--accent);
-    transform: translateY(-1px);
-    transition: transform .15s;
-}
-.guide details.fold[open] > summary::before { transform: translateY(-1px) rotate(90deg); }
-.guide details.fold > summary .k {
-    flex: none;
-    font-weight: 600;
-    font-size: 11.5px;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: var(--accent);
-}
-.guide details.fold .b { padding: 2px 16px 12px 30px; font-size: 15.5px; }
-.guide details.fold .b p { margin: 0 0 8px; }
-.guide .folds { margin: 12px 0 20px; }
-
-/* Reveals: the gate, then the revealed section. */
-.guide .gate {
-    max-width: 70ch;
-    border: 1px dashed var(--line);
-    padding: 14px 16px;
-    margin: 26px 0;
-    background: var(--panel2);
-    font: 15px/1.5 var(--sans);
-    color: var(--ink2);
-}
-.guide .gate p { margin: 0 0 10px; }
-.guide .gate .row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
-.guide .revealed { border-top: 2px solid var(--sat); padding-top: 4px; margin-top: 26px; }
-.guide .revealed > .tag {
-    display: inline-block;
-    font: 600 12px/1 var(--sans);
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: var(--sat);
-    background: var(--sat-soft);
-    padding: 5px 8px;
-    margin: 10px 0 0;
-}
-
-/* Schematic figures. */
-.guide .figrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; margin: 16px 0; }
-.guide figure { margin: 0 0 16px; min-width: 0; }
-.guide figcaption { font: 13px/1.45 var(--sans); color: var(--ink3); margin-top: 6px; }
-
-/* Predictions (ordec-predict). */
-.guide ordec-predict {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
-    gap: 10px;
-    margin: 12px 0;
-}
-.guide .pred {
-    border: 1px solid var(--line);
-    background: var(--panel);
-    padding: 8px 8px 6px;
-    cursor: pointer;
-    text-align: left;
-    font: 13.5px/1.35 var(--sans);
-    color: var(--ink2);
-}
-.guide .pred b { color: var(--ink); }
-.guide .pred[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--n-soft); color: var(--ink); }
-.guide .pred.right { border-color: var(--sat); background: var(--sat-soft); }
-.guide .pred.wrong { opacity: .55; }
-
-/* Tables and cards. */
-.guide .card { border: 1px solid var(--line); background: var(--panel); max-width: 90ch; margin: 20px 0; }
-.guide .card header {
+/* Tables and cards */
+.guide-module .card { margin: 24px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); overflow: hidden; }
+.guide-module .card header {
     display: flex;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 4px 10px;
     padding: 10px 16px;
-    border-bottom: 1px solid var(--line2);
-    font: 600 15px var(--sans);
+    border-bottom: 1px solid var(--line);
+    background: var(--bg2);
+    font-weight: 600;
+    font-size: 15px;
 }
-.guide .card .cb { padding: 12px 16px; font-size: 15.5px; }
-.guide .card dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; font: 14px/1.45 var(--sans); margin: 0 0 12px; }
-.guide .card dt { color: var(--ink3); }
-.guide .card dd { margin: 0; font-variant-numeric: tabular-nums; }
+.guide-module .card .cb { padding: 14px 16px; font-size: 15px; }
+.guide-module .card dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; font-size: 14px; margin: 0 0 12px; }
+.guide-module .card dt { color: var(--ink3); }
+.guide-module .card dd { margin: 0; font-variant-numeric: tabular-nums; }
 
-/* Quiz (ordec-quiz). */
-.guide .quiz .q, .guide ordec-quiz .q { border: 1px solid var(--line); background: var(--panel); padding: 14px 18px; margin: 12px 0; max-width: 760px; }
-.guide ordec-quiz .q > p { margin: 0 0 10px; font-size: 16px; }
-.guide ordec-quiz .opts { display: grid; gap: 7px; }
-.guide ordec-quiz .opts button {
+/* -- Reveals: the gate, then the revealed section ----------------------------- */
+
+.guide-module .gate {
+    margin: 32px 0;
+    padding: 18px 20px;
+    border: 1px dashed var(--ink3);
+    border-radius: var(--radius);
+    background: var(--bg2);
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--ink2);
+}
+.guide-module .gate p { margin: 0 0 12px; }
+.guide-module .gate .row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; font-size: 14px; }
+.guide-module .revealed { position: relative; margin-top: 32px; border-top: 2px solid var(--good); }
+.guide-module .revealed > .hide { position: absolute; top: 8px; right: 0; }
+.guide-module .revealed > .tag {
+    display: inline-block;
+    padding: 5px 9px;
+    margin: 0 0 8px;
+    border-radius: 0 0 4px 4px;
+    background: var(--good);
+    color: var(--bg);
+}
+.guide-module .verdict:not(:empty) { padding: 10px 14px; border-radius: var(--radius); background: var(--bg2); font-size: 15px; }
+
+/* Predictions (ordec-predict) */
+ordec-lab, ordec-reveal, ordec-predict, ordec-quiz, ordec-view { display: block; }
+.guide-module ordec-predict {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+    gap: 10px;
+    margin: 16px 0 24px;
+}
+.guide-module .pred {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+    padding: 10px 12px;
+    cursor: pointer;
+    text-align: left;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--ink2);
+}
+.guide-module .pred:hover { border-color: var(--ink3); }
+.guide-module .pred[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); }
+.guide-module .pred.right { border-color: var(--good); box-shadow: inset 0 0 0 1px var(--good); background: var(--good-soft); color: var(--ink); }
+.guide-module .pred.wrong { opacity: .55; }
+
+/* Letters of the options of predictions and quizzes */
+.guide-module :is(.pred, ordec-quiz .opts button) .key {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--bg3);
+    color: var(--ink2);
+    font: 600 12px/22px var(--sans);
+    font-style: normal;
+    text-align: center;
+}
+.guide-module .pred[aria-pressed="true"] .key { background: var(--ink); color: var(--bg); }
+.guide-module :is(.pred.right, ordec-quiz button.ok) .key { background: var(--good); color: var(--bg); }
+.guide-module ordec-quiz button.no .key { background: var(--bad); color: var(--bg); }
+
+/* Clears the reader's choices of a prediction or quiz */
+.guide-module .clear { display: flex; justify-content: flex-end; }
+.guide-module .clear[hidden] { display: none; }
+.guide-module ordec-predict > .clear { grid-column: 1 / -1; }
+
+/* Quiz (ordec-quiz) */
+.guide-module ordec-quiz { counter-reset: q; }
+.guide-module ordec-quiz .q {
+    counter-increment: q;
+    margin: 14px 0;
+    padding: 16px 18px 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+}
+.guide-module ordec-quiz .q::before { content: "Question " counter(q); display: block; margin-bottom: 6px; color: var(--ink3); }
+.guide-module ordec-quiz .q > p:not(.ex) { margin: 0 0 12px; }
+.guide-module ordec-quiz .opts { display: grid; gap: 8px; }
+.guide-module ordec-quiz .opts button {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
     text-align: left;
     border: 1px solid var(--line);
-    background: var(--panel2);
+    border-radius: 5px;
+    background: var(--bg);
     padding: 8px 12px;
     cursor: pointer;
-    font: 14.5px/1.4 var(--sans);
+    font-size: 14.5px;
+    line-height: 1.4;
 }
-.guide ordec-quiz button.ok { border-color: var(--sat); background: var(--sat-soft); }
-.guide ordec-quiz button.no { border-color: var(--p); background: var(--p-soft); }
-.guide ordec-quiz .ex { font: 14.5px/1.5 var(--sans); color: var(--ink2); margin: 10px 0 0; }
-.guide .next {
+.guide-module ordec-quiz .opts button:hover { background: var(--bg2); border-color: var(--ink3); }
+.guide-module ordec-quiz button.ok { border-color: var(--good); background: var(--good-soft); }
+.guide-module ordec-quiz button.no { border-color: var(--bad); background: var(--bad-soft); }
+.guide-module ordec-quiz .ex { font-size: 14.5px; line-height: 1.55; color: var(--ink2); margin: 12px 0 0; }
+
+/* End of the page: the next module */
+.guide-module .next {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 18px 40px;
-    margin-top: 56px;
-    padding: 24px 28px;
-    border: 1px solid var(--accent);
-    border-left-width: 6px;
-    background: var(--panel);
+    gap: 18px 32px;
+    margin-top: 96px;
+    padding: 28px 30px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg2);
 }
-.guide .next > div { flex: 1 1 380px; }
-.guide .next .kind { display: block; font: 600 12px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink3); }
-.guide .next h3 { font-size: 24px; margin: 6px 0 8px; }
-.guide .next p { margin: 0; }
-.guide .next .btn { padding: 13px 26px; font: 600 17px var(--sans); text-decoration: none; }
-.guide .next .btn:hover { filter: brightness(1.15); }
+.guide-module .next > div { flex: 1 1 340px; }
+.guide-module .next .kind { display: block; color: var(--accent); }
+.guide-module .next h3 { font: 600 26px/1.2 var(--display); margin: 8px 0; }
+.guide-module .next p { margin: 0; font-size: 15px; color: var(--ink2); }
+.guide-module .next .btn { padding: 12px 22px; font-size: 16px; font-weight: 600; }
 
-/* Inline views (ordec-view): rendered by the result view classes, in the
-   workspace's colors. */
-.guide .guide-view {
-    margin: 14px 0;
-    border: 1px solid var(--line2);
-    background: var(--color-bg);
+/* -- Labs (ordec-lab): a band across the pane, its text in the column ---------- */
+
+.guide-module ordec-lab {
+    margin: 48px calc(50% - 50cqw);
+    padding: 26px 24px 32px;
+    background: var(--bench);
+    border-block: 1px solid var(--line);
+}
+.guide-module ordec-lab > :not(.lab-live) { max-width: var(--measure); margin-inline: auto; }
+.guide-module ordec-lab > header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 16px;
+    align-items: center;
+    margin-bottom: 12px;
+}
+.guide-module ordec-lab > header .k { color: var(--accent); }
+.guide-module ordec-lab > header b { grid-column: 1; font: 600 23px/1.25 var(--display); }
+.guide-module ordec-lab > header small {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--bg3);
+    color: var(--ink2);
+    font: 600 12px/1.4 var(--sans);
+}
+.guide-module ordec-lab > header small:empty { display: none; }
+.guide-module ordec-lab.lab-passed > header small { background: var(--good); color: var(--bg); }
+.guide-module .lab-body > :last-child { margin-bottom: 0; }
+.guide-module .lab-body > p, .guide-module .lab-body > div > p { font-size: 15.5px; }
+.guide-module .specs { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 6px; font-size: 15px; line-height: 1.45; }
+.guide-module .specs li { position: relative; margin: 0; padding-left: 28px; color: var(--ink2); }
+.guide-module .specs li::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: .2em;
+    width: 14px;
+    height: 14px;
+    border: 1.5px solid var(--ink3);
+    border-radius: 3px;
+}
+/* The live checks replace the list of specs. */
+.guide-module .lab-started .specs { display: none; }
+.guide-module .openrow { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 18px; font-size: 13px; color: var(--ink3); }
+/* Once started, the row is the toolbar of the editor and views below. */
+.guide-module ordec-lab.lab-started > .openrow { max-width: var(--wide); }
+.guide-module .openrow .close { margin-left: auto; }
+.guide-module .openrow[hidden], .guide-module .openrow [hidden] { display: none; }
+
+/* Live part of a lab (guide-lab.js), in the workspace's own fonts and
+   colors: editor and view side by side, the checks below. */
+.guide-module .lab-live {
+    max-width: var(--wide);
+    margin: 10px auto 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .08);
+    font: var(--font-size-base) var(--font-sans);
     color: var(--color-text);
-}
-.guide .guide-view-status {
-    padding: 8px 12px;
-    font: 13px var(--sans);
-    color: var(--ink3);
-    background: var(--panel2);
-    white-space: pre-wrap;
-}
-.guide .guide-view-content {
-    position: relative;
+    background: var(--color-bg);
     line-height: normal;
-    font-family: var(--font-sans);
-    font-size: var(--font-size-base);
+}
+.guide-module .lab-panes {
+    display: grid;
+    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+    height: 500px;
+    /* Dragged larger or smaller at the corner. */
+    resize: vertical;
+    overflow: hidden;
+}
+.guide-module .lab-result { display: flex; flex-direction: column; border-left: 1px solid var(--line); min-width: 0; }
+.guide-module .lab-tabs { flex: none; display: flex; overflow-x: auto; background: var(--bg2); border-bottom: 1px solid var(--line); }
+.guide-module .lab-tabs button {
+    flex: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    padding: 7px 12px 6px;
+    cursor: pointer;
+    font: 13px var(--font-mono);
+    color: var(--ink2);
+}
+.guide-module .lab-tabs button:hover { color: var(--ink); }
+.guide-module .lab-tabs button[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--ink); background: var(--color-bg); }
+/* ResultViewer fills its container; the tabs replace its head. */
+.guide-module .lab-view { flex: 1; position: relative; min-height: 0; }
+.guide-module .lab-view .resviewhead { display: none; }
+.guide-module .lab-checks.guide-view { margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+.guide-module .lab-checks-stale { opacity: .45; }
+@media (max-width: 800px) {
+    .guide-module .lab-panes { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr 1fr; height: 820px; }
+    .guide-module .lab-result { border-left: 0; border-top: 1px solid var(--line); }
 }

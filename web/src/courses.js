@@ -2,123 +2,30 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Entry point for courses.html, the course map: the modules of all courses as
-// a dependency graph (src/ordec/courses/map.json, served with resolved lessons
-// by /api/coursemap). The map tells two kinds of progress apart, as recorded by
-// the courses themselves (course-state.js): labs completed, and module pages
-// read. A module is complete once all its labs (or lessons) have passed.
-// Nothing is locked: the map only recommends an order.
+// a dependency graph, next to the module list (course-nav.js, which also
+// tells the progress of each module) and the detail of the selected module.
 
+import './course-nav.css';
 import './courses.css';
-import { storageKey, lessonStem, readCourseState } from './course-state.js';
+import { SEL_KEY, esc, statusText, fetchCourseMap, renderModuleList, setupNavToggle } from './course-nav.js';
+import { storageKey } from './course-state.js';
 
-const SEL_KEY = 'ordecCourseMap:sel';
 // Graph geometry: map.json positions modules on a grid of columns and rows.
+// Modules less than a row apart are connected side to side, others from the
+// bottom of one to the top of the other.
 const COL = 150, ROW = 76, NODE_W = 140, NODE_H = 56, PAD = 16;
+// Arrowheads: length and half width
+const HEAD_L = 7, HEAD_W = 4;
 
-const esc = s => String(s).replace(/[&<>"]/g,
-    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-
-const res = await fetch('api/coursemap');
-const cmap = await res.json();
-const byId = Object.fromEntries(cmap.modules.map(m => [m.id, m]));
-const trackTitle = Object.fromEntries(cmap.tracks.map(t => [t.id, t.title]));
-// Map order (row by row): the order of the list and of Continue.
-const ordered = cmap.modules.slice().sort((a, b) => a.at[1] - b.at[1] || a.at[0] - b.at[0]);
-const leadsTo = {};
-cmap.modules.forEach(m => m.requires.forEach(r => (leadsTo[r] = leadsTo[r] || []).push(m.id)));
-
-// -- Progress ----------------------------------------------------------------
-
-const courseStates = {};
-function courseState(course) {
-    if (!(course in courseStates)) {
-        courseStates[course] = readCourseState(course);
-    }
-    return courseStates[course];
-}
-
-function lessonPassed(l) {
-    return Boolean(courseState(l.course)?.lessons?.[lessonStem(l.file)]?.passed);
-}
-
-// Whether the module page has been read (guide.js), and whether some of it has.
-function pageRead(m) {
-    return Boolean(m.page && courseState(m.page.course)?.guide?.read?.[m.page.file]);
-}
-
-function partlyRead(m) {
-    const sections = m.page && courseState(m.page.course)?.guide?.sections?.[m.page.file];
-    return Object.keys(sections || {}).length > 0;
-}
-
-function progress(m) {
-    return { d: m.lessons.filter(lessonPassed).length, n: m.lessons.length };
-}
-
-// 'planned' (no lessons yet), 'done' (all labs passed), 'read' (but not done),
-// 'started', 'ready' (all prerequisites done or read) or 'later'. Planned
-// prerequisites do not hold a module back.
-function status(m) {
-    if (!m.lessons.length) {
-        return 'planned';
-    }
-    const p = progress(m);
-    if (p.d === p.n) {
-        return 'done';
-    }
-    if (pageRead(m)) {
-        return 'read';
-    }
-    if (p.d > 0 || partlyRead(m)) {
-        return 'started';
-    }
-    return m.requires.every(r => ['done', 'read', 'planned'].includes(status(byId[r])))
-        ? 'ready' : 'later';
-}
-
-const statusText = { planned: 'planned', done: 'complete', read: 'read', started: 'in progress',
-    ready: 'ready', later: 'prerequisites open' };
-
-// "1 of 2 labs complete · read"
-function progressText(m) {
-    const p = progress(m), st = status(m);
-    return `${p.d} of ${p.n} ${m.page ? 'labs' : 'lessons'} complete`
-        + (pageRead(m) ? ' · read' : partlyRead(m) ? ' · partly read'
-            : ['ready', 'later'].includes(st) ? ` · ${statusText[st]}` : '');
-}
-
-function lessonUrl(l) {
-    return (l.guide ? 'guide.html#' : 'app.html#')
-        + new URLSearchParams({ course: l.course, lesson: l.file });
-}
-
-// Where to go on in module m: the first open lesson, or the module page if no
-// lesson is passed yet (its labs come after the question and the demo).
-function moduleUrl(m) {
-    if (m.page && !progress(m).d) {
-        return 'guide.html#' + new URLSearchParams({ course: m.page.course, page: m.page.file });
-    }
-    return lessonUrl(m.lessons.find(l => !lessonPassed(l)) ?? m.lessons[0]);
-}
-
-// The module Continue leads to: a started module first, then a
-// ready one, required modules before optional ones. Modules that are complete
-// or read are left behind.
-function nextStep() {
-    for (const want of [['started', false], ['ready', false], ['started', true], ['ready', true]]) {
-        const m = ordered.find(m => status(m) === want[0] && Boolean(m.optional) === want[1]);
-        if (m) {
-            return m;
-        }
-    }
-    return null;
-}
+setupNavToggle();
+setupDetailResize();
+const cmap = await fetchCourseMap();
 
 // -- Rendering ---------------------------------------------------------------
 
 let sel = localStorage.getItem(SEL_KEY);
-if (!byId[sel]) {
-    sel = nextStep()?.id ?? ordered[0].id;
+if (!cmap.byId[sel]) {
+    sel = cmap.nextStep()?.id ?? cmap.ordered[0].id;
 }
 
 function select(id) {
@@ -150,34 +57,48 @@ function drawGraph() {
     const W = 2 * PAD + NODE_W + (maxX - minX) * COL, H = 2 * PAD + NODE_H + maxY * ROW;
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.style.maxWidth = W + 'px';
-    let s = `<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5"
-        markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-        <path d="M0 0L10 5L0 10z" class="arrowhead"/></marker></defs><g class="edges">`;
+    // Each edge is a line that ends where its arrowhead begins, and the
+    // arrowhead up to the border of the node. The edges of the selected module
+    // go on top.
+    let s = '<g class="edges">', top = '';
     for (const m of cmap.modules) {
         const t = box(m);
         for (const r of m.requires) {
-            const f = box(byId[r]);
-            let d;
-            if (byId[r].at[1] === m.at[1]) {
-                // Same row: side to side.
-                const right = f.x < t.x;
-                d = `M${right ? f.x + NODE_W : f.x} ${f.y + NODE_H / 2}H${right ? t.x : t.x + NODE_W}`;
+            const f = box(cmap.byId[r]);
+            let line, head;
+            if (Math.abs(cmap.byId[r].at[1] - m.at[1]) < 1) {
+                const dir = f.x < t.x ? 1 : -1; // right or left
+                const x1 = dir > 0 ? f.x + NODE_W : f.x, y1 = f.y + NODE_H / 2;
+                const x2 = dir > 0 ? t.x : t.x + NODE_W, y2 = t.y + NODE_H / 2;
+                const xe = x2 - dir * HEAD_L, xm = (x1 + xe) / 2;
+                line = `M${x1} ${y1}C${xm} ${y1} ${xm} ${y2} ${xe} ${y2}`;
+                head = `M${xe} ${y2 - HEAD_W}L${x2} ${y2}L${xe} ${y2 + HEAD_W}z`;
             } else {
+                // Down, then sideways in the row above the target: an edge over
+                // several rows runs past the nodes of the rows between.
                 const x1 = f.x + NODE_W / 2, y1 = f.y + NODE_H, x2 = t.x + NODE_W / 2, y2 = t.y;
-                d = `M${x1} ${y1}C${x1} ${y1 + 26} ${x2} ${y2 - 26} ${x2} ${y2}`;
+                const ye = y2 - HEAD_L;
+                line = `M${x1} ${y1}C${x1} ${Math.max(y1 + 26, ye - ROW)} ${x2} ${ye - 20} ${x2} ${ye}`;
+                head = `M${x2 - HEAD_W} ${ye}L${x2} ${y2}L${x2 + HEAD_W} ${ye}z`;
             }
-            const cls = (m.id === sel || r === sel) ? 'edge sel' : (m.optional ? 'edge opt' : 'edge');
-            s += `<path class="${cls}" d="${d}" marker-end="url(#arrow)"/>`;
+            const isSel = (m.id === sel || r === sel);
+            const edge = `<g class="edge${isSel ? ' sel' : m.optional ? ' opt' : ''}">`
+                + `<path d="${line}"/><path class="head" d="${head}"/></g>`;
+            if (isSel) {
+                top += edge;
+            } else {
+                s += edge;
+            }
         }
     }
-    s += '</g>';
+    s += top + '</g>';
     for (const m of cmap.modules) {
-        const { x, y } = box(m), st = status(m), p = progress(m);
+        const { x, y } = box(m), st = cmap.status(m), p = cmap.progress(m);
         const cls = ['node', 'track-' + m.track, 'st-' + st, m.optional ? 'opt' : '',
             m.id === sel ? 'sel' : ''].join(' ');
         s += `<g class="${cls}" data-id="${m.id}" tabindex="0" role="button"
             aria-label="${esc(m.id + ' ' + m.title + ', ' + statusText[st])}">`;
-        s += `<rect class="box" x="${x}" y="${y}" width="${NODE_W}" height="${NODE_H}" rx="7"/>`;
+        s += `<rect class="box" x="${x}" y="${y}" width="${NODE_W}" height="${NODE_H}" rx="6"/>`;
         const lines = wrap(m.title, 20);
         const ty = y + (lines.length === 1 ? 23 : 17);
         lines.forEach((line, i) => {
@@ -207,82 +128,89 @@ function drawGraph() {
     });
 }
 
-function drawList() {
-    let h = '';
-    for (const t of cmap.tracks) {
-        h += `<h2>${esc(t.title)}</h2>`;
-        for (const m of ordered.filter(m => m.track === t.id)) {
-            const st = status(m), p = progress(m);
-            h += `<button type="button" class="row track-${m.track} st-${st}${m.optional ? ' opt' : ''}${m.id === sel ? ' sel' : ''}" data-id="${m.id}">
-                <span class="id">${m.id}</span>
-                <span class="nm">${esc(m.title)}${st === 'ready' ? '<i class="dot" title="Ready"></i>' : st === 'read' ? '<i class="dot read" title="Read"></i>' : ''}</span>
-                <span class="ct">${st === 'planned' ? 'planned' : `${p.d}/${p.n}`}</span>
-                <span class="pb"><i style="width:${p.n ? (100 * p.d / p.n).toFixed(1) : 0}%"></i></span>
-            </button>`;
-        }
-    }
-    const list = document.getElementById('list');
-    list.innerHTML = h;
-    list.querySelectorAll('.row').forEach(b => b.addEventListener('click', () => select(b.dataset.id)));
-}
-
 function lessonList(lessons) {
-    return '<ul class="units">' + lessons.map(l => {
-        const passed = lessonPassed(l);
-        return `<li class="${passed ? 'passed' : ''}">
-            <span class="mark" aria-label="${passed ? 'passed' : 'open'}">${passed ? '✓' : ''}</span>
-            <a href="${esc(lessonUrl(l))}">${esc(l.title)}</a>
+    return '<ul class="units">' + lessons.map((l, i) => {
+        const passed = cmap.lessonPassed(l);
+        return `<li class="${passed ? 'passed' : ''}" title="${passed ? 'Passed' : 'Not passed yet'}">
+            <span class="mark">${i + 1}</span>
+            <a href="${esc(cmap.lessonUrl(l))}">${esc(l.title)}</a>
             ${l.guide ? '' : `<small>${esc(cmap.courses[l.course])}, lesson ${l.index + 1}</small>`}
         </li>`;
     }).join('') + '</ul>';
 }
 
 function drawDetail() {
-    const m = byId[sel], st = status(m);
-    const link = id => `<a href="#" data-id="${id}">${id} ${esc(byId[id].title)}</a>`;
-    let h = `<span class="kind track-${m.track}">${esc(trackTitle[m.track])} · ${m.id}${m.optional ? ' · optional' : ''}</span>
+    const m = cmap.byId[sel], st = cmap.status(m);
+    // Modules as in the navigator, which select them on the map.
+    const mods = (title, ids) => `<h3>${title}</h3><div class="mods">` + ids.map(id => {
+        const r = cmap.byId[id];
+        return `<button type="button" class="row track-${r.track} st-${cmap.status(r)}${r.optional ? ' opt' : ''}"
+            data-id="${id}"><span class="id">${id}</span><span class="nm">${esc(r.title)}</span></button>`;
+    }).join('') + '</div>';
+    let h = `<span class="kind track-${m.track}">${esc(cmap.trackTitle[m.track])} · ${m.id}${m.optional ? ' · optional' : ''}</span>
         <h2>${esc(m.title)}</h2>
         <p class="summary">${esc(m.summary)}</p>`;
     if (m.requires.length) {
-        h += `<p class="rel">Builds on ${m.requires.map(link).join(', ')}.</p>`;
-    }
-    if (leadsTo[m.id]) {
-        h += `<p class="rel">Leads to ${leadsTo[m.id].map(link).join(', ')}.</p>`;
+        h += mods('Builds on', m.requires);
     }
     if (st === 'planned') {
         h += '<p class="planned">Planned: this module has no lessons yet.</p>';
     } else {
-        const label = { done: 'Review', read: 'Open', started: 'Continue', ready: 'Start', later: 'Start anyway' }[st];
-        h += `<p class="acts"><a class="cm-btn pri" href="${esc(moduleUrl(m))}">${label}</a>
-            <span class="st">${progressText(m)}</span></p>`;
+        h += `<p class="acts"><a class="btn pri" href="${esc(cmap.moduleUrl(m))}">Start</a>
+            <span class="st">${cmap.progressText(m)}</span></p>`;
         h += `<h3>${m.page ? 'Labs' : 'Lessons'}</h3>` + lessonList(m.lessons);
     }
     if (m.extra.length) {
         h += '<h3>Extra practice</h3><p class="note">Optional; not needed to complete the module.</p>'
             + lessonList(m.extra);
     }
+    if (cmap.leadsTo[m.id]) {
+        h += mods('Leads to', cmap.leadsTo[m.id]);
+    }
     const detail = document.getElementById('detail');
     detail.innerHTML = h;
-    detail.querySelectorAll('a[data-id]').forEach(a => a.addEventListener('click', (e) => {
-        e.preventDefault();
-        select(a.dataset.id);
-    }));
+    detail.querySelectorAll('.mods .row').forEach(r => r.addEventListener('click', () => select(r.dataset.id)));
+}
+
+// The detail pane is resized by dragging its left border. Its limits are in
+// courses.css; the width is kept.
+function setupDetailResize() {
+    const KEY = 'ordecCourseMap:detailWidth';
+    const cm = document.querySelector('.cm'), handle = document.getElementById('detail-resize');
+    const setWidth = w => cm.style.setProperty('--detail-width', w + 'px');
+    const saved = Number(localStorage.getItem(KEY));
+    if (saved) {
+        setWidth(saved);
+    }
+    handle.onpointerdown = (e) => {
+        handle.setPointerCapture(e.pointerId);
+        document.body.classList.add('cm-resizing');
+        handle.onpointermove = (e) => setWidth(cm.getBoundingClientRect().right - e.clientX);
+    };
+    handle.onpointerup = handle.onpointercancel = () => {
+        handle.onpointermove = null;
+        document.body.classList.remove('cm-resizing');
+        // The width within the limits, so that the next drag starts from it
+        const w = Math.round(handle.parentElement.getBoundingClientRect().width);
+        setWidth(w);
+        localStorage.setItem(KEY, w);
+    };
 }
 
 function drawHeader() {
-    const labs = cmap.modules.flatMap(m => [...m.lessons, ...m.extra]).filter(lessonPassed).length;
+    const labs = cmap.modules.flatMap(m => [...m.lessons, ...m.extra]).filter(l => cmap.lessonPassed(l)).length;
     const pages = cmap.modules.filter(m => m.page);
     const planned = cmap.modules.filter(m => !m.lessons.length).length;
     document.getElementById('meter').textContent = `${labs} ${labs === 1 ? 'lab' : 'labs'} complete · `
-        + `${pages.filter(pageRead).length} of ${pages.length} modules read`;
+        + `${pages.filter(m => cmap.pageRead(m)).length} of ${pages.length} modules read`;
     document.getElementById('eyebrow').textContent =
         `${cmap.modules.length} modules in ${cmap.tracks.length} tracks · ${planned} planned`;
-    const next = nextStep();
+    const next = cmap.nextStep();
     const cont = document.getElementById('continue');
     cont.disabled = !next;
     cont.title = next ? `${next.id} ${next.title}` : 'All modules complete or read';
     cont.onclick = () => {
-        window.location.href = moduleUrl(next);
+        window.location.href = cmap.moduleUrl(next);
     };
 }
 
@@ -299,7 +227,7 @@ function drawLegend() {
 
 function render() {
     drawHeader();
-    drawList();
+    renderModuleList(document.getElementById('list'), cmap, { sel, onSelect: select });
     drawGraph();
     drawDetail();
 }
@@ -310,7 +238,7 @@ render();
 // Progress written by course tabs open next to the map.
 window.addEventListener('storage', (e) => {
     if (e.key && e.key.startsWith(storageKey(''))) {
-        delete courseStates[e.key.slice(storageKey('').length)];
+        cmap.refresh(e.key.slice(storageKey('').length));
         render();
     }
 });

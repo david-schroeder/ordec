@@ -14,23 +14,29 @@
       }
     </script>
     <div class="cm">
-      <header class="cm-top">
-        <a class="cm-brand" href="./"><img src="/ordec_logo.svg" alt="ORDeC" /></a>
-        <span class="cm-title">Course map</span>
-        <span class="cm-sp"></span>
-        <span class="cm-meter" id="meter"></span>
-        <button class="cm-btn pri" id="continue" type="button">Continue</button>
-        <button class="cm-btn" id="theme-toggle" type="button" aria-label="Toggle dark/light mode"></button>
-      </header>
-      <nav class="cm-list" id="list" aria-label="Modules"></nav>
+      <nav class="cnav" aria-label="Modules">
+        <div class="cnav-head">
+          <div class="cnav-top">
+            <a class="cnav-brand" href="./"><img src="/ordec_logo.svg" alt="ORDeC" /></a>
+            <button class="cnav-btn" id="theme-toggle" type="button" aria-label="Toggle dark/light mode"></button>
+            <button class="cnav-btn" id="nav-toggle" type="button" aria-label="Collapse or expand the navigation"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.5" fill="none"/></svg></button>
+          </div>
+          <span class="cnav-meter" id="meter"></span>
+          <button class="btn pri" id="continue" type="button">Continue</button>
+        </div>
+        <div class="cnav-list" id="list"></div>
+      </nav>
       <section class="cm-stage" aria-label="Learning map">
-        <p class="cm-eyebrow" id="eyebrow"></p>
+        <p class="cm-eyebrow"><b>Course map</b> · <span id="eyebrow"></span></p>
         <h1>From your first transistor to a voltage regulator</h1>
         <p class="cm-lede">Each box is a module. Arrows point from a module to the modules that build on its ideas; every module brings the circuits it needs. Nothing is locked: the map marks the modules whose prerequisites you have completed or read as ready, and Continue picks the next one. Click a module to see what is in it.</p>
         <div class="cm-legend" id="legend"></div>
         <div class="cm-graph-wrap"><svg id="graph" role="img" aria-label="Dependency graph of the course modules"></svg></div>
       </section>
-      <aside class="cm-detail" id="detail" aria-label="Module detail"></aside>
+      <aside class="cm-detail" aria-label="Module detail">
+        <div class="cm-resize" id="detail-resize" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
+        <div class="cm-detail-body" id="detail"></div>
+      </aside>
     </div>
     <script type="module" src="/src/courses.js"></script>
   </body>

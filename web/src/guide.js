@@ -36,10 +36,15 @@
 //   <a data-page="m2.html">          link to another page of the course
 //   <div class="next">               end of the page, leads to the next module
 //
-// Headings with data-step start a section and form the step list in the
-// header. data-key names the section for the stored progress; the headings of
-// the two modes for the same section share it. data-lesson is the lab that the
-// section is about, if any.
+// Headings with data-step start a section and form the steps of the page in
+// the navigator (course-nav.js), below the page's module of the course map.
+// data-key names the section for the stored progress; the headings of the two
+// modes for the same section share it. data-lesson is the lab that the section
+// is about, if any.
+//
+// Whatever the reader opens or answers can be undone: a lab closed, a reveal
+// hidden, a prediction or the answers of a quiz cleared. Progress that has
+// been made stays: a section read stays read.
 //
 // A section is read once its end has been in sight for READ_MS or, if it has a
 // reveal, once that is open. It is done once its lab is solved or its quiz
@@ -55,6 +60,7 @@
 // keys of the sections read) and read (pages read).
 
 import './style.css'
+import './course-nav.css';
 import './guide.css';
 
 import { initSession } from './auth.js';
@@ -65,11 +71,13 @@ import { schematicCss } from './schematic-css.js';
 import { STORAGE_VERSION, storageKey, lessonStem, readCourseState } from './course-state.js';
 import { InlineView } from './inline-view.js';
 import { Lab } from './guide-lab.js';
+import { fetchCourseMap, renderModuleList, setupNavToggle } from './course-nav.js';
 
 const MODE_KEY = 'ordecGuideMode';
 const READ_MS = 5000; // time that the end of a section must be in sight
 
 initTheme();
+setupNavToggle();
 await initSession();
 
 const $ = id => document.getElementById(id);
@@ -96,6 +104,14 @@ const page = pages.find(p => params.has('lesson')
     ? p.html.includes(`<ordec-lab lesson="${params.get('lesson')}"`)
     : p.file === params.get('page')) ?? pages[0];
 const hasTextbook = page.html.includes('data-mode="textbook"');
+
+// The course map, for the navigator. Without it, the navigator shows the
+// steps only.
+const cmap = await fetchCourseMap().catch((e) => {
+    console.error('Failed to load the course map:', e);
+    return null;
+});
+const mapModule = cmap?.moduleOfPage(course.name, page.file);
 
 // -- Progress ----------------------------------------------------------------
 
@@ -171,7 +187,7 @@ function build(newMode) {
     labs = {};
 
     article = document.createElement('article');
-    article.className = 'guide-module';
+    article.className = 'guide-module' + (mapModule ? ' track-' + mapModule.track : '');
     article.innerHTML = page.html;
     all('[data-mode]').filter(el => el.dataset.mode !== mode).forEach(el => el.remove());
     all('ordec-lab-place').forEach(el => {
@@ -320,16 +336,18 @@ function setupLab(el) {
     const intro = document.createElement('div');
     intro.className = 'lab-body';
     intro.append(...el.childNodes);
-    const header = element('<header><span></span><small></small></header>');
-    header.firstChild.textContent = (textbook ? 'Worked example · ' : `Lab ${labNumber(file)} · `)
-        + lesson.title;
+    const header = element('<header><span class="k"></span><b></b><small></small></header>');
+    header.querySelector('.k').textContent = textbook ? 'Worked example' : `Lab ${labNumber(file)}`;
+    header.querySelector('b').textContent = lesson.title;
     const live = element('<div class="lab-live" hidden></div>');
     const row = element(`<div class="openrow">
         <button class="btn pri start" type="button">Start lab</button>
         <button class="btn small reset" type="button"></button>
         <button class="btn small copy" type="button" title="Opens a copy of this code in the full ORDeC workspace, in a new tab. Changes there do not affect this lab.">Open a copy in the workspace</button>
-        <span></span></div>`);
+        <span></span>
+        <button class="btn small close" type="button">Close lab</button></div>`);
     row.querySelector('.start').onclick = () => startLab(file);
+    row.querySelector('.close').onclick = () => closeLab(file);
     const reset = row.querySelector('.reset');
     const initial = textbook ? lesson.solution : lesson.src;
     reset.textContent = textbook ? 'Undo changes' : 'Start over';
@@ -339,7 +357,7 @@ function setupLab(el) {
         }
     };
     row.querySelector('.copy').onclick = () => openWorkspace(entry.lab.src, lesson.srctype);
-    el.append(header, intro, live, row);
+    el.append(header, intro, row, live);
     if (textbook) {
         onceVisible(el, () => startLab(file));
     }
@@ -369,6 +387,16 @@ function startLab(file) {
     render();
 }
 
+// Back to the lab as it is before it is started; the reader's code stays.
+function closeLab(file) {
+    const entry = labs[file];
+    entry.lab.destroy();
+    entry.lab = null;
+    entry.status = null;
+    entry.el.querySelector('.lab-live').hidden = true;
+    render();
+}
+
 // Hands the source to the workspace (app.html) the way a restarted session
 // does (popRestoreData in main.js): the new tab starts with a copy of this
 // tab's sessionStorage.
@@ -395,12 +423,39 @@ function setupReveal(el) {
         render();
         el.section.scrollIntoView({ block: 'start', behavior: 'smooth' });
     };
-    const section = element('<section class="revealed" hidden><span class="tag"></span></section>');
+    const section = element(`<section class="revealed" hidden><span class="tag"></span>
+        <button class="btn small hide" type="button">Hide again</button></section>`);
     section.firstChild.textContent = el.getAttribute('tag') || 'Reveal';
+    section.querySelector('.hide').onclick = () => {
+        updateState(s => { delete s.guide.open[el.getAttribute('key')]; });
+        render();
+        gate.scrollIntoView({ block: 'nearest' });
+    };
     section.append(...el.childNodes);
     el.append(gate, section);
     el.gate = gate;
     el.section = section;
+}
+
+// Fills the button of an option (of a prediction or a quiz) with its letter
+// in a badge and its text (nodes) beside or below it.
+function setOption(b, letter, nodes) {
+    const key = element('<span class="key"></span>');
+    key.textContent = letter;
+    const text = element('<span></span>');
+    text.append(...nodes);
+    b.replaceChildren(key, text);
+}
+
+// A button that clears the reader's choices, shown by the render functions.
+function clearButton(label, clear) {
+    const row = element('<div class="clear"><button class="btn small" type="button"></button></div>');
+    row.firstChild.textContent = label;
+    row.firstChild.onclick = () => {
+        updateState(clear);
+        render();
+    };
+    return row;
 }
 
 function setupPredict(el) {
@@ -408,6 +463,15 @@ function setupPredict(el) {
     el.querySelectorAll('button[data-p]').forEach(b => {
         b.classList.add('pred');
         b.type = 'button';
+        // "<b>A</b> · text"
+        const letter = b.querySelector(':scope > b');
+        if (letter) {
+            const nodes = [...b.childNodes].filter(n => n !== letter);
+            if (nodes[0]?.nodeType === Node.TEXT_NODE) {
+                nodes[0].data = nodes[0].data.replace(/^\s*·\s*/, '');
+            }
+            setOption(b, letter.textContent, nodes);
+        }
         b.onclick = () => {
             if (!predLocked(key)) {
                 updateState(s => { s.guide.pred[key] = b.dataset.p; });
@@ -415,6 +479,7 @@ function setupPredict(el) {
             }
         };
     });
+    el.append(clearButton('Clear choice', s => { delete s.guide.pred[key]; }));
 }
 
 const revealOpen = el => Boolean(state.guide.open[el.getAttribute('key')]);
@@ -431,7 +496,7 @@ function setupQuiz(el) {
         const opts = element('<div class="opts"></div>');
         q.querySelectorAll(':scope > ol > li').forEach((li, j) => {
             const b = element('<button type="button"></button>');
-            b.append(...li.childNodes);
+            setOption(b, String.fromCharCode(65 + j), [...li.childNodes]);
             b.onclick = () => {
                 updateState(s => { (s.guide.quiz[key] ??= {})[i] = j; });
                 render();
@@ -440,6 +505,7 @@ function setupQuiz(el) {
         });
         q.querySelector(':scope > ol').replaceWith(opts);
     });
+    el.append(clearButton('Clear answers', s => { delete s.guide.quiz[key]; }));
 }
 
 // -- Rendering of the state --------------------------------------------------------
@@ -463,10 +529,13 @@ function renderLab(file) {
     el.classList.toggle('lab-started', Boolean(lab));
     el.classList.toggle('lab-passed', lab ? status === 'pass' : Boolean(passed) && !textbook);
     const start = el.querySelector('.openrow .start');
-    start.hidden = Boolean(lab) || textbook;
-    start.textContent = src === undefined ? 'Start lab' : 'Continue lab';
+    // A worked example starts by itself when it comes into sight, and again
+    // with this button once it has been closed.
+    start.hidden = Boolean(lab);
+    start.textContent = textbook ? 'Open the example' : src === undefined ? 'Start lab' : 'Continue lab';
     el.querySelector('.openrow .reset').hidden = !lab;
     el.querySelector('.openrow .copy').hidden = !lab;
+    el.querySelector('.openrow .close').hidden = !lab;
     el.querySelector('.openrow span').textContent = !lab ? ''
         : textbook ? 'You can change the code; changes here are not kept.'
         : 'Your code is kept in this browser.';
@@ -507,6 +576,8 @@ function renderPredict(el) {
         b.classList.toggle('right', locked && p === answer);
         b.classList.toggle('wrong', locked && p !== answer && p === chosen);
     });
+    // Once the reveal is open, the prediction is cleared by hiding it.
+    el.querySelector(':scope > .clear').hidden = !chosen || locked;
 }
 
 function renderQuiz(el) {
@@ -522,6 +593,7 @@ function renderQuiz(el) {
             ex.hidden = (chosen === undefined);
         }
     });
+    el.querySelector(':scope > .clear').hidden = !Object.keys(answers).length;
 }
 
 function quizAnswered(el) {
@@ -529,25 +601,56 @@ function quizAnswered(el) {
         === el.querySelectorAll('.q').length;
 }
 
+// The steps of the page in the navigator, below its module, and their
+// progress, which the headings show too.
 function renderSteps() {
     const headings = all('h2[data-step]');
     const optional = h => h.hasAttribute('data-optional');
     if (!state.guide.read[page.file] && headings.every(h => optional(h) || sectionProgress(h)[0])) {
         updateState(s => { s.guide.read[page.file] = true; });
     }
-    $('steps').replaceChildren(...headings.map(h => {
+    const steps = element('<ol class="steps" id="steps"></ol>');
+    steps.append(...headings.map(h => {
         const [progress, text] = sectionProgress(h);
-        const li = element('<li><a href="#"></a></li>');
-        li.firstChild.textContent = h.dataset.step;
-        li.firstChild.title = text;
+        h.classList.toggle('read', progress === 'read');
+        h.classList.toggle('done', progress === 'done');
+        const li = element('<li><a href="#"><span class="nm"></span></a></li>');
+        li.querySelector('.nm').textContent = h.dataset.step;
+        li.firstChild.title = `${h.dataset.step}: ${text}`;
         li.firstChild.onclick = (e) => {
             e.preventDefault();
             h.scrollIntoView({ block: 'start' });
         };
         progress && li.classList.add(progress);
         li.classList.toggle('opt', optional(h));
+        li.classList.toggle('lab', Boolean(h.dataset.lesson));
         return li;
     }));
+    const nav = $('modules');
+    if (mapModule) {
+        cmap.refresh(course.name);
+        renderModuleList(nav, cmap, { sel: mapModule.id, steps });
+        // The page's own module leads to the top of the page, not to its
+        // first open lab.
+        nav.querySelector('.row.sel').onclick = (e) => {
+            e.preventDefault();
+            body.scrollTop = 0;
+        };
+    } else {
+        const title = element('<h2></h2>');
+        title.textContent = page.title;
+        nav.replaceChildren(title, steps);
+    }
+    markCurrentStep();
+}
+
+// Marks the step the reader is in: the last one whose heading is above the
+// upper third of the page.
+function markCurrentStep() {
+    const line = body.getBoundingClientRect().top + body.clientHeight / 3;
+    const headings = all('h2[data-step]');
+    const cur = headings.findLast(h => h.getBoundingClientRect().top <= line) ?? headings[0];
+    [...$('steps').children].forEach((li, i) => li.classList.toggle('cur', headings[i] === cur));
 }
 
 // -- Start -------------------------------------------------------------------------
@@ -562,7 +665,6 @@ const notes = document.createElement('template').content;
 notes.append(element(`<div>${course.guide.notes}</div>`));
 
 document.title = `${page.title} · ORDeC`;
-$('title').textContent = page.title;
 $('mode').hidden = !hasTextbook;
 $('mode').querySelectorAll('button').forEach(b => {
     b.onclick = () => b.dataset.value !== mode && switchMode(b.dataset.value);
@@ -572,6 +674,12 @@ updateState(() => {});
 build(hasTextbook && localStorage.getItem(MODE_KEY) === 'textbook' ? 'textbook' : 'interactive');
 if (params.has('lesson')) {
     labs[params.get('lesson')]?.el.scrollIntoView({ block: 'start' });
+}
+body.addEventListener('scroll', markCurrentStep, { passive: true });
+// The page's module in sight in the navigator.
+const selRow = $('modules').querySelector('.row.sel');
+if (selRow) {
+    $('modules').scrollTop = selRow.offsetTop - 60;
 }
 
 // For automated browser tests and debugging.
