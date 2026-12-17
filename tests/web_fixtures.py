@@ -202,6 +202,10 @@ def web():
     webdriver_options.add_argument("--no-sandbox")
     webdriver_options.add_argument("--headless=new")
     webdriver_options.add_argument("--force-device-scale-factor=1")
+    # Headless Chrome has no GPU, and recent versions use the SwiftShader
+    # software renderer for WebGL only on request. The layout viewer needs
+    # WebGL 2.
+    webdriver_options.add_argument("--enable-unsafe-swiftshader")
     # Set by the Nix development shell (flake.nix).
     if os.environ.get("ORDEC_CHROME"):
         webdriver_options.binary_location = os.environ["ORDEC_CHROME"]
